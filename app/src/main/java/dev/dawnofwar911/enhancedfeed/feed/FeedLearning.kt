@@ -17,48 +17,66 @@
 
 package dev.dawnofwar911.enhancedfeed.feed
 
+import dev.dawnofwar911.enhancedfeed.learning.ImpressionTracker
+import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
+import dev.dawnofwar911.enhancedfeed.learning.Signal
+import dev.dawnofwar911.enhancedfeed.learning.StoryKeys
+import dev.dawnofwar911.enhancedfeed.learning.WhyThis
+
 /**
- * Fold Launcher: how each signal moves the on-device weights (see [FeedRanker]). Explicit
- * feedback moves them a lot, implicit signals (opening a story, how long you stayed) a little.
+ * Fold Launcher: how each signal moves what the feed has learned. Enhanced Feed: feed learning v2
+ * (docs/LEARNING.md): signals land on the story's topic, source, outlet and the people, teams,
+ * companies and places it names ([StoryKeys]), in a short-term and a long-term layer that fade
+ * back to neutral ([dev.dawnofwar911.enhancedfeed.learning.InterestModel]). Explicit feedback moves
+ * a lot, implicit signals (opening, reading time, scrolling past) a little. Diverged from
+ * Origami's v1 weights by design (docs/PARITY.md).
  */
 object FeedLearning {
-    private const val LONG_READ_MS = 45_000L
-    private const val BOUNCE_MS = 6_000L
 
-    fun opened(store: FeedStore, item: FeedItem) = store.nudgeAll(
-        listOf(
-            FeedStore.topicKey(item.topic) to 1.06,
-            FeedStore.publisherKey(item.publisher) to 1.04,
-            FeedStore.sourceKey(item.sourceId) to 1.02,
-        ),
-    )
+    /** Impressions for the current feed session (the feed's UI reports what is on screen). */
+    val impressions = ImpressionTracker()
 
-    /** Called when the launcher comes back after a story was opened. */
-    fun dwell(store: FeedStore, item: FeedItem, ms: Long) {
-        when {
-            ms >= LONG_READ_MS -> store.nudgeAll(listOf(FeedStore.topicKey(item.topic) to 1.05, FeedStore.publisherKey(item.publisher) to 1.03))
-            ms in 0 until BOUNCE_MS -> store.nudge(FeedStore.topicKey(item.topic), 0.97)
-        }
+    private fun now() = System.currentTimeMillis()
+
+    /** What the learning knows about [item], with its source's name for labels. */
+    fun keys(store: FeedStore, item: FeedItem): StoryKeys =
+        FeedRanker.storyKeys(item, sourceLabel = store.sources.value.firstOrNull { it.id == item.sourceId }?.title)
+
+    private fun signal(store: FeedStore, item: FeedItem, signal: Signal) {
+        val keys = keys(store, item)
+        store.learn { it.apply(signal, keys, now()) }
     }
 
-    fun moreLikeThis(store: FeedStore, item: FeedItem) = store.nudgeAll(
-        listOf(FeedStore.topicKey(item.topic) to 1.35, FeedStore.publisherKey(item.publisher) to 1.1),
-    )
+    fun opened(store: FeedStore, item: FeedItem) {
+        impressions.opened(item.id)
+        signal(store, item, Signal.OPEN)
+    }
+
+    /** Called when the feed comes back after a story was opened: reading time, normalised by length. */
+    fun dwell(store: FeedStore, item: FeedItem, ms: Long) {
+        val keys = keys(store, item)
+        // The feed doesn't know the article's length yet: the default expected read time applies.
+        store.learn { it.dwell(keys, ms, words = null, now = now()) }
+    }
+
+    fun moreLikeThis(store: FeedStore, item: FeedItem) = signal(store, item, Signal.HEART)
 
     /** The heart turned off again: takes back what [moreLikeThis] added. */
-    fun undoMoreLikeThis(store: FeedStore, item: FeedItem) = store.nudgeAll(
-        listOf(FeedStore.topicKey(item.topic) to 1 / 1.35, FeedStore.publisherKey(item.publisher) to 1 / 1.1),
-    )
+    fun undoMoreLikeThis(store: FeedStore, item: FeedItem) = signal(store, item, Signal.UNHEART)
 
-    fun lessLikeThis(store: FeedStore, item: FeedItem) = store.nudge(FeedStore.topicKey(item.topic), 0.7)
+    fun shared(store: FeedStore, item: FeedItem) = signal(store, item, Signal.SHARE)
+
+    fun lessLikeThis(store: FeedStore, item: FeedItem) = signal(store, item, Signal.LESS)
 
     /**
      * "Not interested in <source>": for a feed you added (or a shipped one) the feed is switched
-     * off, visible in Sources; for a Google News story the outlet behind it is muted.
+     * off, visible in Sources; for a Google News story the outlet behind it is muted. Its topic
+     * gets a nudge down too.
      */
     fun notInterested(store: FeedStore, item: FeedItem) {
+        signal(store, item, Signal.NOT_INTERESTED)
         if (item.fromGoogleNews) {
-            store.mute(FeedStore.publisherKey(item.publisher))
+            store.mute(FeedStore.publisherKey(item.publisher), item.publisher.trim())
         } else {
             store.setEnabled(item.sourceId, false)
         }
@@ -68,13 +86,41 @@ object FeedLearning {
     fun sourceLabel(store: FeedStore, item: FeedItem): String =
         if (item.fromGoogleNews) item.publisher else store.sources.value.firstOrNull { it.id == item.sourceId }?.title ?: item.publisher
 
-    fun hide(store: FeedStore, item: FeedItem) = store.hide(item.id)
+    fun hide(store: FeedStore, item: FeedItem) {
+        signal(store, item, Signal.HIDE)
+        store.hide(item.id)
+    }
+
+    /** "Why this story?" for a card. */
+    fun why(store: FeedStore, cluster: FeedCluster): String =
+        WhyThis.text(keys(store, cluster.lead), store.interests.value, now(), cluster.exploring)
+
+    /**
+     * Cards that just scrolled off after a second or more on screen, unopened ([ImpressionTracker]):
+     * each counts once a session; one passed in two sessions or more gets a gentle nudge down,
+     * capped per session.
+     */
+    fun scrolledPast(store: FeedStore, clusters: List<FeedCluster>) {
+        if (clusters.isEmpty()) return
+        store.learn { start ->
+            var model = start
+            val now = now()
+            for (cluster in clusters) {
+                val (counted, times) = model.recordSeen(cluster.id)
+                model = counted
+                val keys = keys(store, cluster.lead)
+                val allowed = impressions.penalise(times, keys.allKeys().filter { it.startsWith(InterestKeys.TOPIC) || it.startsWith(InterestKeys.ENTITY) })
+                if (allowed.isNotEmpty()) model = model.skipped(keys, allowed, now)
+            }
+            model
+        }
+    }
 
     // ---- A card (a cluster of stories about one event) ----
 
     /**
-     * "Less like this" on a card: the lead's topic as for one story, and every other topic that
-     * at least half the card's stories came from, each once (a big event shouldn't count 10×).
+     * "Less like this" on a card: the lead as for one story, and every other topic that at least
+     * half the card's stories came from, each once (a big event shouldn't count 10×).
      */
     fun lessLikeThis(store: FeedStore, cluster: FeedCluster) {
         val items = cluster.items
@@ -82,12 +128,19 @@ object FeedLearning {
         val others = items.groupingBy { it.topic.trim().lowercase() }.eachCount()
             .filter { (topic, count) -> topic != leadTopic && count * 2 >= items.size }
             .keys
-        val keys = (listOf(cluster.lead.topic) + items.map { it.topic }.filter { it.trim().lowercase() in others })
-            .map { FeedStore.topicKey(it) }
-            .distinct()
-        store.nudgeAll(keys.map { it to 0.7 })
+        val lead = keys(store, cluster.lead)
+        val extra = items.filter { it.topic.trim().lowercase() in others }.distinctBy { it.topic.trim().lowercase() }
+        val now = now()
+        store.learn { model ->
+            var m = model.apply(Signal.LESS, lead, now)
+            extra.forEach { m = m.nudge(mapOf(FeedStore.topicKey(it.topic) to Signal.LESS.topic), mapOf(FeedStore.topicKey(it.topic) to it.topic.trim()), now) }
+            m
+        }
     }
 
     /** "Hide" on a card hides all its stories. */
-    fun hide(store: FeedStore, cluster: FeedCluster) = store.hideAll(cluster.items.map { it.id })
+    fun hide(store: FeedStore, cluster: FeedCluster) {
+        signal(store, cluster.lead, Signal.HIDE)
+        store.hideAll(cluster.items.map { it.id })
+    }
 }

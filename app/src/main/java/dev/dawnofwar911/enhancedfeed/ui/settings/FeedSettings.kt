@@ -109,12 +109,13 @@ import kotlinx.coroutines.launch
 fun FeedSettingsScreen(
     onBack: () -> Unit,
     onFootballTeams: () -> Unit,
+    onInterests: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val store = remember { FeedStore.get(context) }
     val sources by store.sources.collectAsState()
-    val weights by store.weights.collectAsState()
+    val interests by store.interests.collectAsState()
     val strip by store.strip.collectAsState()
     val prefs = remember { FeedPrefs.get(context) }
     val glassOn by prefs.glassBlurEnabled.flow.collectAsState(initial = prefs.glassBlurEnabled.default)
@@ -134,7 +135,7 @@ fun FeedSettingsScreen(
 
     val topicSources = sources.filter { it.kind == FeedSource.Kind.GOOGLE_NEWS }
     val feedSources = sources.filter { it.kind == FeedSource.Kind.RSS }
-    val muted = remember(weights) { store.mutedPublishers() }
+    val muted = remember(interests) { store.mutedPublishers() }
     // -1 means "the default for the theme", shown as that default until the slider is moved.
     val opacitySetting by store.backgroundOpacity.collectAsState()
     val dark = isSystemInDarkTheme()
@@ -410,12 +411,18 @@ fun FeedSettingsScreen(
 
             // ---- Learning ----
             preferenceGroupItems(
-                count = muted.size + 1,
+                count = muted.size + 2,
                 isFirstChild = false,
                 heading = { context.getString(R.string.fold_feed_learning_heading) },
             ) { index ->
-                if (index < muted.size) {
-                    val publisher = muted[index]
+                if (index == 0) {
+                    PreferenceTemplate(
+                        title = { Text(stringResource(R.string.feed_your_interests)) },
+                        description = { Text(stringResource(R.string.feed_your_interests_description)) },
+                        onClick = onInterests,
+                    )
+                } else if (index - 1 < muted.size) {
+                    val publisher = muted[index - 1]
                     PreferenceTemplate(
                         title = { Text(publisher) },
                         description = { Text(stringResource(R.string.fold_feed_muted_publishers)) },

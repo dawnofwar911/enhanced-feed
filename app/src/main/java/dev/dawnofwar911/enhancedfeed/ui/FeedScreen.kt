@@ -21,6 +21,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.Intent
+import android.os.SystemClock
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -78,6 +79,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
@@ -472,6 +475,35 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
             }
         }
 
+        // Feed learning v2: stories on screen (mostly visible) feed the impression tracker; a card
+        // seen for a second and scrolled past unopened counts once a session (FeedLearning.scrolledPast).
+        LaunchedEffect(gridState, feedShown) {
+            if (!feedShown) {
+                FeedLearning.impressions.endSession()
+                return@LaunchedEffect
+            }
+            snapshotFlow {
+                val info = gridState.layoutInfo
+                val top = info.viewportStartOffset
+                val bottom = info.viewportEndOffset
+                info.visibleItemsInfo.mapNotNullTo(HashSet()) { item ->
+                    val key = item.key as? String ?: return@mapNotNullTo null
+                    val height = item.size.height
+                    if (height <= 0) return@mapNotNullTo null
+                    val shown = minOf(bottom, item.offset.y + height) - maxOf(top, item.offset.y)
+                    key.takeIf { shown * 2 >= minOf(height, bottom - top) }
+                }
+            }.collect { visible ->
+                val clusters = repo.state.value.items
+                val ids = clusters.mapTo(HashSet()) { it.id }
+                val passed = FeedLearning.impressions.update(visible.filterTo(HashSet()) { it in ids }, SystemClock.elapsedRealtime())
+                if (passed.isNotEmpty()) {
+                    val byId = clusters.associateBy { it.id }
+                    FeedLearning.scrolledPast(store, passed.mapNotNull { byId[it] })
+                }
+            }
+        }
+
         // A new composition (the activity was recreated) puts the list back where it was, by key.
         LaunchedEffect(Unit) {
             val key = FeedViewMemory.anchorKey ?: return@LaunchedEffect
@@ -494,8 +526,23 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         }
 
         // A reaction on a card applies to the whole cluster; source and heart follow the lead story.
-        val react: (FeedCluster, Reaction) -> Unit = { cluster, reaction ->
+        val react: (FeedCluster, Reaction) -> Unit = react@{ cluster, reaction ->
             val item = cluster.lead
+            if (reaction == Reaction.WHY) {
+                // Feed learning v2: why this card is here, with a way to the interests behind it.
+                val why = FeedLearning.why(store, cluster)
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val result = snackbar.showSnackbar(
+                        why,
+                        actionLabel = context.getString(R.string.feed_your_interests_action),
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) host.openInterests()
+                }
+                return@react
+            }
             val snapshot = store.snapshot()
             val message = when (reaction) {
                 Reaction.MORE -> {
@@ -515,6 +562,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                     FeedLearning.hide(store, cluster)
                     context.getString(R.string.fold_feed_done_hidden)
                 }
+                Reaction.WHY -> return@react
             }
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
@@ -674,7 +722,10 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                     liked = cluster.items.any { it.id in liked },
                                     onOpen = { host.openStory(it) },
                                     onLike = { toggleLike(cluster) },
-                                    onShare = { shareStory(host, cluster.lead) },
+                                    onShare = {
+                                        FeedLearning.shared(store, cluster.lead)
+                                        shareStory(host, cluster.lead)
+                                    },
                                     onReact = { react(cluster, it) },
                                 )
                             }
@@ -748,7 +799,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
     }
 }
 
-enum class Reaction { MORE, LESS, MUTE, HIDE }
+enum class Reaction { MORE, LESS, MUTE, HIDE, WHY }
 
 /** Story cards shown at once when the feed opens; later ones wait for their picture. */
 private const val FIRST_SCREEN = 6
@@ -1150,6 +1201,23 @@ private fun StoryCard(
                     }
                 }
             }
+            cluster.exploring?.let { topic ->
+                // Feed learning v2: an exploration slot says so (docs/LEARNING.md).
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (showImage) 12.dp else 16.dp),
+                ) {
+                    Icon(Icons.Rounded.Explore, contentDescription = null, tint = palette.accent, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = stringResource(R.string.feed_exploring, topic),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleLarge.copy(
@@ -1160,7 +1228,7 @@ private fun StoryCard(
                 color = palette.text,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (showImage) 14.dp else 18.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (cluster.exploring != null) 4.dp else if (showImage) 14.dp else 18.dp),
             )
             item.summary?.let { summary ->
                 Text(
@@ -1437,6 +1505,7 @@ private fun StoryMenu(item: FeedItem, onReact: (Reaction) -> Unit) {
         DropdownMenu(expanded = open && shown, onDismissRequest = { open = false }) {
             val label = remember(item.id) { FeedLearning.sourceLabel(FeedStore.get(context), item) }
             listOf(
+                Triple(Reaction.WHY, Icons.Rounded.Info, stringResource(R.string.feed_why_this_story)),
                 Triple(Reaction.LESS, Icons.Rounded.ThumbDown, stringResource(R.string.fold_feed_less_like_this)),
                 Triple(Reaction.MUTE, Icons.Rounded.Block, stringResource(R.string.fold_feed_not_interested, label)),
                 Triple(Reaction.HIDE, Icons.Rounded.VisibilityOff, stringResource(R.string.fold_feed_hide_story)),

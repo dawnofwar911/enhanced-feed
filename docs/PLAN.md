@@ -10,8 +10,10 @@ Package `dev.dawnofwar911.enhancedfeed`, minSdk 31, target 37.
 app/
   aidl/com/google/android/libraries/launcherclient/   ILauncherOverlay(+Callback), from Origami
   feed/        data + ranking       (ported from Origami feed/)
-    FeedModels, FeedParser, FeedRepository, FeedStore, FeedRanker, FeedLearning,
+    FeedModels, FeedParser, FeedRepository, FeedStore, FeedRanker, FeedLearning (v2: learning/),
     StoryClusterer, FeedImages, FeedViewMemory
+  learning/    feed learning v2     (EF-only, pure Kotlin: interest model, signals, impressions,
+               exploration, "why", codec/migration; docs/LEARNING.md)
   ui/          Compose UI           (FeedScreen, FeedStrip pills, liquid glass)
   overlay/     FeedOverlayService   the -1 screen provider launchers bind to
   FeedActivity launcher-less reader
@@ -103,12 +105,20 @@ attribution in NOTICE. Launcher-only parts get replaced:
   Bump the pin in a normal PR: `git -C core fetch --tags && git -C core checkout vX.Y.Z && git add core`,
   together with Origami's and Enhanced Glance's bumps. CI checks out with `submodules: true`.
 
+- [ ] **Feed learning v2** (draft PR "Feed learning v2", awaiting an on-device test): entity-level
+  interest model with short-term (3 d) and long-term (60 d) layers and lazy decay, impressions,
+  dwell normalised by length, share, exploration (~1 in 8), "Your interests" (follow / mute / reset,
+  Fresh start, Reset all), "Why this story?"; v1 weights and the Origami handover migrate into the
+  long-term layer. EF-only by design (PARITY.md). Design and research: [LEARNING.md](LEARNING.md).
+  Next: feed the article's word count into dwell when the reader can get it; tune amounts after use.
+
 ## Parity with Origami
 Compared against Origami `16-dev` at a8d8a44 (the feed was copied at f70b574).
 
 | Origami feature | Status | Notes |
 | --- | --- | --- |
-| Feed data layer, FeedScreen, strip, learning (M1/M2) | Ported | unchanged from #1/#2 |
+| Feed data layer, FeedScreen, strip (M1/M2) | Ported | unchanged from #1/#2 |
+| On-device learning | Diverged (v2) | EF-only feed learning v2, see [LEARNING.md](LEARNING.md); Origami keeps v1 |
 | Changes in the feed since f70b574 | Ported / adapted | Only three: the settings page title "Enhanced Feed" (ported); the diagnostics' "feed provider" wording (adapted into the new diagnostics); the provider name "Enhanced Feed (built in)" (launcher-only, n/a) |
 | `FeedFlingBehavior` (fold fling-speed fix) | Ported | Panel measures the release velocity with its own VelocityTracker in view coordinates (`takeReleaseVelocity`, 200 ms freshness), the grid's fling uses it when > 1.25x Compose's and in the same direction; logged as `fling:`. In the activity Compose's velocity is used unchanged (Origami's panel-only path). |
 | `logPanelState` (panel/display/fling config line) | Ported | on build, open, lane change |

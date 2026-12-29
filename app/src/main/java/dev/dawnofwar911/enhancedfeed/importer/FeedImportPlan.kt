@@ -16,13 +16,17 @@
 
 package dev.dawnofwar911.enhancedfeed.importer
 
+import dev.dawnofwar911.enhancedfeed.learning.InterestMigration
+import dev.dawnofwar911.enhancedfeed.learning.InterestModel
+
 /**
  * import_settings (docs/LAUNCHER_INTEGRATION.md, section 6): what an import of Origami's built-in
  * feed state changes. Pure logic (no Android types), unit tested; [FeedImporter] applies it.
  *
  * Enhanced Feed's own state wins: an imported value is written only where Enhanced Feed still has
  * the key unset or at its default, unless the call says overwrite. The learning weights merge per
- * key (a topic, source or publisher Enhanced Feed has not learned yet takes Origami's weight); the
+ * key into feed learning v2 ([planInterests]: a topic, source or publisher Enhanced Feed has not
+ * learned yet takes Origami's weight as its long-term interest, a 0 becomes a mute); the
  * hidden and liked stories are unions. The same import twice changes nothing the second time.
  */
 object FeedImportPlan {
@@ -100,6 +104,33 @@ object FeedImportPlan {
             },
         )
         return merged.takeIf { applied > 0 }
+    }
+
+    /**
+     * Origami's v1 weights into Enhanced Feed's v2 interest model ([InterestMigration.merge]), with
+     * the same rules and report as [planWeights]: a key Enhanced Feed has learned (any score, a pin
+     * or a mute) keeps its value unless [overwrite]. Returns the new model, or null when nothing changes.
+     */
+    fun planInterests(
+        current: InterestModel,
+        incoming: Map<String, Double>,
+        overwrite: Boolean,
+        report: Report,
+        name: String = "weights",
+        now: Long,
+    ): InterestModel? {
+        val merge = InterestMigration.merge(current, incoming, overwrite, now)
+        report.counts["$name.applied"] = merge.applied
+        report.counts["$name.kept"] = merge.kept
+        report.record(
+            name,
+            when {
+                merge.applied > 0 -> Outcome.APPLIED
+                merge.kept > 0 -> Outcome.KEPT
+                else -> Outcome.UNCHANGED
+            },
+        )
+        return merge.model.takeIf { merge.applied > 0 }
     }
 
     /**

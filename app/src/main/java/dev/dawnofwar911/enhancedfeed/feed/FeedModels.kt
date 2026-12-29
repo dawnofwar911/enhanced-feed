@@ -169,9 +169,10 @@ data class FeedItem(
 
 /**
  * One card in the feed: every story about the same event (see [StoryClusterer]). [lead] is the
- * one shown, [others] the rest, best first, opened from the card's source stack.
+ * one shown, [others] the rest, best first, opened from the card's source stack. [exploring] is the
+ * topic when the card fills an exploration slot (feed learning v2, docs/LEARNING.md).
  */
-data class FeedCluster(val lead: FeedItem, val others: List<FeedItem> = emptyList()) {
+data class FeedCluster(val lead: FeedItem, val others: List<FeedItem> = emptyList(), val exploring: String? = null) {
     val id: String get() = lead.id
     val items: List<FeedItem> get() = listOf(lead) + others
 
