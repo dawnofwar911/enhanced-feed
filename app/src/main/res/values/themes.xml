@@ -12,4 +12,29 @@
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
+
+    <!-- Feed settings over the launcher's -1 page (OverlaySettingsActivity): translucent, so the
+         launcher, and the feed's window on it, stay visible underneath; Compose paints the opaque
+         page. Not a wallpaper target: the launcher under it already shows the wallpaper. -->
+    <style name="Theme.App.OverlaySettings">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowAnimationStyle">@style/Animation.App.OverlaySettings</item>
+    </style>
+
+    <style name="Animation.App.OverlaySettings" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/overlay_settings_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/overlay_settings_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/overlay_settings_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/overlay_settings_exit</item>
+        <item name="android:taskOpenEnterAnimation">@anim/overlay_settings_enter</item>
+        <item name="android:taskOpenExitAnimation">@anim/overlay_settings_hold</item>
+        <item name="android:taskCloseEnterAnimation">@anim/overlay_settings_hold</item>
+        <item name="android:taskCloseExitAnimation">@anim/overlay_settings_exit</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/overlay_settings_enter</item>
+        <item name="android:taskToFrontExitAnimation">@anim/overlay_settings_hold</item>
+        <item name="android:taskToBackEnterAnimation">@anim/overlay_settings_hold</item>
+        <item name="android:taskToBackExitAnimation">@anim/overlay_settings_exit</item>
+    </style>
 </resources>
