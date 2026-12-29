@@ -16,6 +16,13 @@
          launcher doesn't bind with BIND_ALLOW_ACTIVITY_STARTS (see OverlayActivityStarter). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Which browser handles Custom Tabs (StoryTabs binds it for the -1 page's story sheets). -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -51,6 +58,17 @@
             android:label="@string/enhanced_feed_settings_title"
             android:taskAffinity="${applicationId}.overlaysettings"
             android:theme="@style/Theme.App.OverlaySettings" />
+
+        <!-- A story opened from the launcher's -1 page: an empty translucent window that starts
+             the browser's partial Custom Tab over the launcher (StoryTabActivity), in its own
+             task; folds and rotations are left to the browser, so the tab never opens twice. -->
+        <activity
+            android:name=".StoryTabActivity"
+            android:autoRemoveFromRecents="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:taskAffinity="${applicationId}.story"
+            android:theme="@style/Theme.App.StoryTab" />
 
         <!-- Launcher overlay (-1 screen) provider: launchers with a feed picker (Lawnchair-style,
              Origami, Neo Launcher, AIDL Bridge) bind this with action

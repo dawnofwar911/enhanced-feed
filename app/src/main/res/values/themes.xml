@@ -37,4 +37,32 @@
         <item name="android:taskToBackEnterAnimation">@anim/overlay_settings_hold</item>
         <item name="android:taskToBackExitAnimation">@anim/overlay_settings_exit</item>
     </style>
+
+    <!-- A story's sheet from the launcher's -1 page (StoryTabActivity): an empty, translucent
+         window under the browser's partial Custom Tab, so the launcher and the feed stay visible
+         and closing the story is no return-to-home transition. -->
+    <style name="Theme.App.StoryTab">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@style/Animation.App.StoryTab</item>
+    </style>
+
+    <style name="Animation.App.StoryTab" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/story_tab_hold</item>
+        <item name="android:activityOpenExitAnimation">@anim/story_tab_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/story_tab_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/story_tab_hold</item>
+        <item name="android:taskOpenEnterAnimation">@anim/story_tab_hold</item>
+        <item name="android:taskOpenExitAnimation">@anim/story_tab_hold</item>
+        <item name="android:taskCloseEnterAnimation">@anim/story_tab_hold</item>
+        <item name="android:taskCloseExitAnimation">@anim/story_tab_hold</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/story_tab_hold</item>
+        <item name="android:taskToFrontExitAnimation">@anim/story_tab_hold</item>
+        <item name="android:taskToBackEnterAnimation">@anim/story_tab_hold</item>
+        <item name="android:taskToBackExitAnimation">@anim/story_tab_hold</item>
+    </style>
 </resources>
