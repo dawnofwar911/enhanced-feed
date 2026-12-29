@@ -109,4 +109,32 @@
     <string name="feed_open_from_launcher_description">Android 14 and newer block apps on a launcher\'s -1 page from opening anything unless the launcher allows it. If tapping a story or Settings there does nothing, allow Enhanced Feed to display over other apps.</string>
     <string name="feed_launcher_heading">Launcher</string>
     <string name="enhanced_feed_settings_title">Enhanced Feed</string>
+
+    <!-- Feed learning v2 (docs/LEARNING.md) -->
+    <string name="feed_why_this_story">Why this story?</string>
+    <string name="feed_exploring">Exploring: %1$s</string>
+    <string name="feed_your_interests">Your interests</string>
+    <string name="feed_your_interests_action">Interests</string>
+    <string name="feed_your_interests_description">What the feed has learned you like, and how strongly. Follow, mute or reset any of it.</string>
+    <string name="feed_interests_intro">Learned on this phone only, from what you open, read, heart and skip. Recent reads count most; an interest you stop reading fades back over a few weeks unless you follow it. About one story in eight explores something new.</string>
+    <string name="feed_interests_empty">Nothing learned yet. Open and heart a few stories and they appear here.</string>
+    <string name="feed_interests_following">Following</string>
+    <string name="feed_interests_entities">People, teams, companies and places</string>
+    <string name="feed_interests_topics">Topics</string>
+    <string name="feed_interests_outlets">Outlets</string>
+    <string name="feed_interests_muted">Muted</string>
+    <string name="feed_interests_start_over">Start over</string>
+    <string name="feed_fresh_start">Fresh start</string>
+    <string name="feed_fresh_start_description">Keep only what the last 7 days taught the feed. Follows and mutes stay.</string>
+    <string name="feed_fresh_start_confirm">Forget everything the feed learned before the last 7 days? Follows and mutes stay.</string>
+    <string name="feed_reset_all_learning">Reset all learning</string>
+    <string name="feed_interest_following">Following: always shown more</string>
+    <string name="feed_interest_muted">Muted: hidden from your feed</string>
+    <string name="feed_interest_less">Showing less</string>
+    <string name="feed_interest_growing">Growing this week</string>
+    <string name="feed_interest_long_term">Long-term interest</string>
+    <string name="feed_interest_follow">Follow</string>
+    <string name="feed_interest_unfollow">Unfollow</string>
+    <string name="feed_interest_mute">Mute</string>
+    <string name="feed_interest_reset">Reset</string>
 </resources>

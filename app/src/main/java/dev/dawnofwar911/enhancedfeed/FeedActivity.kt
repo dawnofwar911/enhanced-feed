@@ -299,6 +299,10 @@ class FeedActivity : ComponentActivity(), FeedHost {
         runCatching { startActivity(Intent(this, FeedSettingsActivity::class.java)) }
     }
 
+    override fun openInterests() {
+        runCatching { startActivity(FeedSettingsActivity.interestsIntent(this)) }
+    }
+
     private companion object {
         const val STRIP_REFRESH_MS = 2 * 60_000L
 

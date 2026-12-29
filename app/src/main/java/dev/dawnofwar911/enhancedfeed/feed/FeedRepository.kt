@@ -176,7 +176,7 @@ class FeedRepository private constructor(private val context: Context) {
             }
         }
         // Learning or hidden stories changed: re-rank what we have.
-        combine(store.weights, store.hidden, store.sources) { _, _, _ -> }
+        combine(store.interests, store.hidden, store.sources) { _, _, _ -> }
             .drop(1)
             .onEach {
                 val ranked = withContext(Dispatchers.Default) { rerank(raw) }
@@ -207,7 +207,7 @@ class FeedRepository private constructor(private val context: Context) {
     /** Clustering compares every pair of stories, so this runs off the main thread. */
     private fun rerank(items: List<FeedItem>): List<FeedCluster> {
         val enabled = store.sources.value.filter { it.enabled }.mapTo(HashSet()) { it.id }
-        return FeedRanker.rank(items.filter { it.sourceId in enabled }, store.weights.value, store.hidden.value)
+        return FeedRanker.rank(items.filter { it.sourceId in enabled }, store.interests.value.scorer(System.currentTimeMillis()), store.hidden.value)
     }
 
     /**

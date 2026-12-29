@@ -1,0 +1,95 @@
+# Feed learning v2
+
+How the feed learns what you like, why it is built this way, and how it differs from Origami's v1.
+Code: `app/src/main/java/dev/dawnofwar911/enhancedfeed/learning/` (pure Kotlin, no Android, unit
+tested in `app/src/test/.../learning/`), wired in through `feed/FeedLearning.kt`, `feed/FeedRanker.kt`
+and `feed/FeedStore.kt`.
+
+## 1. How other apps learn (short research, December 2026)
+
+| App | What it learns from | Short vs long term, decay | Unit of interest | Explicit controls | Diversity / exploration | "Why am I seeing this" |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Google Discover** | Account activity (Web & App Activity: searches, browsing), cards you view or customise, "Not interested" topics, followed sites ([help](https://support.google.com/websearch/answer/9507369), [customise](https://support.google.com/websearch/answer/2819496)) | Not published; in practice reacts within a day to new searches. Since Aug 2026 you can type what you want more or less of in any card menu and "the feed will adjust on the fly" ([Google blog](https://blog.google/products-and-platforms/products/search/personalize-search-discover-news)) | Knowledge-graph topics (people, teams, places), sites | Follow, Not interested in *topic*, Don't show *site*, Manage your interests | Mixes trending and new topics | Minimal; topic chip on the card |
+| **Apple News** | Stories you read, save, share; follows and blocks; Suggest More / Less ([support](https://support.apple.com/guide/iphone/see-news-stories-chosen-just-for-you-iph5b557ed3d/ios)) | Not published | Channels (outlets) and topics | Follow, Block channel/topic, Stop Suggesting, Suggest More/Less | Top Stories are the same for everyone (editors) | No |
+| **Artifact** (shut down Feb 2024, tech bought by Yahoo) | Clicks, **dwell and read time**, shares, DMs, explicitly to avoid clickbait ([TechCrunch](https://techcrunch.com/2023/03/07/the-tech-behind-artifact-the-newly-launched-news-aggregator-from-instagrams-co-founders)) | Learned fast; a reading-stats screen | Categories, then narrow topics ("ChatGPT"), publishers | Block / pause publishers, pick categories | Users reported clickbait creeping back late on | **Stats screen** of what you read by topic and publisher |
+| **SmartNews** | Follows plus an editorial team | Mostly editorial | Channels, topics | Follow topics/publishers | Algorithms "optimised for diversity", "News From All Sides" slider ([PolitiFact](http://politifact.com/article/2021/may/12/filter-bubbles-be-gone-smartnews-and-politifact-te/)) | No |
+| **Flipboard** | Follows, likes, views, Less like this ([help](https://flipboard.helpshift.com/hc/en/1-flipboard/faq/501-blocking-topics/)) | "Less like this is a signal that accumulates over time" | Topic tags, magazines, sources | Tune (add/remove topics), Less like this, mute source | Suggests related topics | No |
+| **Ground News / Particle** | Follows and reading | — | Stories (clustered coverage), people/places/things to follow | Follow anything | **Blindspot** feed, "My News Bias" ([Ground](https://ground.news/frequently-asked-questions)); "Opposite Sides" ([Particle](https://particle.news/blog/introducing-particle-the-news-organized)) | Your reading bias shown back to you |
+| **Feedly Leo** | Priorities you define, boards you save to, Less like this ([blog](https://francescosomaini.com/meet-leo-your-ai-research-assistant/)) | Explicit priorities, no hidden decay | Entities and topics ("Smart Topics"), with an "aboutness" knob | Add / pause / remove priorities, mute entities | — | **Every prioritised article has a label and an explanation** |
+
+What the good ones share: interests at **entity** level, not per feed; **reading time** rather than
+clicks; explicit follow / less / mute; and a fast reaction to change (Discover). What none of the
+mainstream ones do: run on the device, show you the learned model, let you edit it, or tell you
+why each story is there. Feedly explains, Artifact showed stats, Ground shows your bias; no one does
+all three in a personal feed.
+
+## 2. Enhanced Feed's USP
+
+**Private, transparent, editable, quick to adapt, no filter bubble.**
+
+1. **On the phone only.** Nothing about what you read leaves the device; no account. The whole
+   model is a few thousand numbers in the feed's own preferences file.
+2. **You can see and edit it.** *Settings → Your interests* lists the people, teams, companies,
+   places, topics and outlets the feed has learned, strongest first, with a strength bar and
+   "Growing this week" / "Long-term interest" / "Showing less". Each one: Follow (pin), Mute, Reset.
+   Plus **Fresh start** (keep only the last 7 days) and **Reset all learning**.
+3. **It tells you why.** Every card's menu has **Why this story?**: "Because you read about
+   McLaren", "Because you follow Godot", "Because you often read The Athletic", or
+   "Exploring: Science". Exploration cards say so on the card.
+4. **Quick to adapt, slow to forget, forgets eventually.** Two layers per interest: this week
+   (half-life 3 days) and long term (half-life 60 days). A new obsession shows up the same day; an old
+   one fades over a couple of months unless you keep reading it or follow it.
+5. **No filter bubble.** About one card in eight (8th, 16th, 24th...) is a good, recent story from
+   a topic you have no opinion on yet, rotating topic by day. The ranker's diversity rules (one card
+   per event, an entity on at most two of the first 15 cards, no three in a row of one topic) stay.
+
+## 3. The model
+
+Per interest key (`t:` topic, `e:` entity token, `p:` outlet, `s:` source), two log-scores, 0 =
+neutral, plus a timestamp, a label, pin and mute flags:
+
+- `score(now) = clamp(short·½^(Δt/3d) + long·½^(Δt/60d), ±ln 4)`; a pinned key scores at least ln 2.
+  Decay is lazy: applied when read, and folded in (and the timestamp moved) when a signal lands.
+- A signal adds its amount to `short` (clamped ±ln 3) and 30% of it to `long` (clamped ±ln 4, v1's
+  0.25–4.0 range).
+- A story's multiplier: `e^(topic + source + outlet + entity term)`, clamped to ×⅛…×8. The entity
+  term is the two strongest positive phrases plus the most negative one, clamped ±ln 3. A phrase
+  ("Lando Norris") shares a signal between its tokens, so it counts as one name. Anything muted → 0
+  (hidden). Ranking stays `recency (14 h half-life) × picture × multiplier` plus clustering.
+
+| Signal | Topic | Entity (per phrase) | Outlet | Source | Layer |
+| --- | --- | --- | --- | --- | --- |
+| Open | +0.06 | +0.05 | +0.04 | +0.02 | both |
+| Dwell (× time ÷ expected, 0 under ¼, max ×2; expected = words ÷ 230 wpm, 20 s–6 min, 60 s when unknown) | +0.05 | +0.05 | +0.03 | | both |
+| Bounce (< 6 s) | −0.03 | −0.02 | | | short |
+| Heart / un-heart | ±0.30 | ±0.25 | ±0.10 | | both |
+| Share | +0.20 | +0.20 | +0.06 | | both |
+| Less like this | −0.36 | −0.25 | | | both |
+| Hide | −0.05 | −0.08 | | | both |
+| Not interested in *source* | −0.15 (and the outlet muted / feed switched off, as v1) | | | | both |
+| Scrolled past, repeated | −0.02 | −0.015 | | | short |
+
+**Impressions.** A card on screen (half visible) for ≥ 1 s that scrolls off unopened counts once
+per session (open → close). Once a story has been passed in two sessions, its topic and entities get
+the gentle "scrolled past" nudge, at most 6 times a session and once per key, so a fast scroll or one
+dull session can't sink everything. Opened stories never count.
+
+**Exploration.** Candidates: lead has a picture, ≤ 24 h old, and its topic and every entity are
+within ±0.15 of neutral (nothing pinned or muted). Feeds of 12+ cards only. Slot 7, 15, 23…: the
+best candidate of the next topic in today's rotation that the diversity rules allow.
+
+**Storage.** `learning_v2` in FeedStore's `fold_feed` file, one line per interest; at most 2,000
+interests (over that, the ones closest to neutral go down to 1,800; pins and mutes never), faded
+ones pruned on load; at most 400 story impression counts.
+
+**Migration.** On first run, every v1 weight `w` becomes `long = ln w` (so ×w today, fading from
+now on), 0 stays a mute, 1.0 is dropped. v1's `weights` key is left untouched (rollback-safe). The
+Origami handover (`import_settings`, `FeedImportPlan.planInterests`) merges Origami's v1 weights the
+same way and with v1's rules: a key Enhanced Feed has learned keeps its value unless `overwrite`;
+idempotent.
+
+## 4. Divergence from Origami
+
+Origami keeps v1 (multiplicative per-source-topic weights, no decay). Enhanced Feed's learning is
+EF-only by design; the golden ranker fixture still passes because v1 weight maps rank exactly as
+before (`WeightsScorer`). See PARITY.md.

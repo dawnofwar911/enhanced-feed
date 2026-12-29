@@ -124,7 +124,9 @@ object FeedImporter {
                         report.record(name, Outcome.INVALID)
                         continue
                     }
-                    FeedImportPlan.planWeights(store.weights.value, map, overwrite, report, name)?.let { store.importWeights(it) }
+                    // Feed learning v2: Origami's v1 weights go into the long-term layer
+                    FeedImportPlan.planInterests(store.interests.value, map, overwrite, report, name, System.currentTimeMillis())
+                        ?.let { store.importInterests(it) }
                 }
                 FeedStore.IMPORT_KEY_HIDDEN, FeedStore.IMPORT_KEY_LIKED -> {
                     val ids = (raw as? String)?.let { parseIds(it) }
