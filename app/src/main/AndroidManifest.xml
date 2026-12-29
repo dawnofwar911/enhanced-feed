@@ -73,6 +73,16 @@
                 android:resource="@xml/debug_report_paths" />
         </provider>
 
+        <!-- import_settings (docs/LAUNCHER_INTEGRATION.md section 6): Origami hands over its built-in
+             feed's sources, learning and hidden/liked stories with ContentResolver.call(). Exported
+             without a permission on purpose: FeedImportProvider checks the caller's signing
+             certificate (hasSigningCertificate, Origami's release key) and refuses anyone else. -->
+        <provider
+            android:name=".importer.FeedImportProvider"
+            android:authorities="${applicationId}.import"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
         <!-- Receives the Shizuku binder, for the live wallpaper capture of the glass fallback. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
