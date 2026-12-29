@@ -3,21 +3,25 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Both optional and asked for only from Feed settings: the weather pill (approximate
-         location) and the greeting's first name (the owner's own contact card). -->
+    <!-- Both optional and asked for only from Settings: the weather pill (Top strip; approximate
+         location) and the greeting's first name (Look; the owner's own contact card). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Glass fallback, asked for only from Feed settings: reading the static wallpaper to blur
+    <!-- Glass fallback, asked for only from Settings > Look: reading the static wallpaper to blur
          a copy of it (WallpaperManager.getDrawable needs All files access, as in Origami). -->
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
-    <!-- Optional, from Feed settings: lets the -1 page open stories and settings when the
+    <!-- Optional, from Settings > Launcher: lets the -1 page open stories and settings when the
          launcher doesn't bind with BIND_ALLOW_ACTIVITY_STARTS (see OverlayActivityStarter). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
-    <!-- Settings > Launcher names the phone's home app (package visibility, Android 11+). -->
+    <!-- Which browser handles Custom Tabs (StoryTabs binds it for the -1 page's story tabs), and
+         Settings > Launcher names the phone's home app (package visibility, Android 11+). -->
     <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
@@ -59,6 +63,17 @@
             android:label="@string/enhanced_feed_settings_title"
             android:taskAffinity="${applicationId}.overlaysettings"
             android:theme="@style/Theme.App.OverlaySettings" />
+
+        <!-- A story opened from the launcher's -1 page: an empty translucent window that starts
+             the browser's partial Custom Tab over the launcher (StoryTabActivity), in its own
+             task; folds and rotations are left to the browser, so the tab never opens twice. -->
+        <activity
+            android:name=".StoryTabActivity"
+            android:autoRemoveFromRecents="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:taskAffinity="${applicationId}.story"
+            android:theme="@style/Theme.App.StoryTab" />
 
         <!-- Launcher overlay (-1 screen) provider: launchers with a feed picker (Lawnchair-style,
              Origami, Neo Launcher, AIDL Bridge) bind this with action
