@@ -1,0 +1,106 @@
+{
+ "events": [
+  {
+   "id": "401879186",
+   "date": "2026-12-29T19:30Z",
+   "league": {
+    "slug": "eng.1",
+    "abbreviation": "Premier League",
+    "shortName": "Premier League"
+   },
+   "competitions": [
+    {
+     "date": "2026-12-29T19:30Z",
+     "status": {
+      "clock": 2700.0,
+      "addedClock": 120.0,
+      "displayClock": "45'+2'",
+      "period": 1,
+      "type": {
+       "id": "23",
+       "name": "STATUS_HALFTIME",
+       "state": "in",
+       "completed": false,
+       "description": "Halftime",
+       "detail": "HT",
+       "shortDetail": "HT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "367",
+        "shortDisplayName": "Spurs",
+        "displayName": "Tottenham Hotspur"
+       },
+       "score": {
+        "displayValue": "1"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "331",
+        "shortDisplayName": "Brighton",
+        "displayName": "Brighton & Hove Albion"
+       },
+       "score": {
+        "displayValue": "1"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401879180",
+   "date": "2027-01-03T16:30Z",
+   "league": {
+    "slug": "eng.1",
+    "abbreviation": "Premier League",
+    "shortName": "Premier League"
+   },
+   "competitions": [
+    {
+     "date": "2027-01-03T16:30Z",
+     "status": {
+      "clock": 0.0,
+      "addedClock": 0.0,
+      "displayClock": "0'",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sun, January 3rd at 11:30 AM EST",
+       "shortDetail": "1/3 - 11:30 AM EST"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "382",
+        "shortDisplayName": "Man City",
+        "displayName": "Manchester City"
+       },
+       "score": null
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "367",
+        "shortDisplayName": "Spurs",
+        "displayName": "Tottenham Hotspur"
+       },
+       "score": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

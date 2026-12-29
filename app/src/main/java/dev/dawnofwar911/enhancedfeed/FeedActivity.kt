@@ -258,12 +258,13 @@ class FeedActivity : ComponentActivity(), FeedHost {
         super.onDestroy()
     }
 
-    /** While the feed is showing: the strip every 2 minutes (live scores), stories when an hour old. */
+    /** While the feed is showing: the strip every 2 minutes (25 s during a live match), stories when an hour old. */
     private fun startTimer() {
         if (timerJob?.isActive == true) return
         timerJob = scope.launch {
             while (isActive) {
-                delay(STRIP_REFRESH_MS)
+                // Live match: every 25 s (Enhanced Glance's live poll), else every 2 minutes.
+                delay(repository.stripRefreshDelayMs(STRIP_REFRESH_MS))
                 repository.refreshStrip()
                 repository.refreshIfStale()
             }

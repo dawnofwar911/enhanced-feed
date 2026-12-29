@@ -986,12 +986,13 @@ internal class FeedOverlayWindow(
         if (!this.started && wasStarted) runCatching { FeedImages.persist(service) }
     }
 
-    /** While the feed is showing and the launcher resumed: the strip every 2 minutes, stories hourly. */
+    /** While the feed is showing and the launcher resumed: the strip every 2 minutes (25 s during a live match), stories hourly. */
     private fun startTimer() {
         if (timerJob?.isActive == true || !resumed || progress < 1f) return
         timerJob = scope.launch {
             while (isActive) {
-                delay(STRIP_REFRESH_MS)
+                // Live match: every 25 s (Enhanced Glance's live poll), else every 2 minutes.
+                delay(repository.stripRefreshDelayMs(STRIP_REFRESH_MS))
                 if (!resumed || progress < 1f) break
                 repository.refreshStrip()
                 repository.refreshIfStale()

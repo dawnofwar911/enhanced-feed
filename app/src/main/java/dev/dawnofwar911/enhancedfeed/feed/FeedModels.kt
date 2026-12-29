@@ -17,6 +17,7 @@
 
 package dev.dawnofwar911.enhancedfeed.feed
 
+import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballClock
 import java.net.URLEncoder
 import org.json.JSONArray
 import org.json.JSONObject
@@ -193,10 +194,15 @@ sealed interface StripItem {
         val homeScore: String?,
         val awayScore: String?,
         val kickOff: Long,
-        /** "Live 67'", "HT", "FT", or null before kick-off. */
+        /** The feed's clock while live ("67'", "45'+2'", "HT"), "FT" after, or null before kick-off. */
         val status: String?,
         val live: Boolean,
         val url: String,
+        /**
+         * While the match clock runs: where the live minute ticks from between fetches
+         * ([dev.dawnofwar911.enhancedfeed.glance.GlanceFootballClock]), else null.
+         */
+        val clock: GlanceFootballClock.Anchor? = null,
     ) : StripItem
 
     data class F1(
@@ -244,6 +250,15 @@ object StripJson {
                     .put("status", item.status)
                     .put("live", item.live)
                     .put("url", item.url)
+                    .apply {
+                        item.clock?.let { c ->
+                            put(
+                                "clock",
+                                JSONObject().put("minute", c.minute).put("startedAt", c.startedAt)
+                                    .put("period", c.period).put("maxMinute", c.maxMinute),
+                            )
+                        }
+                    }
                 is StripItem.F1 -> o.put("type", "f1")
                     .put("headline", item.headline)
                     .put("detail", item.detail)
@@ -288,6 +303,9 @@ object StripJson {
                 status = o.str("status"),
                 live = o.optBoolean("live"),
                 url = o.getString("url"),
+                clock = o.optJSONObject("clock")?.let { c ->
+                    GlanceFootballClock.Anchor(c.getInt("minute"), c.getLong("startedAt"), c.getInt("period"), c.getInt("maxMinute"))
+                },
             )
             "f1" -> StripItem.F1(
                 key = key,

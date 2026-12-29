@@ -151,6 +151,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedStrip
 import dev.dawnofwar911.enhancedfeed.feed.FeedViewMemory
 import dev.dawnofwar911.enhancedfeed.feed.StripItem
 import dev.dawnofwar911.enhancedfeed.glance.GlanceF1
+import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballClock
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.animation.AnimatedVisibility
@@ -897,7 +898,8 @@ private fun PillRow(pills: List<StripItem>, look: FeedLook, onOpen: (String) -> 
 @Composable
 private fun Pill(item: StripItem, look: FeedLook, onOpen: (String) -> Unit) {
     val context = LocalContext.current
-    val (title, detail, url) = pillText(context, item)
+    val now = rememberMatchMinuteNow(item)
+    val (title, detail, url) = pillText(context, item, now)
     Row(
         modifier = Modifier
             .height(48.dp)
@@ -920,6 +922,25 @@ private fun Pill(item: StripItem, look: FeedLook, onOpen: (String) -> Unit) {
             )
         }
     }
+}
+
+/**
+ * Enhanced Feed: the time a live football pill reads its minute at, moved on each time the minute
+ * ticks over (Enhanced Glance's GlanceFootballClock), so "18'" becomes "19'" without a fetch. Only
+ * while the pill is composed, i.e. while the feed is on screen.
+ */
+@Composable
+private fun rememberMatchMinuteNow(item: StripItem): Long {
+    val anchor = (item as? StripItem.Football)?.takeIf { it.live }?.clock
+    val now by produceState(System.currentTimeMillis(), item) {
+        value = System.currentTimeMillis()
+        while (anchor != null) {
+            val next = GlanceFootballClock.nextTick(anchor, System.currentTimeMillis()) ?: break
+            delay((next - System.currentTimeMillis()).coerceAtLeast(250L))
+            value = System.currentTimeMillis()
+        }
+    }
+    return now
 }
 
 private fun isLive(item: StripItem) = (item as? StripItem.Football)?.live == true || (item as? StripItem.F1)?.live == true
@@ -971,14 +992,16 @@ private fun dayAndTime(context: Context, at: Long): String {
 }
 
 /** Title, detail and link for a pill. */
-private fun pillText(context: Context, item: StripItem): Triple<String, String, String> {
-    val now = System.currentTimeMillis()
+private fun pillText(context: Context, item: StripItem, now: Long = System.currentTimeMillis()): Triple<String, String, String> {
     return when (item) {
         is StripItem.Football -> {
             val scored = item.homeScore != null && item.awayScore != null
             val title = if (scored) "${item.homeName} ${item.homeScore}\u2013${item.awayScore} ${item.awayName}" else "${item.homeName} v ${item.awayName}"
+            val anchor = item.clock
             val detail = when {
-                item.live -> item.status?.removePrefix("Live ")?.let { if (it == "Live") context.getString(R.string.fold_feed_live) else it }
+                // Glance's live clock: the minute ticking between fetches ("18'", "45'+2'"), else the feed's own ("HT").
+                item.live && anchor != null -> GlanceFootballClock.label(GlanceFootballClock.minuteAt(anchor, now), anchor.period)
+                item.live -> item.status?.removePrefix("Live ")?.takeIf { it.isNotBlank() && it != "Live" }
                     ?: context.getString(R.string.fold_feed_live)
                 item.status != null -> item.status
                 else -> dayAndTime(context, item.kickOff)

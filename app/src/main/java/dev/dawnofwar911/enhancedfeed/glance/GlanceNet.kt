@@ -87,6 +87,12 @@ object GlanceNet {
             request("POST", url, headers + ("Content-Type" to "application/json"), json)
         }
 
+    /** When the cached copy of [url] was fetched, or null (from Enhanced Glance's GlanceNet: the live ticker's anchor). */
+    fun fetchedAt(context: Context, url: String, headers: Map<String, String> = emptyMap(), diskCache: Boolean = true): Long? {
+        val key = sha1(url + headers.keys.sorted().joinToString())
+        return (memory[key] ?: if (diskCache) readDisk(context, key) else null)?.fetchedAt
+    }
+
     fun forget(url: String, headers: Map<String, String> = emptyMap()) {
         memory.remove(sha1(url + headers.keys.sorted().joinToString()))
     }
