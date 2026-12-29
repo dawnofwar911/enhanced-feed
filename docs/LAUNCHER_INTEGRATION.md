@@ -59,7 +59,7 @@ given to `LauncherClient.redraw(Bundle)`, which `windowAttached2` merges in):
 | `dev.dawnofwar911.glass.version` | Int | Format version, currently `1` |
 | `dev.dawnofwar911.glass.enabled` | Boolean | Glass on or off |
 | `dev.dawnofwar911.glass.style` | String | `"standard"` or `"liquid"` |
-| `dev.dawnofwar911.glass.radius` | Int | Blur radius in dp (the feed blurs at least 64 dp, as Origami's feed did) |
+| `dev.dawnofwar911.glass.radius` | Int | Blur radius in dp. The feed's blurred wallpaper copy uses exactly this radius (as Origami's feed draws its HomeBackdrop); the compositor blur-behind, used only until the copy is ready or when there is no copy, uses at least 64 dp (as Origami's GlassDrawable does) |
 | `dev.dawnofwar911.glass.opacity` | Float | 0..1, the panel tint / scrim opacity over the blur |
 | `dev.dawnofwar911.glass.tint` | Int (ARGB) | Optional. The scrim colour (its RGB; the alpha comes from `opacity` or our setting). `0` or absent: our default tint. Light or dark text follows the tint's lightness. |
 | `dev.dawnofwar911.glass.wallpaper_capture` | Boolean | Optional. `true`: the host can't blur through the compositor either, so the feed uses its own blurred wallpaper copy only (never the compositor's blur-behind), and capture of a live wallpaper is on for the session (it still needs Shizuku to have granted Enhanced Feed). `false`: capture off for the session. |
@@ -71,7 +71,12 @@ Rules:
 - Send `windowAttached2` again on the same window with an updated bundle whenever the settings
   change; the feed applies them live, without rebuilding its panel (list position and state stay).
 - While a host bundle is active, Feed settings shows "Glass follows your launcher", and Feed
-  diagnostics lists the keys received ("launcher glass: ...").
+  diagnostics lists the keys received ("launcher glass: ...", with when they were applied: first
+  attach, re-attach on the same window, a new window, or before opening) and the raw bundle as it
+  arrived ("launcher bundle (windowAttached2): ..." with each glass key's type and value). The same
+  line is logged on every attach: `adb logcat -s EnhancedFeed` → `overlay: launcher bundle from ...`.
+- The feed's typography and shapes are Origami's (Google Sans Flex, Material 3 Expressive), so with
+  the same keys it looks like Origami's built-in feed.
 
 Example (Kotlin, in the host):
 
@@ -86,7 +91,35 @@ launcherClient.redraw(Bundle().apply {
 })
 ```
 
-## 4. Whitelists
+## 4. Keep the overlay on the launcher window that is on screen
+
+The overlay draws one window per `windowAttached2`, on the token it is given, and the -1 page only
+opens when the launcher activity that owns that token sends `startScroll`/`onScroll`. Two things in
+a Lawnchair-style `LauncherClient` can leave the feed attached somewhere it can never open:
+
+1. **Two launcher activities at once.** `LauncherClientService` is a process singleton whose
+   `mClient` is the *last constructed* `LauncherClient`, and only that client is handed the overlay
+   binder. When the launcher has two activities alive (both recreated after a settings change, a
+   second home task), the hidden one can end up attached while the visible one has no binder and
+   its swipes go nowhere. Enhanced Feed logs and shows this ("launcher window visible: false",
+   `overlay: launcher window hidden`), but only the host can fix it: the started/resumed client must
+   claim the shared binder and attach (see the Origami change below).
+2. **Binding died.** After the feed app is force-stopped, updated or killed hard, Android calls
+   `ServiceConnection.onBindingDied` and that binding never reconnects by itself; the host must
+   unbind and bind again.
+
+Enhanced Feed's side: every attach to a new window starts clean, a re-attach on the same window
+drops any unfinished drag and rebuilds a dropped panel, `windowDetached` followed by an attach works,
+and a binder handed out again after an unbind (Android caches it per bind intent) is reset rather
+than left dead.
+
+**Origami change** (`lawnchair/src/com/google/android/libraries/launcherclient/`, 16-dev / PR #31
+`7a497a0`): [patches/origami-pr31-overlay-claim.patch](patches/origami-pr31-overlay-claim.patch): `LauncherClient.onStart()`/`onResume()` call a new
+`claimOverlay()` (make this client `LauncherClientService.mClient` and attach through the shared
+binder if it isn't attached), and `BaseClientService` + `LauncherClientBridge` handle
+`onBindingDied` by reporting the disconnect, unbinding and binding again.
+
+## 5. Whitelists
 
 Hosts that whitelist providers by signature (Lawnchair's and Origami's `FeedBridge`) need
 `dev.dawnofwar911.enhancedfeed` → `0xa5fc8e14`; see

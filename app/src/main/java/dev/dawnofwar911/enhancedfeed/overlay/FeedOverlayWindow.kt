@@ -138,6 +138,12 @@ internal class FeedOverlayWindow(
 
     private var glass = false
     private var liquid = false
+    /**
+     * Blur radii, as Origami draws its own feed: the wallpaper copy (its HomeBackdrop) is blurred
+     * at exactly the Glass & blur radius, while the compositor's blur-behind (GlassDrawable's own
+     * blur) is at least [MIN_BLUR_DP].
+     */
+    private var copyRadiusDp = DEFAULT_RADIUS_DP
     private var blurRadiusDp = MIN_BLUR_DP
     private var blurStep = -1
     private var blurListening = false
@@ -182,30 +188,55 @@ internal class FeedOverlayWindow(
      * same window when the launcher redraws (api 7) or its feed setting changes: then only the
      * options and status are updated. A new token (the launcher was recreated) replaces the window.
      */
-    fun attach(launcherParams: WindowManager.LayoutParams?, cb: ILauncherOverlayCallback?, options: Int, host: HostGlass? = null) {
+    fun attach(
+        launcherParams: WindowManager.LayoutParams?,
+        cb: ILauncherOverlayCallback?,
+        options: Int,
+        host: HostGlass? = null,
+        rawBundle: String? = null,
+    ) {
+        FeedDiagnostics.attachCalls++
+        if (rawBundle != null) {
+            FeedDiagnostics.hostBundle = rawBundle
+            FeedDiagnostics.hostBundleAt = System.currentTimeMillis()
+            Log.i(FEED_TAG, "overlay: launcher bundle from $clientDescription: $rawBundle")
+        }
         callback = cb
         clientOptions = options
-        val glassChanged = host != hostGlass
-        setHostGlass(host)
         FeedDiagnostics.overlayClient = clientDescription
         FeedDiagnostics.overlayClientOptions = options
         FeedDiagnostics.overlayEnabled = feedEnabled
         val newToken = launcherParams?.token
         if (newToken == null) {
             Log.w(FEED_TAG, "overlay: attach without a window token from $clientDescription")
+            setHostGlass(host)
             reportStatus()
             return
         }
         if (root != null && newToken == token) {
             Log.i(FEED_TAG, "overlay: re-attached to the same launcher window (options=$options)")
+            val glassChanged = host != hostGlass
+            setHostGlass(host)
+            // A drag or settle the launcher never finished (it re-attaches after a recreate or a
+            // rebind) must not leave the feed half open or deaf to the next startScroll.
+            resetTransientState()
             // The host re-sends windowAttached2 when its glass settings change: restyle live.
-            if (glassChanged) applyGlassLive("launcher glass changed")
+            if (glassChanged) {
+                FeedDiagnostics.hostGlassApplied = "re-attach (same window)"
+                applyGlassLive("launcher glass changed")
+            }
+            // A panel dropped after repeated failures is built again, so the -1 page comes back.
+            ensurePanel()
             if (!feedEnabled) hideOverlay(0)
             reportStatus()
             reportScroll()
             return
         }
+        // A different launcher window (recreated launcher, or another launcher activity): the old
+        // window goes first, and only then is the host's glass taken, as removing a window clears it.
         if (root != null) removeWindow("new launcher window")
+        setHostGlass(host)
+        FeedDiagnostics.hostGlassApplied = if (FeedDiagnostics.windowAdds == 0) "first attach" else "new window"
         token = newToken
         try {
             addWindow(newToken)
@@ -218,6 +249,37 @@ internal class FeedOverlayWindow(
         }
         reportStatus()
         reportScroll()
+    }
+
+    /** Drops a launcher drag, own drag, settle or back peek in progress and puts the panel where [progress] says. */
+    private fun resetTransientState() {
+        val wasDragging = launcherDrag || dragging || animator != null
+        animator?.cancel()
+        animator = null
+        endPanelDrag()
+        launcherDrag = false
+        samples.clear()
+        peekPx = 0f
+        if (wasDragging) {
+            Log.i(FEED_TAG, "overlay: dropped an unfinished drag on re-attach (progress=$progress)")
+            setProgress(if (progress >= 1f) 1f else 0f)
+        }
+    }
+
+    /**
+     * The launcher window this overlay sits on was shown or hidden (its activity started or
+     * stopped). Hidden while the home screen shows means the launcher attached us to another,
+     * hidden launcher activity: its swipes can't reach the feed until it attaches the right one.
+     */
+    fun onLauncherWindowVisibility(visible: Boolean) {
+        if (root == null) return
+        if (FeedDiagnostics.launcherWindowVisible == visible) return
+        FeedDiagnostics.launcherWindowVisible = visible
+        if (!visible) FeedDiagnostics.launcherWindowHiddenSince = System.currentTimeMillis()
+        Log.i(FEED_TAG, "overlay: launcher window ${if (visible) "visible" else "hidden"} (started=$started resumed=$resumed)")
+        if (!visible && resumed) {
+            Log.w(FEED_TAG, "overlay: attached to a hidden launcher window while the launcher says it is resumed; its swipes won't reach the feed")
+        }
     }
 
     private val feedEnabled get() = clientOptions and CLIENT_OPTION_FEED_ENABLED != 0
@@ -249,7 +311,9 @@ internal class FeedOverlayWindow(
         blurStep = -1
         updateBackdrop()
         ensurePanel()
+        FeedDiagnostics.launcherWindowVisible = null
         windowManager.addView(view, lp)
+        FeedDiagnostics.windowAdds++
         FeedDiagnostics.overlayAttached = true
         FeedDiagnostics.lastAttachAt = System.currentTimeMillis()
         FeedDiagnostics.lastAttachReason = "attached to $clientDescription"
@@ -444,7 +508,11 @@ internal class FeedOverlayWindow(
     // ---- The launcher's drag (startScroll / onScroll / endScroll) ----
 
     fun onLauncherScrollStart() {
-        if (root == null || !feedEnabled) return
+        FeedDiagnostics.lastStartScrollAt = System.currentTimeMillis()
+        if (root == null || !feedEnabled) {
+            Log.i(FEED_TAG, "overlay: startScroll ignored (window=${root != null} feedEnabled=$feedEnabled)")
+            return
+        }
         // Fully open, the window has the touches; a stray drag from the launcher is ignored.
         if (progress >= 1f && animator == null) return
         FeedDiagnostics.lastOpenAt = System.currentTimeMillis()
@@ -717,7 +785,9 @@ internal class FeedOverlayWindow(
         FoldScreenWallpapers.note(context, live)
         glass = pref && canBlurFeed(context)
         liquid = host?.liquid ?: (prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID)
-        blurRadiusDp = maxOf(host?.radiusDp ?: prefs.glassBlurRadius.getBlocking(), MIN_BLUR_DP)
+        val radius = host?.radiusDp ?: prefs.glassBlurRadius.getBlocking()
+        copyRadiusDp = radius.coerceAtLeast(1)
+        blurRadiusDp = maxOf(radius, MIN_BLUR_DP)
         if (glass && !blurListening) {
             windowManager.addCrossWindowBlurEnabledListener(service.mainExecutor, blurListener)
             blurListening = true
@@ -744,15 +814,19 @@ internal class FeedOverlayWindow(
      */
     private fun applyGlassLive(reason: String) {
         if (root == null) return
-        val radius = blurRadiusDp
+        val radius = copyRadiusDp
         resolveGlass()
-        updateBackdrop(force = radius != blurRadiusDp)
+        updateBackdrop(force = radius != copyRadiusDp)
         blurStep = -1
         updateWindowFlags()
         panel?.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint)
         panel?.invalidate()
         noteGlassMode()
-        Log.i(FEED_TAG, "glass applied ($reason): glass=$glass liquid=$liquid radius=${blurRadiusDp}dp host=${hostGlass?.describe() ?: "none"}")
+        Log.i(
+            FEED_TAG,
+            "glass applied ($reason): glass=$glass liquid=$liquid copyRadius=${copyRadiusDp}dp blurBehindRadius=${blurRadiusDp}dp " +
+                "opacity=${hostGlass?.opacity ?: "own"} host=${hostGlass?.describe() ?: "none"}",
+        )
     }
 
     /** Starts, keeps or drops the wallpaper copy to match [glass] and what can be copied now. */
@@ -766,7 +840,7 @@ internal class FeedOverlayWindow(
             val rtl = isRtl
             backdrop = WallpaperBackdrop(
                 context = context,
-                blurRadiusPx = blurRadiusDp * density,
+                blurRadiusPx = copyRadiusDp * density,
                 captureWithCompositor = true,
                 windowSize = { root?.let { it.width to it.height } ?: (0 to 0) },
                 // The -1 page sits beside the launcher's first page: wallpaper offset 0 (1 in RTL).
@@ -898,7 +972,9 @@ internal class FeedOverlayWindow(
 
     /** overlayStatusChanged: bit 0 = attached with content, so the launcher enables its -1 page. */
     private fun reportStatus() {
-        val status = if (root != null && panel != null && feedEnabled) STATUS_ATTACHED else 0
+        // The panel is built on demand (prepareOpen), so a window is enough: reporting 0 while a
+        // dropped panel waits to be rebuilt made the launcher disable its -1 page for good.
+        val status = if (root != null && feedEnabled) STATUS_ATTACHED else 0
         FeedDiagnostics.workspaceHasOverlay = status == STATUS_ATTACHED
         try {
             callback?.overlayStatusChanged(status)
@@ -1041,6 +1117,7 @@ internal class FeedOverlayWindow(
         private const val VELOCITY_WINDOW_MS = 100L
         private const val BLUR_STEPS = 4
         private const val MIN_BLUR_DP = 64
+        private const val DEFAULT_RADIUS_DP = 24
         private val EMPHASIZED_DECELERATE = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
 
         private const val BASE_FLAGS = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -1063,6 +1140,16 @@ internal class OverlayRootView(context: Context, private val overlay: FeedOverla
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         overlay.onRootSizeChanged()
+    }
+
+    /**
+     * The window's visibility: this view's own (VISIBLE or INVISIBLE, never GONE) while the
+     * launcher window under it is shown, GONE while that launcher activity is hidden (the system
+     * hides child windows with their activity's token).
+     */
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        overlay.onLauncherWindowVisibility(visibility != View.GONE)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
