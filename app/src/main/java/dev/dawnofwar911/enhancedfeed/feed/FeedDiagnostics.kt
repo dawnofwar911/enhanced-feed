@@ -101,6 +101,9 @@ object FeedDiagnostics {
     /** Activity starts from the overlay that Android blocked (background activity launch). */
     @Volatile var blockedStarts = 0
 
+    /** How the browser showed the last story from the -1 page (StoryTab), from its layout callback. */
+    @Volatile var storyTabLayout = ""
+
     fun error(message: String) {
         lastError = message
         lastErrorAt = System.currentTimeMillis()
@@ -145,6 +148,7 @@ object FeedDiagnostics {
                 "overlay activity starts blocked: $blockedStarts (display over other apps: " +
                     "${safe { android.provider.Settings.canDrawOverlays(context) }})",
             )
+            appendLine("last story tab: ${storyTabLayout.ifEmpty { "none reported" }}")
             appendLine("last fling: ${lastFling.ifEmpty { "none" }}")
             appendLine(
                 "glass: pref=${safe { prefs.glassBlurEnabled.getBlocking() }} style=${safe { prefs.glassBlurStyle.getBlocking() }} " +
