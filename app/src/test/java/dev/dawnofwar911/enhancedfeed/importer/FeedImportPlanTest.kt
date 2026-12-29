@@ -1,6 +1,8 @@
 package dev.dawnofwar911.enhancedfeed.importer
 
 import dev.dawnofwar911.enhancedfeed.importer.FeedImportPlan.Outcome
+import dev.dawnofwar911.enhancedfeed.learning.InterestMigration
+import kotlin.math.ln
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -21,6 +23,25 @@ class FeedImportPlanTest {
         assertEquals(2, report.counts["weights.applied"])
         assertEquals(1, report.counts["weights.kept"])
         assertEquals(Outcome.APPLIED, report.outcomes["weights"])
+    }
+
+    @Test fun weightsFeedLearningV2() {
+        val now = 1_767_225_600_000L
+        // Enhanced Feed's v2 model already has Formula 1 (migrated from its own v1 weight 2.4)
+        val ours = InterestMigration.fromV1(mapOf("t:formula 1" to 2.4, "s:verge" to 1.0), now)
+        val report = FeedImportPlan.Report()
+        val merged = FeedImportPlan.planInterests(ours, origamiWeights, false, report, now = now)!!
+        assertEquals(2.4, merged.multiplier("t:formula 1", now), 1e-9) // ours kept
+        assertTrue(merged.isMuted("p:bbc news")) // Origami's mute carries over
+        assertEquals(0.7, merged.multiplier("s:verge", now), 1e-9) // into the long-term layer
+        assertEquals(ln(0.7), merged["s:verge"]!!.long, 1e-12)
+        assertEquals(2, report.counts["weights.applied"])
+        assertEquals(1, report.counts["weights.kept"])
+        assertEquals(Outcome.APPLIED, report.outcomes["weights"])
+        // The same import again changes nothing
+        val again = FeedImportPlan.Report()
+        assertNull(FeedImportPlan.planInterests(merged, origamiWeights, false, again, now = now + 60_000))
+        assertEquals(Outcome.KEPT, again.outcomes["weights"])
     }
 
     @Test fun weightsOverwrite() {
