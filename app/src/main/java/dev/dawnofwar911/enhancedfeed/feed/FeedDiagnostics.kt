@@ -75,6 +75,29 @@ object FeedDiagnostics {
     /** The glass keys the launcher sent (windowAttached2), empty when it sends none. */
     @Volatile var hostGlass = ""
 
+    /** The last windowAttached2 bundle exactly as received (glass keys, types, values), and when. */
+    @Volatile var hostBundle = ""
+    @Volatile var hostBundleAt = 0L
+
+    /** How the host glass was last applied: "first attach", "re-attach (same window)", "new window", "before opening". */
+    @Volatile var hostGlassApplied = ""
+
+    /** windowAttached calls and window adds since this process started, and unbinds. */
+    @Volatile var attachCalls = 0
+    @Volatile var windowAdds = 0
+    @Volatile var overlayUnbinds = 0
+
+    /**
+     * Whether the launcher window the overlay is attached to is visible. False while the launcher
+     * is on screen means the launcher attached the feed to another (hidden) launcher activity's
+     * window, and its swipes go nowhere: a launcher-side problem.
+     */
+    @Volatile var launcherWindowVisible: Boolean? = null
+    @Volatile var launcherWindowHiddenSince = 0L
+
+    /** The opening swipe the launcher last sent (startScroll), for "it won't open" reports. */
+    @Volatile var lastStartScrollAt = 0L
+
     /** Activity starts from the overlay that Android blocked (background activity launch). */
     @Volatile var blockedStarts = 0
 
@@ -107,7 +130,12 @@ object FeedDiagnostics {
             appendLine("enhanced feed selected: ${overlaySelected ?: "unknown"} (launcher client options: ${if (overlayClientOptions < 0) "unknown" else overlayClientOptions})")
             appendLine("feed enabled in launcher: ${overlayEnabled ?: "unknown"}")
             appendLine("overlay attached: $overlayAttached (launcher shows -1 page: ${workspaceHasOverlay ?: "unknown"})")
-            appendLine("last attach: ${time(lastAttachAt)} $lastAttachReason")
+            appendLine("last attach: ${time(lastAttachAt)} $lastAttachReason (attach calls: $attachCalls, windows added: $windowAdds, unbinds: $overlayUnbinds)")
+            appendLine(
+                "launcher window visible: ${launcherWindowVisible ?: "unknown"}" +
+                    if (launcherWindowVisible == false) " since ${time(launcherWindowHiddenSince)} (if the home screen was showing, the launcher attached the feed to a hidden launcher window)" else "",
+            )
+            appendLine("last swipe from launcher (startScroll): ${time(lastStartScrollAt)}")
             appendLine("panel built: $panelBuilt, progress: $progress")
             appendLine("last open attempt: ${time(lastOpenAt)}, last fully opened: ${time(lastOpenedAt)}")
             appendLine("last refresh: ${time(lastRefreshAt)} $lastRefreshResult")
@@ -123,7 +151,8 @@ object FeedDiagnostics {
                     "radius=${safe { prefs.glassBlurRadius.getBlocking() }}dp mode=${glassMode.ifEmpty { "not drawn yet" }} " +
                     "backdrop=${backdropSource.ifEmpty { "none" }}",
             )
-            appendLine("launcher glass: ${hostGlass.ifEmpty { "none (our own settings)" }}")
+            appendLine("launcher glass: ${hostGlass.ifEmpty { "none (our own settings)" }}${if (hostGlassApplied.isNotEmpty()) " applied on $hostGlassApplied" else ""}")
+            appendLine("launcher bundle (windowAttached2): ${hostBundle.ifEmpty { "none received" }}${if (hostBundleAt > 0) " at ${time(hostBundleAt)}" else ""}")
             appendLine(
                 "blur: compositor=${safe { hasCompositorBlur(context) }} deviceSupports=${safe { deviceHasWindowBlur(context) }} " +
                     "live=${safe { isLiveWallpaper(context, refresh = true) }} wallpaperAccess=${safe { hasWallpaperAccess(context) }}",

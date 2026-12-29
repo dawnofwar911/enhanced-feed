@@ -94,6 +94,29 @@ data class HostGlass(
             )
         }
 
+        /**
+         * The windowAttached2 bundle as received, for diagnostics: each glass key with its type and
+         * value (absent keys left out), then how many other keys there were.
+         */
+        fun describeRaw(bundle: Bundle?): String {
+            if (bundle == null) return "no bundle (legacy windowAttached)"
+            @Suppress("DEPRECATION")
+            val glass = bundle.keySet().filter { it.startsWith(KEY_PREFIX) }.sorted().joinToString(" ") { key ->
+                val v = runCatching { bundle.get(key) }.getOrNull()
+                val shown = when (v) {
+                    null -> "null"
+                    is Int -> if (key == KEY_TINT) "#%08X".format(v) else v.toString()
+                    is String -> "\"$v\""
+                    else -> v.toString()
+                }
+                "${key.removePrefix(KEY_PREFIX)}=$shown:${v?.javaClass?.simpleName ?: "null"}"
+            }
+            val others = bundle.keySet().count { !it.startsWith(KEY_PREFIX) }
+            return "${glass.ifEmpty { "no glass keys" }} (+$others other keys)"
+        }
+
+        private const val KEY_PREFIX = "dev.dawnofwar911.glass."
+
         private val _active = MutableStateFlow<HostGlass?>(null)
 
         /** The glass a launcher is sending now (null when none), for Feed settings' note. */

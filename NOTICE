@@ -9,3 +9,8 @@ which is a fork of Lawnchair (Launcher3). Those portions remain:
    Copyright (c) 2024, Lawnchair
 and are licensed under the Apache License, Version 2.0. Files copied from Origami keep their
 original licence headers.
+
+The feed's font, Google Sans Flex (app/src/main/res/font/googlesansflex_variable.ttf), is copied
+from Origami/Lawnchair: Copyright 2025 The Google Sans Flex Project Authors
+(https://github.com/googlefonts/googlesans-flex), licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org). The typography that uses it (ui/theme) is from Lawnchair (Apache 2.0).
