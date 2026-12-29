@@ -63,6 +63,7 @@ object FeedDiagnostics {
         return buildString {
             appendLine("Enhanced Feed diagnostics ${time(System.currentTimeMillis())}")
             appendLine("glass background pref: $glass")
+            appendLine("launcher overlay: ${if (overlayAttached) "attached ($lastAttachReason, ${time(lastAttachAt)})" else "not attached"}, panel built: $panelBuilt, progress: $progress, recoveries: $recoveries")
             appendLine("last open: ${time(lastOpenAt)}, last fully opened: ${time(lastOpenedAt)}")
             appendLine("last refresh: ${time(lastRefreshAt)} $lastRefreshResult")
             appendLine("stories: $storiesCount, cards: $cardsCount, strip items: $stripCount")
