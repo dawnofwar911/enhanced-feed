@@ -21,9 +21,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.annotation.SuppressLint
+import android.content.Context
 import android.util.Log
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.compose.ui.platform.ComposeView
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
@@ -31,6 +35,13 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.dawnofwar911.enhancedfeed.blur.FoldScreenWallpapers
+import dev.dawnofwar911.enhancedfeed.blur.GlassPowerSave
+import dev.dawnofwar911.enhancedfeed.blur.WallpaperBackdrop
+import dev.dawnofwar911.enhancedfeed.blur.canBlurFeed
+import dev.dawnofwar911.enhancedfeed.blur.canCopyWallpaper
+import dev.dawnofwar911.enhancedfeed.blur.isLiveWallpaper
+import dev.dawnofwar911.enhancedfeed.blur.useGlassFallback
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
 import dev.dawnofwar911.enhancedfeed.feed.FeedImages
 import dev.dawnofwar911.enhancedfeed.feed.FeedItem
@@ -58,7 +69,11 @@ import kotlinx.coroutines.launch
  *
  * Glass: with the glass background on, the window shows the wallpaper and asks the compositor to
  * blur it (window background blur, Android 12+), the standalone equivalent of the launcher's
- * blurred wallpaper; the feed's own scrim keeps text readable where blur is off (battery saver).
+ * blurred wallpaper. Where the compositor can't blur (window blur off in developer options, or a
+ * ROM without it), the feed draws its own blurred copy of the wallpaper instead, as Origami's
+ * launcher did ([WallpaperBackdrop]: a static wallpaper with wallpaper access, a live one through
+ * the Shizuku capture). With neither, the feed keeps its Material surfaces, as Origami's did. The
+ * feed's own scrim keeps text readable where the blur pauses (battery saver).
  */
 class FeedActivity : ComponentActivity(), FeedHost {
 
@@ -75,6 +90,12 @@ class FeedActivity : ComponentActivity(), FeedHost {
 
     /** Decided when the window is created (the theme can't change after); a change recreates. */
     private var glassAtCreate = false
+    private var glassPrefAtCreate = false
+
+    /** The blurred wallpaper copy, only while the compositor can't blur; see [updateBackdrop]. */
+    private var backdrop: WallpaperBackdrop? = null
+    private var frame: BackdropFrame? = null
+    private val powerSaveListener = Runnable { applyGlassState() }
     override val isGlass: Boolean get() = glassAtCreate
 
     private var liquid by mutableStateOf(false)
@@ -84,11 +105,14 @@ class FeedActivity : ComponentActivity(), FeedHost {
     private var openedItem: FeedItem? = null
     private var openedAt = 0L
 
-    private val blurListener = Consumer<Boolean> { enabled -> applyBlur(enabled) }
+    private val blurListener = Consumer<Boolean> { applyGlassState() }
     private var blurListening = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        glassAtCreate = prefs.glassBlurEnabled.getBlocking()
+        glassPrefAtCreate = prefs.glassBlurEnabled.getBlocking()
+        FoldScreenWallpapers.note(this, isLiveWallpaper(this, refresh = true))
+        // Origami's glassConfig: glass needs the setting and a way to blur.
+        glassAtCreate = glassPrefAtCreate && canBlurFeed(this)
         liquid = prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID
         setTheme(if (glassAtCreate) R.style.Theme_App_Glass else R.style.Theme_App)
         enableEdgeToEdge()
@@ -96,8 +120,72 @@ class FeedActivity : ComponentActivity(), FeedHost {
         if (glassAtCreate) {
             windowManager.addCrossWindowBlurEnabledListener(mainExecutor, blurListener)
             blurListening = true
+            GlassPowerSave.isOn(this)
+            GlassPowerSave.addListener(powerSaveListener)
         }
-        setContent { FeedScreen(host = this) }
+        val compose = ComposeView(this).apply { setContent { FeedScreen(host = this@FeedActivity) } }
+        val root = BackdropFrame(this) { backdrop?.onWindowSizeChanged() }
+        root.addView(compose, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        frame = root
+        setContentView(root)
+    }
+
+    /** Compositor blur on or off (developer option, battery saver): blur radius and the copy. */
+    private fun applyGlassState() {
+        if (!glassAtCreate || isDestroyed) return
+        applyBlur(windowManager.isCrossWindowBlurEnabled)
+        updateBackdrop()
+    }
+
+    /**
+     * Origami's fallback: without compositor blur the feed blurs its own copy of the wallpaper.
+     * With the compositor the window's own background blur already shows only the wallpaper, so
+     * no copy is kept then.
+     */
+    private fun updateBackdrop() {
+        val want = glassAtCreate && useGlassFallback(this) && canCopyWallpaper(this)
+        if (!want) {
+            if (backdrop != null) {
+                backdrop?.destroy()
+                backdrop = null
+                frame?.backdrop = null
+            }
+            noteGlassMode()
+            return
+        }
+        if (backdrop == null) {
+            val dp = maxOf(prefs.glassBlurRadius.getBlocking(), MIN_BLUR_DP)
+            backdrop = WallpaperBackdrop(
+                context = this,
+                blurRadiusPx = dp * resources.displayMetrics.density,
+                captureWithCompositor = false,
+                windowSize = { frame?.let { it.width to it.height } ?: (0 to 0) },
+                // An app window over the wallpaper sees it centred.
+                wallpaperOffset = 0.5f,
+            ).also { b ->
+                b.onChanged = Runnable {
+                    if (backdrop === b) {
+                        frame?.invalidate()
+                        noteGlassMode()
+                        Log.i(FeedDiagnostics.FEED_TAG, "glass: wallpaper copy ${b.sourceName}")
+                    }
+                }
+                b.start()
+                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) b.onResume()
+            }
+            frame?.backdrop = backdrop
+        }
+        noteGlassMode()
+    }
+
+    private fun noteGlassMode() {
+        FeedDiagnostics.glassMode = when {
+            !glassAtCreate -> if (glassPrefAtCreate) "off (nothing can blur; Material surfaces)" else "off (Material surfaces)"
+            backdrop?.isReady == true -> "wallpaper copy (no compositor blur)"
+            windowManager.isCrossWindowBlurEnabled -> "compositor window blur"
+            else -> "plain tint (blur paused)"
+        }
+        FeedDiagnostics.backdropSource = backdrop?.sourceName ?: ""
     }
 
     /** Blurs the wallpaper behind the window at least [MIN_BLUR_DP], as Origami's feed backdrop was. */
@@ -126,13 +214,17 @@ class FeedActivity : ComponentActivity(), FeedHost {
 
     override fun onResume() {
         super.onResume()
-        // Glass switched in settings: the window theme has to be made again.
-        if (prefs.glassBlurEnabled.getBlocking() != glassAtCreate) {
+        // Glass switched in settings, or whether it can blur changed (wallpaper access, a live
+        // wallpaper, the Shizuku capture): the window theme has to be made again.
+        val pref = prefs.glassBlurEnabled.getBlocking()
+        FoldScreenWallpapers.note(this, isLiveWallpaper(this, refresh = true))
+        if (pref != glassPrefAtCreate || (pref && canBlurFeed(this)) != glassAtCreate) {
             recreate()
             return
         }
         liquid = prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID
-        if (glassAtCreate) applyBlur(windowManager.isCrossWindowBlurEnabled)
+        applyGlassState()
+        backdrop?.onResume()
         openedItem?.let { item ->
             FeedLearning.dwell(store, item, SystemClock.elapsedRealtime() - openedAt)
             openedItem = null
@@ -146,6 +238,7 @@ class FeedActivity : ComponentActivity(), FeedHost {
 
     override fun onPause() {
         timerJob?.cancel()
+        backdrop?.onPause()
         super.onPause()
     }
 
@@ -158,6 +251,9 @@ class FeedActivity : ComponentActivity(), FeedHost {
 
     override fun onDestroy() {
         if (blurListening) windowManager.removeCrossWindowBlurEnabledListener(blurListener)
+        GlassPowerSave.removeListener(powerSaveListener)
+        backdrop?.destroy()
+        backdrop = null
         scope.cancel()
         super.onDestroy()
     }
@@ -194,6 +290,10 @@ class FeedActivity : ComponentActivity(), FeedHost {
         }
     }
 
+    override fun startActivityFromFeed(intent: Intent) {
+        runCatching { startActivity(intent) }
+    }
+
     override fun openSettings() {
         runCatching { startActivity(Intent(this, FeedSettingsActivity::class.java)) }
     }
@@ -203,5 +303,26 @@ class FeedActivity : ComponentActivity(), FeedHost {
 
         /** The backdrop is blurred this much at least, so a see-through backdrop keeps text readable. */
         const val MIN_BLUR_DP = 64
+    }
+}
+
+/** The activity's root: draws the wallpaper copy (when there is one) behind the feed. */
+@SuppressLint("ViewConstructor")
+private class BackdropFrame(context: Context, private val onSize: () -> Unit) : FrameLayout(context) {
+    var backdrop: WallpaperBackdrop? = null
+        set(value) {
+            field = value
+            setWillNotDraw(value == null)
+            invalidate()
+        }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        onSize()
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        runCatching { backdrop?.drawSlice(canvas, this) }
+            .onFailure { Log.w(FeedDiagnostics.FEED_TAG, "glass: drawing the wallpaper copy failed", it) }
     }
 }

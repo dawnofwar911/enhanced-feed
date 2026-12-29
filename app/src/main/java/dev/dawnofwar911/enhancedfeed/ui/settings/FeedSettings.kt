@@ -72,6 +72,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.R
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ListItemDefaults
+import dev.dawnofwar911.enhancedfeed.blur.FoldScreenWallpapers
+import dev.dawnofwar911.enhancedfeed.blur.LiveWallpaperCapture
+import dev.dawnofwar911.enhancedfeed.blur.hasCompositorBlur
+import dev.dawnofwar911.enhancedfeed.blur.hasWallpaperAccess
+import dev.dawnofwar911.enhancedfeed.blur.isLiveWallpaper
+import dev.dawnofwar911.enhancedfeed.feed.FeedDebugReport
+import dev.dawnofwar911.enhancedfeed.overlay.HostGlass
 import dev.dawnofwar911.enhancedfeed.feed.FeedDefaults
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
 import dev.dawnofwar911.enhancedfeed.feed.FeedParser
@@ -107,6 +120,11 @@ fun FeedSettingsScreen(
     val glassOn by prefs.glassBlurEnabled.flow.collectAsState(initial = prefs.glassBlurEnabled.default)
     val glassStyle by prefs.glassBlurStyle.flow.collectAsState(initial = prefs.glassBlurStyle.default)
     val scope = rememberCoroutineScope()
+    val hostGlass by HostGlass.active.collectAsState()
+    // Re-read on every resume: access and permissions are granted in the system's own screens.
+    val resumeTick by dev.dawnofwar911.enhancedfeed.FeedSettingsActivity.resumes.collectAsState()
+    val wallpaperTick = resumeTick
+    val overlayAllowed = remember(resumeTick) { Settings.canDrawOverlays(context) }
 
     var topic by rememberSaveable { mutableStateOf("") }
     var feedUrl by rememberSaveable { mutableStateOf("") }
@@ -134,8 +152,8 @@ fun FeedSettingsScreen(
         permissionsTick++
         if (ok) FeedRepository.get(context).refreshStrip()
     }
-    val locationGranted = remember(permissionsTick) { granted(Manifest.permission.ACCESS_COARSE_LOCATION) }
-    val contactsGranted = remember(permissionsTick) { granted(Manifest.permission.READ_CONTACTS) }
+    val locationGranted = remember(permissionsTick, resumeTick) { granted(Manifest.permission.ACCESS_COARSE_LOCATION) }
+    val contactsGranted = remember(permissionsTick, resumeTick) { granted(Manifest.permission.READ_CONTACTS) }
 
     fun addTopic(text: String) {
         val q = text.trim()
@@ -173,7 +191,7 @@ fun FeedSettingsScreen(
     }
 
     PreferenceScaffold(
-        label = stringResource(id = R.string.fold_feed_settings_title),
+        label = stringResource(id = R.string.enhanced_feed_settings_title),
         onBack = onBack,
         modifier = modifier,
     ) { padding ->
@@ -303,29 +321,68 @@ fun FeedSettingsScreen(
 
             // ---- Look ----
             // Origami's Glass & blur switch and style lived in the launcher's own settings; the
-            // standalone app keeps them here, next to the backdrop opacity.
+            // standalone app keeps them here, next to the backdrop opacity. A launcher that sends
+            // its own glass (host glass) overrides them while the feed is its -1 page.
+            val lookRows = buildList {
+                if (hostGlass != null) add("host")
+                add("glass")
+                if (glassOn) add("liquid")
+                add("opacity")
+            }
             preferenceGroupItems(
-                count = if (glassOn) 3 else 2,
+                items = lookRows,
                 isFirstChild = false,
                 heading = { context.getString(R.string.fold_feed_look_heading) },
-            ) { index ->
-                when {
-                    index == 0 -> PreferenceTemplate(
-                        title = { Text(stringResource(R.string.feed_glass_background)) },
-                        description = { Text(stringResource(R.string.feed_glass_background_description)) },
-                        endWidget = { Switch(checked = glassOn, onCheckedChange = { on -> scope.launch { prefs.glassBlurEnabled.set(on) } }) },
-                        onClick = { scope.launch { prefs.glassBlurEnabled.set(!glassOn) } },
+                key = { _, row -> "look-$row" },
+            ) { _, row ->
+                when (row) {
+                    "host" -> WarningPreference(text = stringResource(R.string.feed_glass_follows_launcher), info = true)
+                    "glass" -> SwitchPreference(
+                        checked = glassOn,
+                        onCheckedChange = { on -> scope.launch { prefs.glassBlurEnabled.set(on) } },
+                        label = stringResource(R.string.feed_glass_background),
+                        description = stringResource(R.string.feed_glass_background_description),
                     )
-                    index == 1 && glassOn -> {
-                        val liquid = glassStyle == FeedPrefs.GLASS_STYLE_LIQUID
-                        fun setLiquid(on: Boolean) {
+                    "liquid" -> SwitchPreference(
+                        checked = glassStyle == FeedPrefs.GLASS_STYLE_LIQUID,
+                        onCheckedChange = { on ->
                             scope.launch { prefs.glassBlurStyle.set(if (on) FeedPrefs.GLASS_STYLE_LIQUID else FeedPrefs.GLASS_STYLE_STANDARD) }
-                        }
-                        SwitchRow(stringResource(R.string.feed_liquid_glass), liquid) { setLiquid(it) }
-                    }
-                    else -> OpacitySlider(
+                        },
+                        label = stringResource(R.string.feed_liquid_glass),
+                    )
+                    else -> SliderPreference(
+                        label = stringResource(R.string.fold_feed_background_opacity),
                         value = opacityValue,
-                        onChange = { store.setBackgroundOpacity(it) },
+                        onValueChangeFinished = { store.setBackgroundOpacity(it) },
+                        valueRange = FeedStore.MIN_OPACITY..FeedStore.MAX_OPACITY,
+                        step = 1,
+                        showUnit = "%",
+                    )
+                }
+            }
+
+            // ---- Wallpaper (Origami's GlassWallpaperGroup, shown only while something is missing) ----
+            if (glassOn || hostGlass?.enabled == true) {
+                item(key = "wallpaper") { GlassWallpaperGroup(prefs, wallpaperTick) }
+            }
+
+            // ---- Launcher (-1 page) ----
+            if (!overlayAllowed) {
+                preferenceGroupItems(
+                    count = 1,
+                    isFirstChild = false,
+                    heading = { context.getString(R.string.feed_launcher_heading) },
+                ) {
+                    PreferenceTemplate(
+                        title = { Text(stringResource(R.string.feed_open_from_launcher_label)) },
+                        description = { Text(stringResource(R.string.feed_open_from_launcher_description)) },
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")),
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -379,21 +436,29 @@ fun FeedSettingsScreen(
 
             // ---- About ----
             preferenceGroupItems(
-                count = 1,
+                count = 2,
                 isFirstChild = false,
                 heading = { context.getString(R.string.feed_about_heading) },
-            ) {
-                PreferenceTemplate(
-                    title = { Text(stringResource(R.string.feed_copy_diagnostics)) },
-                    onClick = {
-                        scope.launch {
-                            val text = withContext(Dispatchers.IO) { FeedDiagnostics.statusText(context) }
-                            context.getSystemService(ClipboardManager::class.java)
-                                ?.setPrimaryClip(ClipData.newPlainText("Enhanced Feed diagnostics", text))
-                            Toast.makeText(context, R.string.feed_diagnostics_copied, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                )
+            ) { index ->
+                if (index == 0) {
+                    PreferenceTemplate(
+                        title = { Text(stringResource(R.string.feed_copy_diagnostics)) },
+                        onClick = {
+                            scope.launch {
+                                val text = withContext(Dispatchers.IO) { FeedDiagnostics.statusText(context) }
+                                context.getSystemService(ClipboardManager::class.java)
+                                    ?.setPrimaryClip(ClipData.newPlainText("Enhanced Feed diagnostics", text))
+                                Toast.makeText(context, R.string.feed_diagnostics_copied, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                    )
+                } else {
+                    PreferenceTemplate(
+                        title = { Text(stringResource(R.string.feed_share_debug_logs)) },
+                        description = { Text(stringResource(R.string.feed_share_debug_logs_description)) },
+                        onClick = { scope.launch { FeedDebugReport.share(context) } },
+                    )
+                }
             }
         }
     }
@@ -452,36 +517,122 @@ private fun SourceRow(source: FeedSource, onToggle: (Boolean) -> Unit, onRemove:
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    PreferenceTemplate(
-        title = { Text(label) },
-        endWidget = { Switch(checked = checked, onCheckedChange = onChange) },
-        onClick = { onChange(!checked) },
-    )
+    SwitchPreference(checked = checked, onCheckedChange = onChange, label = label)
 }
 
-/** Origami's "Background opacity" slider (30-90 %), saved when the finger lifts. */
+/**
+ * What glass needs from the wallpaper, shown only while something is missing (Origami's
+ * GlassWallpaperGroup): a static wallpaper needs wallpaper access for the feed's own blurred copy,
+ * a live one the Shizuku capture. Without compositor blur the copy is the only blur; with it, the
+ * copy still lets the feed on a launcher's -1 page blur only the wallpaper.
+ */
 @Composable
-private fun OpacitySlider(value: Int, onChange: (Int) -> Unit) {
-    var dragging by remember { mutableStateOf<Float?>(null) }
-    val shown = dragging ?: value.toFloat()
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.fold_feed_background_opacity), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text("${shown.roundToInt()}%", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun GlassWallpaperGroup(prefs: FeedPrefs, tick: Int) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val noWindowBlur = remember(tick) { !hasCompositorBlur(context) }
+    val access = remember(tick) { hasWallpaperAccess(context) }
+    val liveWallpaper = remember(tick) { isLiveWallpaper(context, refresh = true) }
+    val shizukuRunning = remember(tick) { LiveWallpaperCapture.isShizukuRunning() }
+    val thisScreen = remember { FoldScreenWallpapers.screenOf(context) }
+    val other = if (thisScreen == FoldScreenWallpapers.Screen.INNER) FoldScreenWallpapers.Screen.COVER else FoldScreenWallpapers.Screen.INNER
+    val otherScreenLive = remember(tick) { FoldScreenWallpapers.wasLive(context, other) == true }
+    val captureOn by prefs.glassLiveWallpaperCapture.flow.collectAsState(initial = prefs.glassLiveWallpaperCapture.getBlocking())
+    val fps by prefs.glassLiveWallpaperFps.flow.collectAsState(initial = prefs.glassLiveWallpaperFps.getBlocking())
+
+    val showCapture = liveWallpaper || otherScreenLive
+    val otherScreenOnly = otherScreenLive && !liveWallpaper
+    val showAccess = !access && !liveWallpaper
+    Column {
+        ExpandAndShrink(visible = showCapture || showAccess) {
+            Column {
+                PreferenceGroupHeading(stringResource(R.string.feed_wallpaper_heading))
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp).clip(MaterialTheme.shapes.large),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                ) {
+                    if (showAccess) {
+                        PreferenceTemplate(
+                            title = { Text(stringResource(R.string.glass_wallpaper_access_label)) },
+                            description = {
+                                Text(stringResource(if (noWindowBlur) R.string.glass_wallpaper_access_required_description else R.string.glass_wallpaper_only_description))
+                            },
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")),
+                                    )
+                                }.onFailure {
+                                    runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+                                }
+                            },
+                        )
+                    }
+                    if (showCapture) {
+                        ExpandAndShrink(visible = !captureOn) {
+                            WarningPreference(
+                                text = stringResource(
+                                    when {
+                                        !otherScreenOnly -> R.string.glass_live_wallpaper_unsupported
+                                        other == FoldScreenWallpapers.Screen.INNER -> R.string.glass_live_wallpaper_other_screen_inner
+                                        else -> R.string.glass_live_wallpaper_other_screen_cover
+                                    },
+                                ),
+                            )
+                        }
+                        ExpandAndShrink(visible = captureOn && !shizukuRunning) {
+                            WarningPreference(text = stringResource(R.string.glass_live_wallpaper_shizuku_stopped))
+                        }
+                        SwitchPreference(
+                            checked = captureOn,
+                            onCheckedChange = { checked ->
+                                when {
+                                    !checked -> {
+                                        scope.launch { prefs.glassLiveWallpaperCapture.set(false) }
+                                        LiveWallpaperCapture.disconnect()
+                                    }
+                                    LiveWallpaperCapture.hasPermission() -> scope.launch { prefs.glassLiveWallpaperCapture.set(true) }
+                                    // The result turns the setting on.
+                                    else -> LiveWallpaperCapture.requestPermission(context)
+                                }
+                            },
+                            label = stringResource(R.string.glass_live_wallpaper_capture_label),
+                            description = stringResource(
+                                if (shizukuRunning || captureOn) R.string.glass_live_wallpaper_capture_description else R.string.glass_live_wallpaper_capture_no_shizuku,
+                            ),
+                            enabled = shizukuRunning || captureOn,
+                        )
+                        ExpandAndShrink(visible = captureOn) {
+                            FrameRateRow(fps) { scope.launch { prefs.glassLiveWallpaperFps.set(it) } }
+                        }
+                    }
+                }
+            }
         }
-        Text(
-            stringResource(R.string.fold_feed_background_opacity_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Slider(
-            value = shown,
-            onValueChange = { dragging = it },
-            onValueChangeFinished = {
-                dragging?.let { onChange(it.roundToInt()) }
-                dragging = null
-            },
-            valueRange = FeedStore.MIN_OPACITY.toFloat()..FeedStore.MAX_OPACITY.toFloat(),
-        )
     }
+}
+
+/** Origami's live wallpaper frame rate list: match the display, or one of its refresh rates. */
+@Composable
+private fun FrameRateRow(value: Int, onChange: (Int) -> Unit) {
+    val context = LocalContext.current
+    val choices = remember { listOf(0) + LiveWallpaperCapture.frameRateChoices(context) }
+    var open by remember { mutableStateOf(false) }
+    @Composable
+    fun label(fps: Int) = if (fps == 0) stringResource(R.string.glass_live_wallpaper_fps_display) else stringResource(R.string.glass_live_wallpaper_fps_value, fps)
+    PreferenceTemplate(
+        title = { Text(stringResource(R.string.glass_live_wallpaper_fps_label)) },
+        description = { Text(label(value)) },
+        endWidget = {
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                choices.forEach { fps ->
+                    DropdownMenuItem(text = { Text(label(fps)) }, onClick = {
+                        open = false
+                        onChange(fps)
+                    })
+                }
+            }
+        },
+        onClick = { open = true },
+    )
 }

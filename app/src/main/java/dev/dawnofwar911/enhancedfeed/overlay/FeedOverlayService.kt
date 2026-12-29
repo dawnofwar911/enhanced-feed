@@ -130,9 +130,11 @@ class FeedOverlayService : Service() {
             // Read here for completeness; the window follows the launcher's configuration itself.
             bundle?.let { b -> runCatching { parcelable<Configuration>(b, "configuration") } }
             val options = bundle?.getInt("client_options", 0) ?: 0
+            // A launcher's own glass settings (dev.dawnofwar911.glass.*), see HostGlass.
+            val host = runCatching { HostGlass.from(bundle) }.getOrNull()
             main {
                 linkDeath(cb)
-                attach(lp, cb, options)
+                attach(lp, cb, options, host)
             }
         }
 

@@ -81,4 +81,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.savedstate)
+    implementation(libs.blur.engine.view)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
 }
