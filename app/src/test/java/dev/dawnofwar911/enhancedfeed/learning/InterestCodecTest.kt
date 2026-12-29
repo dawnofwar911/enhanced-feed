@@ -67,23 +67,4 @@ class InterestCodecTest {
         assertEquals(ln(2.0) / 2, m.score("t:formula 1", now + InterestModel.LONG_HALF_LIFE_MS), 1e-12)
         assertTrue(m.isMuted("p:daily mail"))
     }
-
-    @Test fun importMergesLikeV1() {
-        val origami = mapOf("t:formula 1" to 1.8, "t:mclaren f1" to 2.2, "p:daily mail" to 0.0, "t:neutral" to 1.0)
-        // Enhanced Feed already learned Formula 1 itself
-        val ours = InterestModel().apply(Signal.HEART, StoryKeys("Formula 1", "s", "P"), now)
-        val merged = InterestMigration.merge(ours, origami, overwrite = false, now = now)
-        assertEquals(2, merged.applied)
-        assertEquals(1, merged.kept)
-        assertEquals(ours["t:formula 1"], merged.model["t:formula 1"])
-        assertEquals(ln(2.2), merged.model["t:mclaren f1"]!!.long, 1e-12)
-        assertTrue(merged.model.isMuted("p:daily mail"))
-        // Idempotent
-        val again = InterestMigration.merge(merged.model, origami, overwrite = false, now = now + 1000)
-        assertEquals(0, again.applied)
-        assertEquals(merged.model, again.model)
-        // Overwrite takes Origami's
-        val over = InterestMigration.merge(ours, origami, overwrite = true, now = now)
-        assertEquals(ln(1.8), over.model["t:formula 1"]!!.long, 1e-12)
-    }
 }

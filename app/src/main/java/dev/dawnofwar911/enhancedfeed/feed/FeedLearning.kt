@@ -28,8 +28,7 @@ import dev.dawnofwar911.enhancedfeed.learning.WhyThis
  * (docs/LEARNING.md): signals land on the story's topic, source, outlet and the people, teams,
  * companies and places it names ([StoryKeys]), in a short-term and a long-term layer that fade
  * back to neutral ([dev.dawnofwar911.enhancedfeed.learning.InterestModel]). Explicit feedback moves
- * a lot, implicit signals (opening, reading time, scrolling past) a little. Diverged from
- * Origami's v1 weights by design (docs/PARITY.md).
+ * a lot, implicit signals (opening, reading time, scrolling past) a little.
  */
 object FeedLearning {
 

@@ -14,10 +14,8 @@
  * limitations under the License.
  */
 
-package dev.dawnofwar911.enhancedfeed.parity
+package dev.dawnofwar911.enhancedfeed.feed
 
-import dev.dawnofwar911.enhancedfeed.feed.FeedItem
-import dev.dawnofwar911.enhancedfeed.feed.FeedRanker
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -31,24 +29,39 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
 
 /**
- * Runs Origami's shared golden fixtures (Origami fold/parity/fixtures, copied byte for byte to
- * app/src/test/resources; see docs/PARITY.md) through Enhanced Feed's own code. Ported from
- * Origami's fold/parity/test/app/lawnchair/parity/ParityFixtures.kt (PR #36, f509d02) with the
- * package renamed and the Glance sections dropped (they live in Enhanced Glance).
+ * Enhanced Feed's own ranker regression set (app/src/test/resources/ranker_regression.json):
+ * stories in, cards out, through FeedRanker.rank with a v1 weights map (WeightsScorer) and
+ * StoryClusterer. Each case's "expect" is the cards in order, lead story first. A failure lists
+ * every case that ranked differently; update the fixture only for a deliberate ranker change.
  */
-object ParityFixtures {
+class FeedRankerRegressionTest {
 
-    fun load(name: String): JsonObject {
-        val stream = ParityFixtures::class.java.classLoader?.getResourceAsStream(name)
-            ?: error("Fixture $name is not on the test classpath (app/src/test/resources)")
+    @Test fun rankerRegression() {
+        val fixture = load("ranker_regression.json")
+        val cases = fixture["cases"]?.jsonArray ?: error("ranker_regression.json has no \"cases\"")
+        val failures = mutableListOf<String>()
+        cases.forEachIndexed { i, element ->
+            val case = element.jsonObject
+            val expected = case["expect"] ?: error("cases[$i] has no \"expect\"")
+            val actual = runCatching { rank(case) }.getOrElse { e -> failures += "cases[$i] threw $e"; return@forEachIndexed }
+            if (actual != expected) failures += "cases[$i] ${case["name"] ?: "#$i"}: expected $expected, got $actual"
+        }
+        if (failures.isNotEmpty()) fail("${failures.size} case(s) differ:\n" + failures.joinToString("\n"))
+        assertTrue("ranker_regression.json has no cases", cases.isNotEmpty())
+    }
+
+    private fun load(name: String): JsonObject {
+        val stream = javaClass.classLoader?.getResourceAsStream(name)
+            ?: error("$name is not on the test classpath (app/src/test/resources)")
         return Json.parseToJsonElement(stream.bufferedReader(Charsets.UTF_8).use { it.readText() }).jsonObject
     }
 
-    // ---- feed_ranker.json ----
-
-    fun rank(case: JsonObject): JsonElement {
+    private fun rank(case: JsonObject): JsonElement {
         val items = case["items"]!!.jsonArray.map { e ->
             val o = e.jsonObject
             FeedItem(
@@ -71,8 +84,6 @@ object ParityFixtures {
         val cards = FeedRanker.rank(items, weights, hidden, now)
         return JsonArray(cards.map { c -> JsonArray((listOf(c.lead) + c.others).map { JsonPrimitive(it.id) }) })
     }
-
-    // ---- helpers ----
 
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
     private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false

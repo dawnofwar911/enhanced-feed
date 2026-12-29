@@ -59,7 +59,7 @@ given to `LauncherClient.redraw(Bundle)`, which `windowAttached2` merges in):
 | `dev.dawnofwar911.glass.version` | Int | Format version, currently `1` |
 | `dev.dawnofwar911.glass.enabled` | Boolean | Glass on or off |
 | `dev.dawnofwar911.glass.style` | String | `"standard"` or `"liquid"` |
-| `dev.dawnofwar911.glass.radius` | Int | Blur radius in dp. The feed's blurred wallpaper copy uses exactly this radius (as Origami's feed draws its HomeBackdrop); the compositor blur-behind, used only until the copy is ready or when there is no copy, uses at least 64 dp (as Origami's GlassDrawable does) |
+| `dev.dawnofwar911.glass.radius` | Int | Blur radius in dp. The feed's blurred wallpaper copy uses exactly this radius; the compositor blur-behind, used only until the copy is ready or when there is no copy, uses at least 64 dp |
 | `dev.dawnofwar911.glass.opacity` | Float | 0..1, the panel tint / scrim opacity over the blur |
 | `dev.dawnofwar911.glass.tint` | Int (ARGB) | Optional. The scrim colour (its RGB; the alpha comes from `opacity` or our setting). `0` or absent: our default tint. Light or dark text follows the tint's lightness. |
 | `dev.dawnofwar911.glass.wallpaper_capture` | Boolean | Optional. `true`: the host can't blur through the compositor either, so the feed uses its own blurred wallpaper copy only (never the compositor's blur-behind), and capture of a live wallpaper is on for the session (it still needs Shizuku to have granted Enhanced Feed). `false`: capture off for the session. |
@@ -76,8 +76,8 @@ Rules:
   attach, re-attach on the same window, a new window, or before opening) and the raw bundle as it
   arrived ("launcher bundle (windowAttached2): ..." with each glass key's type and value). The same
   line is logged on every attach: `adb logcat -s EnhancedFeed` → `overlay: launcher bundle from ...`.
-- The feed's typography and shapes are Origami's (Google Sans Flex, Material 3 Expressive), so with
-  the same keys it looks like Origami's built-in feed.
+- The feed's typography and shapes are Google Sans Flex and Material 3 Expressive, so with the
+  host's keys it sits naturally on a Material 3 Expressive home screen.
 
 Example (Kotlin, in the host):
 
@@ -123,9 +123,10 @@ binder if it isn't attached), and `BaseClientService` + `LauncherClientBridge` h
 
 ## 5. Whitelists
 
-Hosts that whitelist providers by signature (Lawnchair's and Origami's `FeedBridge`) need
+Hosts that whitelist providers by signature (Lawnchair's `FeedBridge`) need
 `dev.dawnofwar911.enhancedfeed` → `0xa5fc8e14`; see
-[PLAN.md](PLAN.md#signature-hash-for-launcher-whitelists).
+[PLAN.md](PLAN.md#signature-hash-for-launcher-whitelists). Origami trusts Enhanced Feed by its
+release-certificate pin instead (`SigningPins.ENHANCED_FEED_CERT_SHA256` in origami-core).
 
 Since 2026-12-29 builds are rotated (APK Signature Scheme v3) to the private `feed-release` key,
 certificate SHA-256
@@ -135,105 +136,12 @@ through the signing-certificate history, but hosts should trust the new certific
 with `PackageManager.hasSigningCertificate(pkg, sha256Bytes, CERT_INPUT_SHA256)`, which follows the
 lineage. See [signing/README.md](../signing/README.md).
 
-## 6. Settings import from Origami (`import_settings`)
+## 6. Removed: one-time Origami handover done
 
-Origami is removing its built-in feed. So that the move keeps everything (the sources, the
-on-device learning, the hidden and liked stories, the strip switches, the glass settings and the
-followed teams), Origami hands its state to Enhanced Feed in one call. Enhanced Feed has no binder
-besides the overlay, so this is an exported `ContentProvider` with a single `call()` method, which
-also returns the report synchronously.
-
-```kotlin
-val extras = Bundle().apply {
-    putInt("dev.dawnofwar911.feed.import.version", 1)
-    // Origami's FeedStore SharedPreferences "fold_feed", key for key (Set<String> as ArrayList)
-    putBundle("dev.dawnofwar911.feed.import.fold_feed", Bundle().apply {
-        putString("sources", foldFeed.getString("sources", null))        // JSON array
-        putStringArrayList("known_defaults", ArrayList(foldFeed.getStringSet("known_defaults", emptySet())!!))
-        putString("weights", foldFeed.getString("weights", null))        // JSON object, the learning
-        putString("hidden", foldFeed.getString("hidden", null))          // JSON array of story ids
-        putString("liked", foldFeed.getString("liked", null))            // JSON array of story ids
-        putBoolean("strip_football", foldFeed.getBoolean("strip_football", true))
-        putBoolean("strip_f1", foldFeed.getBoolean("strip_f1", true))
-        putBoolean("strip_weather", foldFeed.getBoolean("strip_weather", true))
-        putInt("background_opacity", foldFeed.getInt("background_opacity", -1))
-    })
-    // Origami's PreferenceManager / PreferenceManager2 keys the feed reads
-    putBundle("dev.dawnofwar911.feed.import.feed_prefs", Bundle().apply {
-        putBoolean("pref_glassBlurEnabled", glassEnabled)
-        putString("pref_glassBlurStyle", glassStyle)
-        putInt("pref_glassBlurRadius", glassRadius)
-        putBoolean("pref_glassLiveWallpaperCapture", liveCapture)
-        putInt("pref_glassLiveWallpaperFps", liveFps)
-        putString("smartspace_football_teams", teamsJson)
-        putString("smartspace_football_team_id", legacyTeamId)
-        putString("smartspace_football_league", legacyLeague)
-    })
-}
-val report: Bundle? = context.contentResolver.call(
-    Uri.parse("content://dev.dawnofwar911.enhancedfeed.import"), "import_settings", null, extras,
-)
-```
-
-Leave out a key Origami never wrote (`contains()` is false) rather than sending its default.
-
-### Extras
-
-All optional, all starting `dev.dawnofwar911.feed.import.`:
-
-| Key (after the prefix) | Type | Meaning |
-| --- | --- | --- |
-| `version` | int | Schema version, `1`. Informational |
-| `overwrite` | boolean | Default `false`. `true` lets Origami's values replace values the user already changed in Enhanced Feed |
-| `fold_feed` | Bundle | Origami's `fold_feed` SharedPreferences values under the **same key names** (below) |
-| `fold_feed_json` | String | The same as one JSON object; on a clash `fold_feed` wins |
-| `feed_prefs` | Bundle | Glass and teams, by Origami's key names (below) |
-| `feed_prefs_json` | String | The same as one JSON object; on a clash `feed_prefs` wins |
-
-`fold_feed` keys (Enhanced Feed's `fold_feed` file has the same keys and formats):
-
-| Key | Type | How it is merged |
-| --- | --- | --- |
-| `sources` | String, JSON array of sources | Written only when Enhanced Feed has never saved its sources (or with `overwrite`); travels with `known_defaults` |
-| `known_defaults` | `ArrayList<String>` (or `String[]`) | Which built-in sources Origami had offered, so ones it removed stay removed |
-| `weights` | String, JSON object key → weight (`t:topic`, `s:source`, `p:publisher`; 0 = muted) | **Per key.** Origami's weight for every key Enhanced Feed has not learned (absent, or still 1.0); Enhanced Feed's own weight (a mute included) kept unless `overwrite`. Keys only Enhanced Feed has are always kept |
-| `hidden`, `liked` | String, JSON array of story ids | **Union**: Origami's ids added after Enhanced Feed's, newest 500 kept. Nothing is ever removed |
-| `strip_football`, `strip_f1`, `strip_weather` | boolean | Written only when Enhanced Feed never set the switch (or it is at its default, on), or with `overwrite` |
-| `background_opacity` | int, 30–90 or -1 (default) | Written only when Enhanced Feed's is unset (-1), or with `overwrite` |
-
-`feed_prefs` keys, each written only when Enhanced Feed has it unset or at its default (or with
-`overwrite`): `pref_glassBlurEnabled` (boolean), `pref_glassBlurStyle` (String), `pref_glassBlurRadius`
-(int), `pref_glassLiveWallpaperCapture` (boolean), `pref_glassLiveWallpaperFps` (int),
-`smartspace_football_teams` (String, JSON), `smartspace_football_team_id`, `smartspace_football_league`
-(String). The list is `FeedPrefs.importable`. Any other key is reported as `unknown` and ignored.
-
-Sending the same import again changes nothing (every name comes back `unchanged`), so Origami may
-send it again from its switch-over flow, or after a restore of an old Origami backup (gap #20).
-
-### The report
-
-`call()` returns a Bundle: `version` (int, `1`), `result` (int: `1` imported, `0` refused), and when
-imported `applied`, `unchanged`, `kept`, `unknown`, `invalid` (each `ArrayList<String>` of names:
-`fold_feed.<key>` and `feed_prefs.<key>`), plus `counts` (Bundle of int: `fold_feed.weights.applied`,
-`fold_feed.weights.kept`, `fold_feed.hidden.applied`, `fold_feed.liked.applied`). Names and counts
-only, never values. `null` means a provider older than this change (or an unknown method). The last
-import is also in Enhanced Feed's debug report.
-
-### Who may call it
-
-The provider (`dev.dawnofwar911.enhancedfeed.importer.FeedImportProvider`, authority
-`${applicationId}.import`) is exported **without a permission**; the check is in `call()`: one of the
-calling UID's packages must be in `ImportTrust.TRUSTED` and pass
-`PackageManager.hasSigningCertificate(package, sha256, CERT_INPUT_SHA256)`, which follows an APK
-Signature Scheme v3 lineage. That is Origami (`dev.dawnofwar911.foldlauncher`) signed with
-`origami-release`, SHA-256
-`71:16:A6:5A:30:DD:2C:CF:3C:D3:69:6C:65:73:F3:73:C7:A5:B5:FF:46:4D:81:6F:58:47:68:92:A6:DE:0F:FF`,
-and, temporarily (`ImportTrust.ACCEPT_LEGACY_ORIGAMI_CI_CERT`), the retired public `fold-ci`
-certificate
-`C7:77:03:D6:AC:E6:DE:1F:3A:4D:9F:18:7D:47:64:98:70:20:54:F7:AC:03:49:F4:EB:3D:E2:6B:D9:EA:DB:2E`,
-to be dropped together with Enhanced Glance's once one more Origami release after `4c6afaf` has
-shipped. These are the same pins as Enhanced Glance's `set_host_key` / `import_settings`. Anyone
-else gets `result = 0` and nothing is read. Origami needs
-`<queries><package android:name="dev.dawnofwar911.enhancedfeed" /></queries>` (it already has it
-for the overlay) to resolve the provider.
-
+Origami's built-in feed handed its sources, learning, hidden and liked stories and settings to
+Enhanced Feed once, through an exported `import_settings` content provider
+(`content://dev.dawnofwar911.enhancedfeed.import`). The handover ran on the test phone in December
+2026, Origami removed its built-in feed and its exporter (Origami #38, #39), and the provider, its
+signature check (Origami's `origami-release` and the retired `fold-ci` pins) and the importer are
+gone from Enhanced Feed too. The local v1 → v2 migration of Enhanced Feed's own learning stays
+([LEARNING.md](LEARNING.md) §3). What is still shared with launchers: [CONTRACT.md](CONTRACT.md).
