@@ -60,6 +60,11 @@ class FeedPrefs private constructor(context: Context) {
     val glassBlurStyle = Pref(store, stringPreferencesKey("pref_glassBlurStyle"), GLASS_STYLE_STANDARD)
     val glassBlurRadius = Pref(store, intPreferencesKey("pref_glassBlurRadius"), 24)
 
+    // Origami's Glass & blur: copies a live wallpaper through Shizuku (see LiveWallpaperCapture),
+    // and the frame rate of that copy (0 follows the display).
+    val glassLiveWallpaperCapture = Pref(store, booleanPreferencesKey("pref_glassLiveWallpaperCapture"), false)
+    val glassLiveWallpaperFps = Pref(store, intPreferencesKey("pref_glassLiveWallpaperFps"), 0)
+
     val smartspaceFootballTeamId = Pref(store, stringPreferencesKey("smartspace_football_team_id"), "367")
     val smartspaceFootballLeague = Pref(store, stringPreferencesKey("smartspace_football_league"), "all")
     val smartspaceFootballTeams = Pref(store, stringPreferencesKey("smartspace_football_teams"), "")

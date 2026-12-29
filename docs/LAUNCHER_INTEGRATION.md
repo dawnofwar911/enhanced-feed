@@ -1,0 +1,136 @@
+# Launcher integration
+
+How a launcher (the *host*) shows Enhanced Feed as its -1 page, and the two things a host can do
+beyond the standard protocol so the feed works and looks right: let the feed open activities, and
+send its own glass settings.
+
+## 1. The overlay protocol
+
+Enhanced Feed implements the Launcher3 / Google Now overlay protocol (`ILauncherOverlay`,
+`service.api.version` 7). The host binds the service with action
+`com.android.launcher3.WINDOW_OVERLAY` and data `app://<host package>:<uid>?v=7&cv=<client version>`,
+then calls `windowAttached2(Bundle, callback)` (or the legacy `windowAttached(lp, callback, flags)`).
+The bundle carries `layout_params`, `configuration` and `client_options`, plus anything the host's
+`LauncherClient.redraw(Bundle)` added. See [PLAN.md](PLAN.md#how-the-launcher-feed-protocol-works).
+
+## 2. Let the feed open activities: `BIND_ALLOW_ACTIVITY_STARTS` (Android 14+)
+
+Tapping a story (Custom Tab), Share, or the feed's Settings starts an activity from Enhanced Feed's
+process. Since Android 14 a process bound by a visible app may start activities **only if the
+binding app opted in** with `Context.BIND_ALLOW_ACTIVITY_STARTS` (API 34, `0x200`;
+[reference](https://developer.android.com/reference/android/content/Context#BIND_ALLOW_ACTIVITY_STARTS),
+[behaviour change](https://developer.android.com/about/versions/14/behavior-changes-14)). The feed's
+window sits on the launcher's activity token, so it counts neither as a visible activity nor as a
+non-app window of ours, and without the flag every start is dropped:
+
+```
+E ActivityTaskManager: Background activity launch blocked! ... callingPackage: dev.dawnofwar911.enhancedfeed
+  ... callingUidHasVisibleActivity: false; callingUidHasNonAppVisibleWindow: false; callingUidProcState: BOUND_TOP
+  ... resultIfPiCreatorAllowsBal: BAL_BLOCK ... resultIfPiSenderAllowsBal: BAL_BLOCK ... BAL_BLOCK
+```
+
+**Host change (Origami / Lawnchair-style `LauncherClient`)**: add the flag to both bindings of the
+overlay service, on API 34+:
+
+| File (Origami 16-dev) | Today | Change to |
+| --- | --- | --- |
+| `lawnchair/src/com/google/android/libraries/launcherclient/LauncherClientService.java:25` (the binding whose binder is the overlay) | `Context.BIND_AUTO_CREATE \| Context.BIND_WAIVE_PRIORITY` | `... \| Context.BIND_ALLOW_ACTIVITY_STARTS` (when `Build.VERSION.SDK_INT >= 34`) |
+| `lawnchair/src/com/google/android/libraries/launcherclient/LauncherClient.java:125` (`BaseClientService`, the activity-scoped binding) | `Context.BIND_AUTO_CREATE \| Context.BIND_IMPORTANT` | `... \| Context.BIND_ALLOW_ACTIVITY_STARTS` (API 34+) |
+
+`LauncherClientBridge` passes the same flags on when the AIDL Bridge is used. With the flag, the
+feed may start activities while the launcher is visible (the system's "bound by a visible app"
+exemption) and nothing else is needed.
+
+**Without the host change**, Enhanced Feed offers a fallback in Feed settings → Launcher: allow
+*Display over other apps*. The feed then shows a 1 x 1 px transparent, untouchable overlay window
+for two seconds around each start, which makes the system see a visible window of ours. Every start
+is also sent as our own PendingIntent with the Android 14/15+ sender and creator opt-ins. When a start
+is still dropped (the launcher wasn't paused 1.2 s later) the feed shows a toast saying what to do,
+and Feed diagnostics counts it ("overlay activity starts blocked").
+
+## 3. Send your glass settings (host glass)
+
+A host with its own glass / blur settings can send them in the `windowAttached2` bundle so the feed
+matches the home screen. Put the keys at the top level of the bundle (for Origami: in the bundle
+given to `LauncherClient.redraw(Bundle)`, which `windowAttached2` merges in):
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `dev.dawnofwar911.glass.version` | Int | Format version, currently `1` |
+| `dev.dawnofwar911.glass.enabled` | Boolean | Glass on or off |
+| `dev.dawnofwar911.glass.style` | String | `"standard"` or `"liquid"` |
+| `dev.dawnofwar911.glass.radius` | Int | Blur radius in dp. The feed's blurred wallpaper copy uses exactly this radius (as Origami's feed draws its HomeBackdrop); the compositor blur-behind, used only until the copy is ready or when there is no copy, uses at least 64 dp (as Origami's GlassDrawable does) |
+| `dev.dawnofwar911.glass.opacity` | Float | 0..1, the panel tint / scrim opacity over the blur |
+| `dev.dawnofwar911.glass.tint` | Int (ARGB) | Optional. The scrim colour (its RGB; the alpha comes from `opacity` or our setting). `0` or absent: our default tint. Light or dark text follows the tint's lightness. |
+| `dev.dawnofwar911.glass.wallpaper_capture` | Boolean | Optional. `true`: the host can't blur through the compositor either, so the feed uses its own blurred wallpaper copy only (never the compositor's blur-behind), and capture of a live wallpaper is on for the session (it still needs Shizuku to have granted Enhanced Feed). `false`: capture off for the session. |
+| `dev.dawnofwar911.glass.dark` | Boolean | Optional (Origami 170+). The host's effective light/dark theme (its theme setting, or the system night mode when it follows the system). The feed's Material theme (menus, popups, snackbars), its palette and the status/navigation bar icons follow it; absent, they follow the system night mode. With glass and a `tint`, the tint's lightness still decides text colour, and the theme follows that too so they never disagree. |
+
+Rules:
+- Each key the host sends overrides Enhanced Feed's own setting **for that overlay session**;
+  absent keys fall back to ours. A value of the wrong type is ignored (that key falls back too).
+- The legacy `windowAttached(lp, cb, flags)` has no bundle: our own settings apply.
+- Send `windowAttached2` again on the same window with an updated bundle whenever the settings
+  change; the feed applies them live, without rebuilding its panel (list position and state stay).
+- While a host bundle is active, Feed settings shows "Glass follows your launcher", and Feed
+  diagnostics lists the keys received ("launcher glass: ...", with when they were applied: first
+  attach, re-attach on the same window, a new window, or before opening) and the raw bundle as it
+  arrived ("launcher bundle (windowAttached2): ..." with each glass key's type and value). The same
+  line is logged on every attach: `adb logcat -s EnhancedFeed` → `overlay: launcher bundle from ...`.
+- The feed's typography and shapes are Origami's (Google Sans Flex, Material 3 Expressive), so with
+  the same keys it looks like Origami's built-in feed.
+
+Example (Kotlin, in the host):
+
+```kotlin
+launcherClient.redraw(Bundle().apply {
+    putInt("dev.dawnofwar911.glass.version", 1)
+    putBoolean("dev.dawnofwar911.glass.enabled", prefs.glassBlurEnabled.get())
+    putString("dev.dawnofwar911.glass.style", if (prefs.glassBlurStyle.get() == "liquid_glass") "liquid" else "standard")
+    putInt("dev.dawnofwar911.glass.radius", prefs.glassBlurRadius.get())
+    putFloat("dev.dawnofwar911.glass.opacity", feedBackgroundOpacityPercent / 100f) // the scrim over the blur
+    putBoolean("dev.dawnofwar911.glass.wallpaper_capture", !hasCompositorBlur())
+    putBoolean("dev.dawnofwar911.glass.dark", Utilities.isDarkTheme(context))
+})
+```
+
+## 4. Keep the overlay on the launcher window that is on screen
+
+The overlay draws one window per `windowAttached2`, on the token it is given, and the -1 page only
+opens when the launcher activity that owns that token sends `startScroll`/`onScroll`. Two things in
+a Lawnchair-style `LauncherClient` can leave the feed attached somewhere it can never open:
+
+1. **Two launcher activities at once.** `LauncherClientService` is a process singleton whose
+   `mClient` is the *last constructed* `LauncherClient`, and only that client is handed the overlay
+   binder. When the launcher has two activities alive (both recreated after a settings change, a
+   second home task), the hidden one can end up attached while the visible one has no binder and
+   its swipes go nowhere. Enhanced Feed logs and shows this ("launcher window visible: false",
+   `overlay: launcher window hidden`), but only the host can fix it: the started/resumed client must
+   claim the shared binder and attach (see the Origami change below).
+2. **Binding died.** After the feed app is force-stopped, updated or killed hard, Android calls
+   `ServiceConnection.onBindingDied` and that binding never reconnects by itself; the host must
+   unbind and bind again.
+
+Enhanced Feed's side: every attach to a new window starts clean, a re-attach on the same window
+drops any unfinished drag and rebuilds a dropped panel, `windowDetached` followed by an attach works,
+and a binder handed out again after an unbind (Android caches it per bind intent) is reset rather
+than left dead.
+
+**Origami change** (`lawnchair/src/com/google/android/libraries/launcherclient/`, merged to
+Origami `main` in PR #31): `LauncherClient.onStart()`/`onResume()` call a new
+`claimOverlay()` (make this client `LauncherClientService.mClient` and attach through the shared
+binder if it isn't attached), and `BaseClientService` + `LauncherClientBridge` handle
+`onBindingDied` by reporting the disconnect, unbinding and binding again.
+
+## 5. Whitelists
+
+Hosts that whitelist providers by signature (Lawnchair's and Origami's `FeedBridge`) need
+`dev.dawnofwar911.enhancedfeed` → `0xa5fc8e14`; see
+[PLAN.md](PLAN.md#signature-hash-for-launcher-whitelists).
+
+Since 2026-12-29 builds are rotated (APK Signature Scheme v3) to the private `feed-release` key,
+certificate SHA-256
+`51:D5:68:8B:77:5C:21:3A:6A:B4:F8:75:9C:80:15:FF:06:1B:33:5D:0A:40:2D:0E:F3:9A:F7:4C:33:70:A1:8C`
+(`Signature.hashCode()` `0x25353b74`). `0xa5fc8e14` (the retired, public CI key) still matches
+through the signing-certificate history, but hosts should trust the new certificate, preferably
+with `PackageManager.hasSigningCertificate(pkg, sha256Bytes, CERT_INPUT_SHA256)`, which follows the
+lineage. See [signing/README.md](../signing/README.md).

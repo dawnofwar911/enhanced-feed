@@ -18,14 +18,26 @@
 package dev.dawnofwar911.enhancedfeed.feed
 
 import android.content.Context
+import android.os.Build
+import dev.dawnofwar911.enhancedfeed.BuildConfig
+import dev.dawnofwar911.enhancedfeed.blur.FoldScreenWallpapers
+import dev.dawnofwar911.enhancedfeed.blur.LiveWallpaperCapture
+import dev.dawnofwar911.enhancedfeed.blur.deviceHasWindowBlur
+import dev.dawnofwar911.enhancedfeed.blur.hasCompositorBlur
+import dev.dawnofwar911.enhancedfeed.blur.hasWallpaperAccess
+import dev.dawnofwar911.enhancedfeed.blur.isLiveWallpaper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * Fold Launcher: what the Fold feed did last, for Settings > About > Copy feed diagnostics and the
- * shared debug logs. Plain fields written by the overlay and the repository; reading them never
- * fails and never touches the feed itself.
+ * What the feed did last, for Feed settings > About > Copy feed diagnostics and the shared debug
+ * logs (Origami's FeedDiagnostics, every field kept). Plain fields written by the overlay, the
+ * reader and the repository; reading them never fails and never touches the feed itself.
+ *
+ * Origami's launcher-side fields map onto the overlay protocol: "selected" is a launcher having
+ * bound the overlay service, "enabled" the launcher's feed option (client options bit 0), and
+ * "workspace has overlay" the launcher reporting the overlay attached with content.
  */
 object FeedDiagnostics {
     /** Logcat tag for every feed line (Origami used "FoldFeed"). */
@@ -50,6 +62,45 @@ object FeedDiagnostics {
     @Volatile var lastError = ""
     @Volatile var lastErrorAt = 0L
 
+    // Enhanced Feed additions: which launcher is the client and how glass is drawn.
+    @Volatile var overlayClient = ""
+    @Volatile var overlayClientOptions = -1
+    @Volatile var lanes = 0
+
+    /** How the feed's glass is drawn now: off, compositor, wallpaper copy, or Material surfaces. */
+    @Volatile var glassMode = ""
+    @Volatile var backdropSource = ""
+    @Volatile var lastFling = ""
+
+    /** The glass keys the launcher sent (windowAttached2), empty when it sends none. */
+    @Volatile var hostGlass = ""
+
+    /** The last windowAttached2 bundle exactly as received (glass keys, types, values), and when. */
+    @Volatile var hostBundle = ""
+    @Volatile var hostBundleAt = 0L
+
+    /** How the host glass was last applied: "first attach", "re-attach (same window)", "new window", "before opening". */
+    @Volatile var hostGlassApplied = ""
+
+    /** windowAttached calls and window adds since this process started, and unbinds. */
+    @Volatile var attachCalls = 0
+    @Volatile var windowAdds = 0
+    @Volatile var overlayUnbinds = 0
+
+    /**
+     * Whether the launcher window the overlay is attached to is visible. False while the launcher
+     * is on screen means the launcher attached the feed to another (hidden) launcher activity's
+     * window, and its swipes go nowhere: a launcher-side problem.
+     */
+    @Volatile var launcherWindowVisible: Boolean? = null
+    @Volatile var launcherWindowHiddenSince = 0L
+
+    /** The opening swipe the launcher last sent (startScroll), for "it won't open" reports. */
+    @Volatile var lastStartScrollAt = 0L
+
+    /** Activity starts from the overlay that Android blocked (background activity launch). */
+    @Volatile var blockedStarts = 0
+
     fun error(message: String) {
         lastError = message
         lastErrorAt = System.currentTimeMillis()
@@ -57,16 +108,64 @@ object FeedDiagnostics {
 
     private fun time(t: Long) = if (t <= 0L) "never" else SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(t))
 
+    private inline fun safe(block: () -> Any?): String = try {
+        block().toString()
+    } catch (t: Throwable) {
+        "? (${t.javaClass.simpleName})"
+    }
+
     /** One "key: value" line each, safe to call from any thread. */
     fun statusText(context: Context): String {
-        val glass = runCatching { FeedPrefs.get(context).glassBlurEnabled.getBlocking().toString() }.getOrElse { "? (${it.javaClass.simpleName})" }
+        val prefs = FeedPrefs.get(context)
         return buildString {
             appendLine("Enhanced Feed diagnostics ${time(System.currentTimeMillis())}")
-            appendLine("glass background pref: $glass")
-            appendLine("launcher overlay: ${if (overlayAttached) "attached ($lastAttachReason, ${time(lastAttachAt)})" else "not attached"}, panel built: $panelBuilt, progress: $progress, recoveries: $recoveries")
-            appendLine("last open: ${time(lastOpenAt)}, last fully opened: ${time(lastOpenedAt)}")
+            appendLine("version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            appendLine("device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}) Android ${Build.VERSION.RELEASE} sdk=${Build.VERSION.SDK_INT}")
+            val c = context.resources.configuration
+            appendLine(
+                "display: ${safe { FoldScreenWallpapers.screenOf(context) }} (smallestWidthDp=${c.smallestScreenWidthDp}, " +
+                    "${c.screenWidthDp}x${c.screenHeightDp}dp, dpi=${context.resources.displayMetrics.densityDpi}), lanes: $lanes",
+            )
+            appendLine("feed provider: ${overlayClient.ifEmpty { "(no launcher has bound the overlay)" }}")
+            appendLine("enhanced feed selected: ${overlaySelected ?: "unknown"} (launcher client options: ${if (overlayClientOptions < 0) "unknown" else overlayClientOptions})")
+            appendLine("feed enabled in launcher: ${overlayEnabled ?: "unknown"}")
+            appendLine("overlay attached: $overlayAttached (launcher shows -1 page: ${workspaceHasOverlay ?: "unknown"})")
+            appendLine("last attach: ${time(lastAttachAt)} $lastAttachReason (attach calls: $attachCalls, windows added: $windowAdds, unbinds: $overlayUnbinds)")
+            appendLine(
+                "launcher window visible: ${launcherWindowVisible ?: "unknown"}" +
+                    if (launcherWindowVisible == false) " since ${time(launcherWindowHiddenSince)} (if the home screen was showing, the launcher attached the feed to a hidden launcher window)" else "",
+            )
+            appendLine("last swipe from launcher (startScroll): ${time(lastStartScrollAt)}")
+            appendLine("panel built: $panelBuilt, progress: $progress")
+            appendLine("last open attempt: ${time(lastOpenAt)}, last fully opened: ${time(lastOpenedAt)}")
             appendLine("last refresh: ${time(lastRefreshAt)} $lastRefreshResult")
             appendLine("stories: $storiesCount, cards: $cardsCount, strip items: $stripCount")
+            appendLine("panel recoveries in the last minute: $recoveries")
+            appendLine(
+                "overlay activity starts blocked: $blockedStarts (display over other apps: " +
+                    "${safe { android.provider.Settings.canDrawOverlays(context) }})",
+            )
+            appendLine("last fling: ${lastFling.ifEmpty { "none" }}")
+            appendLine(
+                "glass: pref=${safe { prefs.glassBlurEnabled.getBlocking() }} style=${safe { prefs.glassBlurStyle.getBlocking() }} " +
+                    "radius=${safe { prefs.glassBlurRadius.getBlocking() }}dp mode=${glassMode.ifEmpty { "not drawn yet" }} " +
+                    "backdrop=${backdropSource.ifEmpty { "none" }}",
+            )
+            appendLine("launcher glass: ${hostGlass.ifEmpty { "none (our own settings)" }}${if (hostGlassApplied.isNotEmpty()) " applied on $hostGlassApplied" else ""}")
+            appendLine("launcher bundle (windowAttached2): ${hostBundle.ifEmpty { "none received" }}${if (hostBundleAt > 0) " at ${time(hostBundleAt)}" else ""}")
+            appendLine(
+                "blur: compositor=${safe { hasCompositorBlur(context) }} deviceSupports=${safe { deviceHasWindowBlur(context) }} " +
+                    "live=${safe { isLiveWallpaper(context, refresh = true) }} wallpaperAccess=${safe { hasWallpaperAccess(context) }}",
+            )
+            appendLine(
+                "live wallpaper capture: pref=${safe { prefs.glassLiveWallpaperCapture.getBlocking() }} " +
+                    "shizuku=${safe { LiveWallpaperCapture.isShizukuRunning() }} permission=${safe { LiveWallpaperCapture.hasPermission() }} " +
+                    "connected=${LiveWallpaperCapture.isConnected} fps=${safe { prefs.glassLiveWallpaperFps.getBlocking() }}",
+            )
+            appendLine(
+                "wallpaper live on: cover=${safe { FoldScreenWallpapers.wasLive(context, FoldScreenWallpapers.Screen.COVER) ?: "not seen" }} " +
+                    "inner=${safe { FoldScreenWallpapers.wasLive(context, FoldScreenWallpapers.Screen.INNER) ?: "not seen" }}",
+            )
             appendLine("last error: ${if (lastError.isEmpty()) "none" else "${time(lastErrorAt)} $lastError"}")
         }
     }

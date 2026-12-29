@@ -20,8 +20,10 @@ package dev.dawnofwar911.enhancedfeed.overlay
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Rect
+import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
@@ -34,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import dev.dawnofwar911.enhancedfeed.blur.WallpaperBackdrop
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.FEED_TAG
 import dev.dawnofwar911.enhancedfeed.feed.FeedItem
 import dev.dawnofwar911.enhancedfeed.ui.FeedHost
@@ -74,16 +77,58 @@ internal class FeedPanelView(
     /** Whether the feed is fully open. Changes only at the end of a drag, never per frame. */
     val shownState = mutableStateOf(false)
     override val shown: State<Boolean> get() = shownState
-    override val isGlass: Boolean = glass
-    override val liquidGlass: Boolean = liquid
+    // Glass is state, read by the feed's composition, so a launcher re-sending its glass settings
+    // (host glass) or a settings change restyles the open feed live, without a new panel.
+    private val glassState = mutableStateOf(glass)
+    private val liquidState = mutableStateOf(liquid)
+    private val opacityState = mutableStateOf<Float?>(null)
+    private val tintState = mutableStateOf<Int?>(null)
+    private val darkState = mutableStateOf<Boolean?>(null)
+    override val isGlass: Boolean get() = glassState.value
+    override val liquidGlass: Boolean get() = liquidState.value
+    override val glassOpacity: Float? get() = opacityState.value
+    override val glassTint: Int? get() = tintState.value
+    override val hostDark: Boolean? get() = darkState.value
+
+    /** Restyles the feed in place; null [opacity] / [tint] / [dark] mean our own settings (the system theme). */
+    fun setGlass(glass: Boolean, liquid: Boolean, opacity: Float?, tint: Int?, dark: Boolean?) {
+        if (glassState.value != glass) glassState.value = glass
+        if (liquidState.value != liquid) liquidState.value = liquid
+        if (opacityState.value != opacity) opacityState.value = opacity
+        if (tintState.value != tint) tintState.value = tint
+        if (darkState.value != dark) darkState.value = dark
+    }
 
     override fun openStory(item: FeedItem) = overlay.openStory(item)
     override fun openUrl(url: String) = overlay.openUrl(url)
     override fun openSettings() = overlay.openSettings()
+    override fun startActivityFromFeed(intent: android.content.Intent) = overlay.startActivityFromFeed(intent)
 
     override fun onStripBounds(bounds: Rect?) {
         if (bounds == null) stripBounds.setEmpty() else stripBounds.set(bounds)
     }
+
+    /** Lanes the story grid laid out last (1 on the cover, 2 inside), for the feed log. */
+    @Volatile private var lanesLaidOut = 0
+    override val lanes: Int get() = lanesLaidOut
+
+    override fun onLanes(lanes: Int) {
+        val was = lanesLaidOut
+        lanesLaidOut = lanes
+        if (was != 0 && was != lanes) overlay.logPanelState("lanes $was -> $lanes")
+    }
+
+    /**
+     * Glass from the feed's own blurred wallpaper copy (Origami's GlassDrawable with the home
+     * backdrop): the slice of the wallpaper behind this panel, wherever it has slid to, under the
+     * feed's own scrim. Null, or not ready, when the window's compositor blur-behind is used instead.
+     */
+    var backdrop: WallpaperBackdrop? = null
+        set(value) {
+            field = value
+            setWillNotDraw(value == null)
+            invalidate()
+        }
 
     /** Area (in this view's coordinates) where horizontal swipes belong to the pill row. */
     private val stripBounds = Rect()
@@ -137,7 +182,10 @@ internal class FeedPanelView(
     fun release() {
         if (released) return
         released = true
+        backdrop = null
         viewScope.cancel()
+        gestureVelocity?.recycle()
+        gestureVelocity = null
         compose.disposeComposition()
         recomposer.cancel()
         recomposerJob.cancel()
@@ -174,6 +222,15 @@ internal class FeedPanelView(
         }
     }
 
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        if (failed || released) return
+        try {
+            backdrop?.drawSlice(canvas, this)
+        } catch (e: RuntimeException) {
+            Log.w(FEED_TAG, "glass: drawing the wallpaper copy failed", e)
+        }
+    }
+
     override fun dispatchDraw(canvas: android.graphics.Canvas) {
         if (failed || released) return
         try {
@@ -195,6 +252,24 @@ internal class FeedPanelView(
     private var gesture = Gesture.NONE
     private var downX = 0f
     private var downY = 0f
+    private var gestureVelocity: VelocityTracker? = null
+
+    /** Scroll-direction velocity (px/s, positive = towards later cards) of the last release. */
+    private var releaseVelocity = 0f
+    private var releaseAt = 0L
+    private var gestureLog = ""
+
+    /**
+     * The finger's velocity at the last release, measured here from every event in this view's
+     * own coordinates, as a scroll velocity (positive scrolls towards later cards), or null when
+     * the last release is too old to belong to the fling asking for it. Read once.
+     */
+    override fun takeReleaseVelocity(): Float? {
+        val at = releaseAt
+        releaseAt = 0L
+        if (at == 0L || SystemClock.uptimeMillis() - at > RELEASE_FRESH_MS) return null
+        return releaseVelocity
+    }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (failed || released) return true
@@ -214,6 +289,9 @@ internal class FeedPanelView(
                 downX = px
                 downY = py
                 gesture = if (stripBounds.contains(ev.x.toInt(), ev.y.toInt())) Gesture.STRIP else Gesture.UNDECIDED
+                gestureVelocity?.recycle()
+                gestureVelocity = VelocityTracker.obtain()
+                gestureLog = "down=(${ev.x.toInt()},${ev.y.toInt()}) raw=(${ev.rawX.toInt()},${ev.rawY.toInt()})"
             }
             MotionEvent.ACTION_MOVE -> if (gesture == Gesture.UNDECIDED) {
                 val dx = px - downX
@@ -243,15 +321,35 @@ internal class FeedPanelView(
                 MotionEvent.ACTION_MOVE -> overlay.onPanelDrag(ev, px, py)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     overlay.onPanelDragEnd(ev, px, py)
-                    Log.d(FEED_TAG, "overlay: close swipe")
+                    Log.d(FEED_TAG, "gesture close: $gestureLog")
                     gesture = Gesture.NONE
+                    gestureVelocity?.recycle()
+                    gestureVelocity = null
                 }
             }
             return true
         }
-        super.dispatchTouchEvent(ev)
+        // Velocity in this view's own coordinates (it never moves vertically), for the fling.
+        gestureVelocity?.let { tracker ->
+            val copy = MotionEvent.obtain(ev)
+            copy.setLocation(ev.x, ev.y)
+            tracker.addMovement(copy)
+            copy.recycle()
+            if (ev.actionMasked == MotionEvent.ACTION_UP) {
+                tracker.computeCurrentVelocity(1000, ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat())
+                // Finger moving up (negative y velocity) scrolls towards later cards.
+                releaseVelocity = -tracker.yVelocity
+                releaseAt = SystemClock.uptimeMillis()
+            }
+        }
+        val handled = super.dispatchTouchEvent(ev)
         if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (gesture == Gesture.SCROLL) {
+                Log.d(FEED_TAG, "gesture scroll: $gestureLog child=$handled releaseV=${releaseVelocity.toInt()}")
+            }
             gesture = Gesture.NONE
+            gestureVelocity?.recycle()
+            gestureVelocity = null
         }
         // The whole gesture stays here even where no child takes it.
         return true
@@ -259,4 +357,9 @@ internal class FeedPanelView(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean = true
+
+    private companion object {
+        /** A release this recent belongs to the fling that asks for its velocity. */
+        const val RELEASE_FRESH_MS = 200L
+    }
 }

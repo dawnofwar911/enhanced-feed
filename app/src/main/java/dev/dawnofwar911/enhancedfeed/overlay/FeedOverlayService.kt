@@ -44,37 +44,64 @@ class FeedOverlayService : Service() {
     private val bindings = mutableMapOf<String, OverlayBinding>()
 
     override fun onBind(intent: Intent?): IBinder {
-        val client = intent?.data?.let { "${it.host ?: "?"}${it.query?.let { q -> " ($q)" } ?: ""}" } ?: "unknown launcher"
+        val client = describe(intent)
         Log.i(FEED_TAG, "overlay: bound by $client")
         FeedDiagnostics.overlaySelected = true
         val key = intent?.data?.toString().orEmpty()
-        bindings.remove(key)?.destroy()
-        val binding = OverlayBinding(FeedOverlayWindow(this, client))
+        // Android caches the binder per bind intent while this service lives, so a launcher that
+        // binds again after unbinding can be handed the binder it had before. Bindings are
+        // therefore never left dead: an existing one is reset to a fresh window and handed back.
+        bindings[key]?.let { existing ->
+            existing.reset("bound again by $client")
+            return existing
+        }
+        val binding = OverlayBinding(client)
         bindings[key] = binding
         return binding
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         Log.i(FEED_TAG, "overlay: unbound by ${intent?.data?.host ?: "?"}")
-        bindings.remove(intent?.data?.toString().orEmpty())?.destroy()
-        return false
+        // The window goes, the binder stays usable: if this service outlives the unbind (another
+        // launcher still bound, or the system keeps it), the launcher's next bind is handed this
+        // same binder without onBind, and it must work. True asks for onRebind then.
+        bindings[intent?.data?.toString().orEmpty()]?.reset("unbound")
+        FeedDiagnostics.overlayUnbinds++
+        return true
+    }
+
+    override fun onRebind(intent: Intent?) {
+        val key = intent?.data?.toString().orEmpty()
+        Log.i(FEED_TAG, "overlay: rebound by ${describe(intent)} (reusing its binder)")
+        FeedDiagnostics.overlaySelected = true
+        bindings[key]?.reset("rebound")
     }
 
     override fun onDestroy() {
-        bindings.values.forEach { it.destroy() }
+        // onDestroy runs on the main thread, so each window is torn down right here: anything
+        // posted to [handler] would be dropped by the removeCallbacksAndMessages below (it used to
+        // drop this very cleanup, leaking the window, the blur listener, the wallpaper copy and
+        // the death link). Binder calls still queued are dropped after it, as they are now moot.
+        bindings.values.forEach { it.destroyNow() }
         bindings.clear()
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
 
+    private fun describe(intent: Intent?): String =
+        intent?.data?.let { "${it.host ?: "?"}${it.query?.let { q -> " ($q)" } ?: ""}" } ?: "unknown launcher"
+
     /**
      * ILauncherOverlay for one launcher. Asynchronous calls go to the main thread; the few
      * synchronous ones answer at once (no voice search, no search session, always has content).
      */
-    private inner class OverlayBinding(private val overlay: FeedOverlayWindow) : ILauncherOverlay.Stub() {
+    private inner class OverlayBinding(private val client: String) : ILauncherOverlay.Stub() {
 
         @Volatile private var destroyed = false
         private var deathLink: Pair<IBinder, IBinder.DeathRecipient>? = null
+
+        /** The window state for this launcher; replaced by [reset], never left dead. */
+        private var overlay = FeedOverlayWindow(this@FeedOverlayService, client)
 
         private fun main(block: FeedOverlayWindow.() -> Unit) {
             if (destroyed) return
@@ -90,11 +117,34 @@ class FeedOverlayService : Service() {
             }
         }
 
-        fun destroy() {
+        /**
+         * Service going: nothing more is accepted, and the window and its state go now, on the
+         * calling (main) thread, not posted, so the service's handler clear can't skip it.
+         */
+        fun destroyNow() {
+            check(Looper.myLooper() == Looper.getMainLooper()) { "destroyNow off the main thread" }
             destroyed = true
-            handler.post {
-                unlinkDeath()
+            unlinkDeath()
+            try {
                 overlay.destroy()
+            } catch (e: RuntimeException) {
+                Log.e(FEED_TAG, "overlay: cleanup on service destroy failed", e)
+            }
+        }
+
+        /**
+         * Unbound (or bound again): the old window and its state go, and the next windowAttached
+         * starts from scratch on a fresh [FeedOverlayWindow]. Calls already queued before this run
+         * on the old one, in order, so nothing from before the reset leaks into the new one.
+         */
+        fun reset(reason: String) {
+            if (destroyed) return
+            handler.post {
+                if (destroyed) return@post
+                unlinkDeath()
+                Log.i(FEED_TAG, "overlay: reset for $client ($reason)")
+                overlay.destroy()
+                overlay = FeedOverlayWindow(this@FeedOverlayService, client)
             }
         }
 
@@ -130,9 +180,13 @@ class FeedOverlayService : Service() {
             // Read here for completeness; the window follows the launcher's configuration itself.
             bundle?.let { b -> runCatching { parcelable<Configuration>(b, "configuration") } }
             val options = bundle?.getInt("client_options", 0) ?: 0
+            // A launcher's own glass settings (dev.dawnofwar911.glass.*), see HostGlass.
+            val host = runCatching { HostGlass.from(bundle) }.getOrNull()
+            // Exactly what arrived, for diagnostics: every glass key with its type and value.
+            val raw = runCatching { HostGlass.describeRaw(bundle) }.getOrElse { "unreadable (${it.javaClass.simpleName})" }
             main {
                 linkDeath(cb)
-                attach(lp, cb, options)
+                attach(lp, cb, options, host, raw)
             }
         }
 
