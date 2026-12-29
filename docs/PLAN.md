@@ -1,6 +1,7 @@
 # Enhanced Feed: plan
 
-Enhanced Feed is Origami's -1 feed as its own app: a reader you can open on its own, and a feed
+Enhanced Feed is a -1 feed as its own app (it began as a copy of Origami's built-in feed, which
+Origami has since removed): a reader you can open on its own, and a feed
 provider that launchers which accept third-party feeds can show on their left-most page.
 Package `dev.dawnofwar911.enhancedfeed`, minSdk 31, target 37.
 
@@ -9,7 +10,7 @@ Package `dev.dawnofwar911.enhancedfeed`, minSdk 31, target 37.
 ```
 app/
   aidl/com/google/android/libraries/launcherclient/   ILauncherOverlay(+Callback), from Origami
-  feed/        data + ranking       (ported from Origami feed/)
+  feed/        data + ranking       (originally ported from Origami feed/; EF owns it now)
     FeedModels, FeedParser, FeedRepository, FeedStore, FeedRanker, FeedLearning (v2: learning/),
     StoryClusterer, FeedImages, FeedViewMemory
   learning/    feed learning v2     (EF-only, pure Kotlin: interest model, signals, impressions,
@@ -18,7 +19,8 @@ app/
   overlay/     FeedOverlayService   the -1 screen provider launchers bind to
   FeedActivity launcher-less reader
 core/          origami-core (git submodule, pinned to v0.1.0): :core-protocol, the wire constants
-               shared with Origami and Enhanced Glance (GlassKeys, Packages, SigningPins, ...)
+               shared with Origami and Enhanced Glance (GlassKeys, Packages, SigningPins, ...);
+               the only shared contract, see CONTRACT.md
 ```
 
 ### How the launcher feed protocol works
@@ -34,14 +36,14 @@ data `app://<launcher package>:<uid>?v=<version>&cv=<client version>`. It then t
 - `overlayStatusChanged` tells the launcher we're connected and have content.
 - `onPause` / `onResume` / `setActivityState` pause refreshes and images while hidden.
 
-Origami's FoldFeedOverlay already has the gesture and animation logic; it gets adapted to drive our
+The gesture and animation logic was adapted from Origami's former FoldFeedOverlay to drive our own
 window instead of a view inside the launcher.
 
 ### Which launchers can show it
 
 | Launcher | Shows Enhanced Feed? | How |
 | --- | --- | --- |
-| **Origami** (fold-launcher) | Yes, once Origami whitelists it | Origami's `FeedBridge` (Lawnchair's) lists only signature-whitelisted providers. After Origami adds `whitelist["dev.dawnofwar911.enhancedfeed"] = 0xa5fc8e14` to `FeedBridge.initializeWhitelist`, pick **Enhanced Feed** under Home screen → Feed provider. Until then, the same whitelist toggle as Lawnchair. |
+| **Origami** (fold-launcher) | Yes | Origami's `FeedBridge` trusts Enhanced Feed by its release-certificate pin (`SigningPins.ENHANCED_FEED_CERT_SHA256`); pick **Enhanced Feed** under Home screen → Feed provider. Origami has no built-in feed any more. |
 | **Lawnchair** (14/15/16) | Yes, with the whitelist toggle | Turn on the debug menu (type `/lawnchairdebug` in the app drawer search), then in Settings → Debug menu switch on `pref_ignoreFeedWhitelist` ("Ignore feed whitelist" in newer builds). Enhanced Feed then appears under Home screen → Feed provider. Home screen → Feed must be on. |
 | **Neo Launcher** | Yes | Its feed provider list is every app with a `WINDOW_OVERLAY` service; no whitelist. |
 | **AIDL Bridge** (`amirz.aidlbridge`) | Yes | For launchers that only bind the Google app or the bridge: the bridge forwards the same protocol to the chosen provider. |
@@ -73,9 +75,12 @@ Some launchers only accept a Google-signed overlay in release builds; those can'
   Material surfaces, as Origami. A launcher can send its own glass settings (host glass,
   [LAUNCHER_INTEGRATION.md](LAUNCHER_INTEGRATION.md)).
 
-## What is shared with Origami
-Code is **copied** from fold-launcher `16-dev` (f70b574), keeping licence headers (Apache 2.0) and the
-attribution in NOTICE. Launcher-only parts get replaced:
+## Where the code came from
+The feed was **copied** from fold-launcher `16-dev` (f70b574), keeping licence headers (Apache 2.0) and
+the attribution in NOTICE. Origami has since removed its feed, so Enhanced Feed is the only
+implementation and the single source of truth for feed behaviour; nothing is kept in step with
+Origami any more (the shared wire contract is origami-core, [CONTRACT.md](CONTRACT.md)). Launcher-only
+parts were replaced:
 
 | Origami dependency | Replacement here |
 | --- | --- |
@@ -95,30 +100,35 @@ attribution in NOTICE. Launcher-only parts get replaced:
   open/close with Origami's curves, overlayScrollChanged/overlayStatusChanged, activity state, back and
   swipe to close, fold/unfold), enabled with the `WINDOW_OVERLAY` filter. On-device testing in
   Lawnchair 16 / Origami / Neo Launcher still to do on the Samsung foldable.
-- [x] **M3 Parity with Origami** (PR #3): glass fallbacks and wallpaper-only overlay glass, fold fling
+- [x] **M3 Glass and diagnostics** (PR #3, ported from Origami): glass fallbacks and wallpaper-only overlay glass, fold fling
   fix, full diagnostics, Origami-style settings rows, host glass, activity starts from the overlay,
-  snackbar timeout. See the checklist below. On-device testing on the Samsung foldable still to do.
+  snackbar timeout. See the port history below. On-device testing on the Samsung foldable still to do.
 - [x] **Shared constants from origami-core**: `core/` is the origami-core submodule pinned to
-  `v0.1.0` (`dc3b866`), built as `:core-protocol`. HostGlass's `KEY_*`, `STYLE_*` and `VERSION` and
-  ImportTrust's `ORIGAMI_PACKAGE` now alias `GlassKeys` / `Packages` (values byte-identical, checked).
-  ImportTrust's Origami pins stay local (colon-less hex; core's `SigningPins` are colon-separated).
+  `v0.1.0` (`dc3b866`), built as `:core-protocol`. HostGlass's `KEY_*`, `STYLE_*` and `VERSION` alias
+  `GlassKeys` (values byte-identical, checked).
   Bump the pin in a normal PR: `git -C core fetch --tags && git -C core checkout vX.Y.Z && git add core`,
   together with Origami's and Enhanced Glance's bumps. CI checks out with `submodules: true`.
 
-- [ ] **Feed learning v2** (draft PR "Feed learning v2", awaiting an on-device test): entity-level
+- [x] **Feed learning v2** (PR #7, `cc607d4`): entity-level
   interest model with short-term (3 d) and long-term (60 d) layers and lazy decay, impressions,
   dwell normalised by length, share, exploration (~1 in 8), "Your interests" (follow / mute / reset,
-  Fresh start, Reset all), "Why this story?"; v1 weights and the Origami handover migrate into the
-  long-term layer. EF-only by design (PARITY.md). Design and research: [LEARNING.md](LEARNING.md).
+  Fresh start, Reset all), "Why this story?"; v1 weights migrate into the long-term layer. Design
+  and research: [LEARNING.md](LEARNING.md).
   Next: feed the article's word count into dwell when the reader can get it; tune amounts after use.
+- [x] **Origami handover done** (December 2026): Origami handed its built-in feed's state over once
+  (`import_settings`), verified on the test phone, then removed its feed (Origami #38 `5da017d`, #39
+  `12c2fbe`). Enhanced Feed's import provider, its Origami signing pins (release and the retired
+  `fold-ci`), the Origami parity fixtures and PARITY.md are removed; the ranker fixture stays as
+  EF's own `ranker_regression.json`. See [LAUNCHER_INTEGRATION.md](LAUNCHER_INTEGRATION.md) §6.
 
-## Parity with Origami
-Compared against Origami `16-dev` at a8d8a44 (the feed was copied at f70b574).
+## Port history (from Origami)
+What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.
+Historical: Origami no longer has a feed, so none of this is kept in step.
 
 | Origami feature | Status | Notes |
 | --- | --- | --- |
 | Feed data layer, FeedScreen, strip (M1/M2) | Ported | unchanged from #1/#2 |
-| On-device learning | Diverged (v2) | EF-only feed learning v2, see [LEARNING.md](LEARNING.md); Origami keeps v1 |
+| On-device learning | Replaced (v2) | Feed learning v2, see [LEARNING.md](LEARNING.md) |
 | Changes in the feed since f70b574 | Ported / adapted | Only three: the settings page title "Enhanced Feed" (ported); the diagnostics' "feed provider" wording (adapted into the new diagnostics); the provider name "Enhanced Feed (built in)" (launcher-only, n/a) |
 | `FeedFlingBehavior` (fold fling-speed fix) | Ported | Panel measures the release velocity with its own VelocityTracker in view coordinates (`takeReleaseVelocity`, 200 ms freshness), the grid's fling uses it when > 1.25x Compose's and in the same direction; logged as `fling:`. In the activity Compose's velocity is used unchanged (Origami's panel-only path). |
 | `logPanelState` (panel/display/fling config line) | Ported | on build, open, lane change |
@@ -136,7 +146,7 @@ Compared against Origami `16-dev` at a8d8a44 (the feed was copied at f70b574).
 | Strip-bounds tracking | Ported (was in #2) | pill row bounds from Compose; horizontal swipes there stay with the pills |
 | Host glass (launcher sends its glass) | New | see LAUNCHER_INTEGRATION.md |
 | Activity starts from the overlay | Adapted | Origami starts them from the launcher activity. Android 14+ BAL blocks a separate app; needs the host's `BIND_ALLOW_ACTIVITY_STARTS`, with a "Display over other apps" fallback (LAUNCHER_INTEGRATION.md). Feed stays open underneath, as in Origami. |
-| Undo snackbar timeout | Fixed in both | `showSnackbar` with an action defaults to `Indefinite` in Material 3, in Origami's code too; now `Long` (10 s) for Undo and `Short` (4 s) for "more like this", and dismissed when the feed closes |
+| Undo snackbar timeout | Fixed | `showSnackbar` with an action defaults to `Indefinite` in Material 3; now `Long` (10 s) for Undo and `Short` (4 s) for "more like this", and dismissed when the feed closes |
 | Not possible | — | Reading another launcher's wallpaper offset/zoom (no API); the launcher's depth blur; `FeedBridge` whitelist (host-side) |
 
 ## Install / sideload
@@ -147,7 +157,7 @@ Compared against Origami `16-dev` at a8d8a44 (the feed was copied at f70b574).
    Lawnchair-style launchers: Settings → Home screen → Feed provider, with Home screen → Feed on).
 
 ### Signature hash (for launcher whitelists)
-Lawnchair's and Origami's `FeedBridge` compare `android.content.pm.Signature.hashCode()` of the
+Lawnchair's `FeedBridge` compares `android.content.pm.Signature.hashCode()` of the
 provider's signing certificate, which is `java.util.Arrays.hashCode(byte[])` of the certificate's DER
 encoding (start at 1, then `h = 31 * h + b` for each **signed** byte, in 32-bit arithmetic).
 

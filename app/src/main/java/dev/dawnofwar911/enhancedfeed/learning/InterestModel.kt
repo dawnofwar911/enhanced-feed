@@ -384,7 +384,7 @@ interface StoryScorer {
 
 /**
  * v1's weights map, scored exactly as v1 did (recency × picture × topic × source × publisher, in that
- * order, so Origami's golden ranker fixture keeps passing). No entities, no exploration.
+ * order, so the ranker regression fixture keeps passing). No entities, no exploration.
  */
 class WeightsScorer(private val weights: Map<String, Double>) : StoryScorer {
     private fun w(key: String) = weights[key] ?: 1.0
