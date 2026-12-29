@@ -38,7 +38,7 @@
         <item name="android:taskToBackExitAnimation">@anim/overlay_settings_exit</item>
     </style>
 
-    <!-- A story's sheet from the launcher's -1 page (StoryTabActivity): an empty, translucent
+    <!-- A story from the launcher's -1 page (StoryTabActivity): an empty, translucent
          window under the browser's partial Custom Tab, so the launcher and the feed stay visible
          and closing the story is no return-to-home transition. -->
     <style name="Theme.App.StoryTab">
