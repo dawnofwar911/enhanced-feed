@@ -33,6 +33,7 @@ import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewGroup
@@ -48,6 +49,14 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.lifecycle.Lifecycle
 import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
 import dev.dawnofwar911.enhancedfeed.FeedSettingsActivity
+import dev.dawnofwar911.enhancedfeed.R
+import dev.dawnofwar911.enhancedfeed.blur.FoldScreenWallpapers
+import dev.dawnofwar911.enhancedfeed.blur.LiveWallpaperCapture
+import dev.dawnofwar911.enhancedfeed.blur.WallpaperBackdrop
+import dev.dawnofwar911.enhancedfeed.blur.canBlurFeed
+import dev.dawnofwar911.enhancedfeed.blur.canCopyWallpaper
+import dev.dawnofwar911.enhancedfeed.blur.hasCompositorBlur
+import dev.dawnofwar911.enhancedfeed.blur.isLiveWallpaper
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.FEED_TAG
 import dev.dawnofwar911.enhancedfeed.feed.FeedImages
@@ -132,7 +141,22 @@ internal class FeedOverlayWindow(
     private var blurRadiusDp = MIN_BLUR_DP
     private var blurStep = -1
     private var blurListening = false
-    private val blurListener = Consumer<Boolean> { blurStep = -1; updateWindowFlags() }
+    private val blurListener = Consumer<Boolean> { blurStep = -1; updateWindowFlags(); noteGlassMode() }
+
+    /**
+     * The feed's own blurred copy of the wallpaper (Origami's HomeBackdrop), drawn by the panel.
+     * Preferred over the compositor's blur-behind, which from a window above the launcher would
+     * blur the sliding home screen too; also the fallback when the compositor can't blur. Null
+     * when glass is off or the wallpaper can't be copied (no access, or a live wallpaper without
+     * the Shizuku capture): then blur-behind, as before.
+     */
+    private var backdrop: WallpaperBackdrop? = null
+
+    /**
+     * Glass the launcher sent in windowAttached2 (see [HostGlass]); its keys override our
+     * settings for this session. Null with the legacy windowAttached or a host that sends none.
+     */
+    private var hostGlass: HostGlass? = null
 
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var timerJob: Job? = null
@@ -158,9 +182,14 @@ internal class FeedOverlayWindow(
      * same window when the launcher redraws (api 7) or its feed setting changes: then only the
      * options and status are updated. A new token (the launcher was recreated) replaces the window.
      */
-    fun attach(launcherParams: WindowManager.LayoutParams?, cb: ILauncherOverlayCallback?, options: Int) {
+    fun attach(launcherParams: WindowManager.LayoutParams?, cb: ILauncherOverlayCallback?, options: Int, host: HostGlass? = null) {
         callback = cb
         clientOptions = options
+        val glassChanged = host != hostGlass
+        setHostGlass(host)
+        FeedDiagnostics.overlayClient = clientDescription
+        FeedDiagnostics.overlayClientOptions = options
+        FeedDiagnostics.overlayEnabled = feedEnabled
         val newToken = launcherParams?.token
         if (newToken == null) {
             Log.w(FEED_TAG, "overlay: attach without a window token from $clientDescription")
@@ -169,6 +198,8 @@ internal class FeedOverlayWindow(
         }
         if (root != null && newToken == token) {
             Log.i(FEED_TAG, "overlay: re-attached to the same launcher window (options=$options)")
+            // The host re-sends windowAttached2 when its glass settings change: restyle live.
+            if (glassChanged) applyGlassLive("launcher glass changed")
             if (!feedEnabled) hideOverlay(0)
             reportStatus()
             reportScroll()
@@ -192,9 +223,7 @@ internal class FeedOverlayWindow(
     private val feedEnabled get() = clientOptions and CLIENT_OPTION_FEED_ENABLED != 0
 
     private fun addWindow(windowToken: IBinder) {
-        glass = prefs.glassBlurEnabled.getBlocking()
-        liquid = prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID
-        blurRadiusDp = maxOf(prefs.glassBlurRadius.getBlocking(), MIN_BLUR_DP)
+        resolveGlass()
         if (!scope.isActive) scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         val newOwners = OverlayOwners()
         val view = OverlayRootView(context, this)
@@ -218,12 +247,9 @@ internal class FeedOverlayWindow(
         root = view
         windowParams = lp
         blurStep = -1
+        updateBackdrop()
         ensurePanel()
         windowManager.addView(view, lp)
-        if (glass && !blurListening) {
-            windowManager.addCrossWindowBlurEnabledListener(service.mainExecutor, blurListener)
-            blurListening = true
-        }
         FeedDiagnostics.overlayAttached = true
         FeedDiagnostics.lastAttachAt = System.currentTimeMillis()
         FeedDiagnostics.lastAttachReason = "attached to $clientDescription"
@@ -265,6 +291,11 @@ internal class FeedOverlayWindow(
             runCatching { windowManager.removeCrossWindowBlurEnabledListener(blurListener) }
             blurListening = false
         }
+        backdrop?.destroy()
+        backdrop = null
+        setHostGlass(null)
+        FeedDiagnostics.glassMode = ""
+        FeedDiagnostics.backdropSource = ""
         scope.cancel()
         FeedDiagnostics.overlayAttached = false
         FeedDiagnostics.progress = 0f
@@ -273,6 +304,8 @@ internal class FeedOverlayWindow(
 
     /** The service is going (unbound or the launcher died): nothing may outlive it. */
     fun destroy() {
+        mainHandler.removeCallbacksAndMessages(null)
+        anchor.hide()
         removeWindow("destroyed")
         callback = null
     }
@@ -284,8 +317,11 @@ internal class FeedOverlayWindow(
         val parent = root ?: return null
         return try {
             val view = FeedPanelView(context, this, glass, liquid)
+            view.backdrop = backdrop
+            view.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint)
             parent.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             panel = view
+            view.post { if (panel === view) logPanelState("built") }
             panelDisplayKey = displayKey(parent)
             FeedDiagnostics.panelBuilt = true
             applyTranslation(view)
@@ -336,10 +372,19 @@ internal class FeedOverlayWindow(
         val view = root ?: return
         val key = displayKey(view) ?: return
         applyTranslation()
+        backdrop?.onWindowSizeChanged()
         when (panelDisplayKey) {
             null -> panelDisplayKey = key
             key -> Unit
-            else -> view.post { if (root === view && panel != null && panelDisplayKey != displayKey(view)) rebuildPanel("display ${panelDisplayKey} -> ${displayKey(view)}") }
+            else -> view.post {
+                if (root === view && panel != null && panelDisplayKey != displayKey(view)) {
+                    // Glass is decided again for the new screen: a foldable's cover and inner
+                    // screens can have different wallpapers (Origami's FoldScreenWallpapers).
+                    resolveGlass()
+                    updateBackdrop()
+                    rebuildPanel("display ${panelDisplayKey} -> ${displayKey(view)}")
+                }
+            }
         }
     }
 
@@ -379,20 +424,9 @@ internal class FeedOverlayWindow(
     private fun prepareOpen(): Boolean {
         if (root == null) return false
         if (progress <= 0f) {
-            // Glass switched in settings since the panel was built.
-            val g = prefs.glassBlurEnabled.getBlocking()
-            val l = prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID
-            blurRadiusDp = maxOf(prefs.glassBlurRadius.getBlocking(), MIN_BLUR_DP)
-            if (g != glass || l != liquid) {
-                glass = g
-                liquid = l
-                blurStep = -1
-                if (glass && !blurListening) {
-                    windowManager.addCrossWindowBlurEnabledListener(service.mainExecutor, blurListener)
-                    blurListening = true
-                }
-                rebuildPanel("glass setting changed")
-            }
+            // Glass switched in settings, or whether it can blur changed (access, wallpaper,
+            // Shizuku), since the panel was built.
+            applyGlassLive("before opening")
         }
         val view = ensurePanel() ?: return false
         if (progress > 0f) return true
@@ -605,6 +639,7 @@ internal class FeedOverlayWindow(
 
     private fun onOpened() {
         FeedDiagnostics.lastOpenedAt = System.currentTimeMillis()
+        logPanelState("opened")
         FeedViewMemory.closedAt = 0L
         Log.i(FEED_TAG, "overlay: opened (${root?.width}x${root?.height})")
         repository.refreshIfStale()
@@ -628,7 +663,12 @@ internal class FeedOverlayWindow(
     private fun updateWindowFlags() {
         val view = root ?: return
         val lp = windowParams ?: return
-        val blurOn = glass && windowManager.isCrossWindowBlurEnabled
+        // The wallpaper copy, once ready, blurs only the wallpaper; the compositor would blur the
+        // home screen behind the window too, so it is used only until (or unless) there is a copy.
+        // A host that can't blur through the compositor either (wallpaper_capture) gets the copy
+        // only, never blur-behind, while the copy loads too.
+        val copyOnly = hostGlass?.wallpaperCapture == true && backdrop != null
+        val blurOn = glass && windowManager.isCrossWindowBlurEnabled && backdrop?.isReady != true && !copyOnly
         val step = if (blurOn) (progress * BLUR_STEPS).roundToInt() else 0
         var flags = BASE_FLAGS or (if (interactive) 0 else CLOSED_FLAGS)
         if (step > 0) flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
@@ -661,6 +701,135 @@ internal class FeedOverlayWindow(
     private fun updatePanelClock() {
         panel?.setFrameClockRunning(started || resumed || progress > 0f || launcherDrag)
         updateLifecycle()
+        updateBackdropRunning()
+    }
+
+    // ---- Glass ----
+
+    /**
+     * Origami's glassConfig for the screen the panel is built on: glass needs the setting and a
+     * way to blur (the compositor, or the wallpaper copy). Without one, Material surfaces.
+     */
+    private fun resolveGlass() {
+        val host = hostGlass
+        val pref = host?.enabled ?: prefs.glassBlurEnabled.getBlocking()
+        val live = isLiveWallpaper(context, refresh = true)
+        FoldScreenWallpapers.note(context, live)
+        glass = pref && canBlurFeed(context)
+        liquid = host?.liquid ?: (prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID)
+        blurRadiusDp = maxOf(host?.radiusDp ?: prefs.glassBlurRadius.getBlocking(), MIN_BLUR_DP)
+        if (glass && !blurListening) {
+            windowManager.addCrossWindowBlurEnabledListener(service.mainExecutor, blurListener)
+            blurListening = true
+        }
+        Log.i(
+            FEED_TAG,
+            "glass: ${if (glass) "on" else if (pref) "off (nothing can blur)" else "off"} (compositor=${hasCompositorBlur(context)} " +
+                "live=$live copy=${canCopyWallpaper(context)} screen=${FoldScreenWallpapers.screenOf(context)})",
+        )
+    }
+
+    /** Takes the launcher's glass for this session (null: ours), for the settings note too. */
+    private fun setHostGlass(host: HostGlass?) {
+        hostGlass = host
+        HostGlass.setActive(host)
+        // The host's wallpaper_capture stands in for our live wallpaper capture switch.
+        LiveWallpaperCapture.sessionOverride = host?.wallpaperCapture
+        FeedDiagnostics.hostGlass = host?.describe() ?: ""
+    }
+
+    /**
+     * Glass decided again (settings, the host's bundle, what can blur now) and applied to the
+     * window and the panel in place: no new panel, so the feed keeps its place and state.
+     */
+    private fun applyGlassLive(reason: String) {
+        if (root == null) return
+        val radius = blurRadiusDp
+        resolveGlass()
+        updateBackdrop(force = radius != blurRadiusDp)
+        blurStep = -1
+        updateWindowFlags()
+        panel?.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint)
+        panel?.invalidate()
+        noteGlassMode()
+        Log.i(FEED_TAG, "glass applied ($reason): glass=$glass liquid=$liquid radius=${blurRadiusDp}dp host=${hostGlass?.describe() ?: "none"}")
+    }
+
+    /** Starts, keeps or drops the wallpaper copy to match [glass] and what can be copied now. */
+    private fun updateBackdrop(force: Boolean = false) {
+        val want = glass && canCopyWallpaper(context)
+        if (!want || force) {
+            backdrop?.destroy()
+            backdrop = null
+        }
+        if (want && backdrop == null) {
+            val rtl = isRtl
+            backdrop = WallpaperBackdrop(
+                context = context,
+                blurRadiusPx = blurRadiusDp * density,
+                captureWithCompositor = true,
+                windowSize = { root?.let { it.width to it.height } ?: (0 to 0) },
+                // The -1 page sits beside the launcher's first page: wallpaper offset 0 (1 in RTL).
+                wallpaperOffset = if (rtl) 1f else 0f,
+            ).also { b ->
+                b.onChanged = Runnable {
+                    if (backdrop !== b) return@Runnable
+                    blurStep = -1
+                    updateWindowFlags()
+                    panel?.invalidate()
+                    noteGlassMode()
+                    Log.i(FEED_TAG, "glass: wallpaper copy ${b.sourceName}")
+                }
+                b.start()
+            }
+            updateBackdropRunning()
+        }
+        panel?.backdrop = backdrop
+        noteGlassMode()
+    }
+
+    /** The copy follows a live wallpaper only while the feed is on screen. */
+    private fun updateBackdropRunning() {
+        val b = backdrop ?: return
+        if (progress > 0f || launcherDrag) b.onResume() else b.onPause()
+    }
+
+    private fun noteGlassMode() {
+        FeedDiagnostics.glassMode = when {
+            !glass -> "off (Material surfaces)"
+            backdrop?.isReady == true -> "wallpaper copy (wallpaper only)"
+            windowManager.isCrossWindowBlurEnabled -> "compositor blur-behind" + if (backdrop != null) " until the copy is ready" else ""
+            else -> "plain tint (blur paused)"
+        }
+        FeedDiagnostics.backdropSource = backdrop?.sourceName ?: ""
+    }
+
+    /**
+     * One line describing the panel as built for the current display, so a logcat after a
+     * fold/unfold shows what the feed got (Origami's logPanelState): `adb logcat -s EnhancedFeed`.
+     */
+    fun logPanelState(reason: String) {
+        val view = panel ?: return
+        try {
+            val dm = context.resources.displayMetrics
+            val vc = ViewConfiguration.get(view.context)
+            val window = runCatching { windowManager.currentWindowMetrics.bounds.let { "${it.width()}x${it.height()}" } }.getOrDefault("?")
+            val r = root
+            val loc = IntArray(2).also { view.getLocationOnScreen(it) }
+            Log.i(
+                FEED_TAG,
+                "panel $reason: display=${view.display?.displayId ?: -1} key=$panelDisplayKey window=$window " +
+                    "root=${r?.width}x${r?.height} panel=${view.width}x${view.height}@${loc[0]},${loc[1]} " +
+                    "tx=${view.translationX} hwAccel=${view.isHardwareAccelerated} " +
+                    "density=${dm.density} dpi=${dm.densityDpi} lanes=${view.lanes} " +
+                    "glass=${view.isGlass} backdrop=${backdrop?.sourceName ?: "none"} maxFling=${vc.scaledMaximumFlingVelocity} " +
+                    "minFling=${vc.scaledMinimumFlingVelocity} touchSlop=${vc.scaledTouchSlop} lifecycle=${owners?.lifecycle?.currentState} " +
+                    "started=$started resumed=$resumed clockRunning=${view.isFrameClockRunning} " +
+                    "progress=$progress visible=${view.visibility == View.VISIBLE} attached=${view.isAttachedToWindow}",
+            )
+        } catch (t: Throwable) {
+            Log.w(FEED_TAG, "panel $reason: state unavailable", t)
+        }
     }
 
     private fun updateLifecycle() {
@@ -686,8 +855,12 @@ internal class FeedOverlayWindow(
 
     fun onPause() = applyActivityState(started = started, resumed = false)
 
+    /** Times the launcher left the resumed state, for [startFromOverlay]'s check. */
+    private var launcherPauses = 0
+
     private fun applyActivityState(started: Boolean, resumed: Boolean) {
         val wasResumed = this.resumed
+        if (wasResumed && !resumed) launcherPauses++
         val wasStarted = this.started
         this.started = started || resumed
         this.resumed = resumed
@@ -726,6 +899,7 @@ internal class FeedOverlayWindow(
     /** overlayStatusChanged: bit 0 = attached with content, so the launcher enables its -1 page. */
     private fun reportStatus() {
         val status = if (root != null && panel != null && feedEnabled) STATUS_ATTACHED else 0
+        FeedDiagnostics.workspaceHasOverlay = status == STATUS_ATTACHED
         try {
             callback?.overlayStatusChanged(status)
         } catch (e: Exception) {
@@ -806,22 +980,48 @@ internal class FeedOverlayWindow(
         openUrl(item.link)
     }
 
+    // Every activity start from the overlay goes through OverlayActivityStarter (Android 14+
+    // background activity launch rules). As in Origami, the feed stays open underneath: coming
+    // back to the launcher shows it where it was, and the dwell time of a story counts on return.
+
+    private val anchor by lazy { VisibilityAnchor(service) }
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val hideAnchor = Runnable { anchor.hide() }
+
     fun openUrl(url: String) {
         val uri = Uri.parse(url)
-        try {
-            val tab = CustomTabsIntent.Builder().setShowTitle(true).build()
-            tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            tab.launchUrl(context, uri)
-        } catch (e: Exception) {
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                .onFailure { Log.w(FEED_TAG, "overlay: couldn't open $url", it) }
+        val tab = runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().intent.setData(uri) }.getOrNull()
+        startFromOverlay(tab ?: Intent(Intent.ACTION_VIEW, uri), if (tab != null) "story in a Custom Tab" else "story in the browser")
+    }
+
+    fun openSettings() = startFromOverlay(Intent(context, FeedSettingsActivity::class.java), "Feed settings")
+
+    fun startActivityFromFeed(intent: Intent) = startFromOverlay(intent, "share sheet")
+
+    /**
+     * Starts [intent] from the overlay, then checks it really opened: an activity in front pauses
+     * the launcher (setActivityState / onPause). Still resumed a moment later means Android's
+     * background activity launch rules dropped it; the user is told how to allow it.
+     */
+    private fun startFromOverlay(intent: Intent, what: String) {
+        mainHandler.removeCallbacks(hideAnchor)
+        val pausesBefore = launcherPauses
+        OverlayActivityStarter.start(context, intent, what, anchor) { sent ->
+            mainHandler.postDelayed(hideAnchor, ANCHOR_KEEP_MS)
+            if (!sent) return@start
+            mainHandler.postDelayed({
+                if (root != null && resumed && launcherPauses == pausesBefore) onLaunchBlocked(what)
+            }, BLOCK_CHECK_MS)
         }
     }
 
-    fun openSettings() {
-        runCatching {
-            context.startActivity(Intent(context, FeedSettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure { Log.w(FEED_TAG, "overlay: couldn't open settings", it) }
+    private fun onLaunchBlocked(what: String) {
+        val reason = "Android blocked opening $what from the launcher overlay (background activity launch)"
+        Log.w(FEED_TAG, "overlay: $reason; anchor allowed=${anchor.isAllowed}")
+        FeedDiagnostics.error(reason)
+        FeedDiagnostics.blockedStarts++
+        val text = if (anchor.isAllowed) R.string.feed_launch_blocked_anchor else R.string.feed_launch_blocked
+        runCatching { android.widget.Toast.makeText(service, text, android.widget.Toast.LENGTH_LONG).show() }
     }
 
     companion object {
@@ -833,6 +1033,8 @@ internal class FeedOverlayWindow(
         const val ACTIVITY_STATE_RESUMED = 2
 
         private const val MAX_RECOVERIES = 3
+        private const val BLOCK_CHECK_MS = 1_200L
+        private const val ANCHOR_KEEP_MS = 2_000L
         private const val SETTLE_MAX_MS = 380f
         private const val DEFAULT_CLOSE_MS = 250
         private const val STRIP_REFRESH_MS = 2 * 60_000L

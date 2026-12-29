@@ -100,6 +100,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -282,9 +283,11 @@ private fun darkSurface(text: Color, page: Color, white: Float, from: Float, min
 }
 
 @Composable
-private fun rememberFeedPalette(look: FeedLook, dark: Boolean, opacity: Float): FeedPalette {
+private fun rememberFeedPalette(look: FeedLook, systemDark: Boolean, opacity: Float, tint: Color? = null): FeedPalette {
     val cs = MaterialTheme.colorScheme
-    return remember(look, dark, cs, opacity) {
+    // A launcher's tint decides light or dark text by its own lightness, so text stays readable.
+    val dark = if (look.glass && tint != null) tint.luminance() < 0.5f else systemDark
+    return remember(look, dark, cs, opacity, tint) {
         val text = if (dark) Color.White else InkLight
         val scrim: Color?
         val page: Color
@@ -295,7 +298,7 @@ private fun rememberFeedPalette(look: FeedLook, dark: Boolean, opacity: Float): 
         val placeholder: Color
         if (look.glass) {
             // The "Background opacity" setting: how much of the blurred wallpaper the scrim hides.
-            scrim = if (dark) ScrimDark.copy(alpha = opacity) else ScrimLight.copy(alpha = opacity)
+            scrim = (tint ?: if (dark) ScrimDark else ScrimLight).copy(alpha = opacity)
             // Worst case behind the scrim: the opposite extreme of wallpaper.
             page = scrim.compositeOver(if (dark) Color.White else Color.Black)
             // The usual case: a blurred wallpaper averages out to something mid-grey.
@@ -395,10 +398,13 @@ fun FeedScreen(host: FeedHost) {
 
     val store = remember { FeedStore.get(context) }
     val opacitySetting by store.backgroundOpacity.collectAsState()
-    val opacity = remember(opacitySetting, dark) { store.backgroundOpacityFor(dark) }
+    // A launcher's host glass (opacity, tint) overrides ours for its overlay session.
+    val hostOpacity = host.glassOpacity
+    val hostTint = host.glassTint?.let { Color(it).copy(alpha = 1f) }
+    val opacity = remember(opacitySetting, dark, hostOpacity) { hostOpacity ?: store.backgroundOpacityFor(dark) }
 
     FeedTheme(dark = dark) {
-        val palette = rememberFeedPalette(look, dark, opacity)
+        val palette = rememberFeedPalette(look, dark, opacity, hostTint)
         MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = palette.accent, onSurface = palette.text, onSurfaceVariant = palette.textSecondary)) {
             CompositionLocalProvider(
                 LocalFeedPalette provides palette,
@@ -422,6 +428,10 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         val state by repo.state.collectAsState()
         val liked by store.liked.collectAsState()
         val snackbar = remember { SnackbarHostState() }
+        // Closing the feed (swipe, back, Home, opening a story) drops a pending Undo, as nothing
+        // of it is on screen any more.
+        val feedShown = host.shown.value
+        LaunchedEffect(feedShown) { if (!feedShown) snackbar.currentSnackbarData?.dismiss() }
         val scope = rememberCoroutineScope()
         // Owned by the host (the activity), not this composition, so recomposing never resets it.
         val gridState = host.gridState
@@ -505,7 +515,15 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
             }
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
-                val result = snackbar.showSnackbar(message, actionLabel = context.getString(R.string.fold_feed_undo), withDismissAction = false)
+                // Material's default for a snackbar with an action is Indefinite, so without a
+                // duration the Undo bar stayed until something replaced it. Long (10 s, the
+                // Material timeout for an action), lengthened by the system for accessibility.
+                val result = snackbar.showSnackbar(
+                    message,
+                    actionLabel = context.getString(R.string.fold_feed_undo),
+                    withDismissAction = false,
+                    duration = SnackbarDuration.Long,
+                )
                 if (result == SnackbarResult.ActionPerformed) store.restore(snapshot)
             }
         }
@@ -521,7 +539,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                 FeedLearning.moreLikeThis(store, item)
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
-                    snackbar.showSnackbar(context.getString(R.string.fold_feed_done_more))
+                    snackbar.showSnackbar(context.getString(R.string.fold_feed_done_more), duration = SnackbarDuration.Short)
                 }
             }
         }
@@ -542,6 +560,14 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                 val leadW = with(density) { contentWidth.roundToPx() }
                 val leadH = if (wide) leadW / 2 else leadW * 9 / 16
                 val laneH = laneW * 9 / 16
+                val lanes = if (wide) 2 else 1
+                SideEffect {
+                    dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.lanes = lanes
+                    if (host.lanes != lanes) host.onLanes(lanes)
+                }
+                val baseFling = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
+                val maxFling = remember(context) { android.view.ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat() }
+                val flingBehavior = remember(baseFling, host, maxFling) { FeedFlingBehavior(baseFling, host, maxFling) }
 
                 // Ahead of the viewport: find and decode the next REVEAL_AHEAD cards' pictures,
                 // and reveal cards as their pictures settle.
@@ -580,6 +606,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                         columns = StaggeredGridCells.Fixed(if (wide) 2 else 1),
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
+                        flingBehavior = flingBehavior,
                         contentPadding = PaddingValues(start = start + side, end = end + side, top = top + 16.dp, bottom = bottom + 24.dp),
                         verticalItemSpacing = 12.dp,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -644,7 +671,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                     liked = cluster.items.any { it.id in liked },
                                     onOpen = { host.openStory(it) },
                                     onLike = { toggleLike(cluster) },
-                                    onShare = { shareStory(context, cluster.lead) },
+                                    onShare = { shareStory(host, cluster.lead) },
                                     onReact = { react(cluster, it) },
                                 )
                             }
@@ -1359,13 +1386,13 @@ private fun StoryFooter(
 }
 
 /** The Android share sheet with the headline and the article link (the publisher's, when known). */
-private fun shareStory(context: Context, item: FeedItem) {
+private fun shareStory(host: FeedHost, item: FeedItem) {
     val link = FeedImages.shareLink(item)
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
         .putExtra(Intent.EXTRA_SUBJECT, item.title)
         .putExtra(Intent.EXTRA_TEXT, "${item.title}\n$link")
-    runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching { host.startActivityFromFeed(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 @Composable
@@ -1457,5 +1484,34 @@ private fun timeAgo(at: Long): String {
         minutes < 60 -> "${minutes}m"
         minutes < 24 * 60 -> "${minutes / 60}h"
         else -> "${minutes / (24 * 60)}d"
+    }
+}
+
+/**
+ * The grid's standard fling (Compose's spline decay, exactly as on the cover), started with the
+ * release velocity the feed panel measured itself from every event of the gesture when that is
+ * clearly faster in the same direction than what Compose measured. Compose tracks the pointer from
+ * the window's raw screen coordinates; after a fold/unfold those (or the events Compose got) can
+ * disagree with the view, and a fast swipe came out as a crawl that stopped dead on release. On a
+ * normal screen the two velocities match and nothing changes. Ported from Origami; logged under
+ * the feed's log tag.
+ */
+private class FeedFlingBehavior(
+    private val base: androidx.compose.foundation.gestures.FlingBehavior,
+    private val host: FeedHost,
+    private val maxVelocity: Float,
+) : androidx.compose.foundation.gestures.FlingBehavior {
+    override suspend fun androidx.compose.foundation.gestures.ScrollScope.performFling(initialVelocity: Float): Float {
+        val own = host.takeReleaseVelocity()
+        var velocity = initialVelocity
+        if (own != null && kotlin.math.abs(own) > kotlin.math.abs(initialVelocity) * 1.25f &&
+            (kotlin.math.abs(initialVelocity) < 1f || kotlin.math.sign(own) == kotlin.math.sign(initialVelocity))
+        ) {
+            velocity = own.coerceIn(-maxVelocity, maxVelocity)
+        }
+        val line = "compose=${initialVelocity.toInt()} panel=${own?.toInt()} used=${velocity.toInt()} lanes=${host.lanes}"
+        dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.lastFling = line
+        android.util.Log.d(dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.FEED_TAG, "fling: $line")
+        return with(base) { performFling(velocity) }
     }
 }

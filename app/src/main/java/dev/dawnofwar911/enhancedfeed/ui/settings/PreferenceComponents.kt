@@ -17,7 +17,12 @@
 
 package dev.dawnofwar911.enhancedfeed.ui.settings
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,44 +33,79 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.R
+import kotlin.math.roundToInt
 
 /*
- * Small stand-ins for the launcher's preference layout components (PreferenceScaffold,
- * PreferenceLazyColumn, PreferenceGroupItem, PreferenceTemplate, preferenceGroupItems), with the
- * same call shapes so the feed settings screens port across nearly unchanged.
+ * Origami's preference layout components (PreferenceScaffold + TopBar, PreferenceLazyColumn,
+ * preferenceGroupItems / PreferenceGroupItem / PreferenceGroupHeading, PreferenceTemplate on
+ * Material's SegmentedListItem, SwitchPreference, SliderPreference, WarningPreference,
+ * ExpandAndShrink), with the same spacing, shapes, colours and type styles, and the same call
+ * shapes so the feed settings screens port across unchanged. The launcher-only parts (haptics
+ * through MSDL, per-screen selector, search) are left out.
  */
 
-private val GroupCorner = 20.dp
-private val ItemCorner = 4.dp
+/** Origami's LocalIsExpandedScreen: an expanded width class (840 dp and wider). */
+@Composable
+private fun isExpandedScreen(): Boolean = LocalConfiguration.current.screenWidthDp >= 840
 
-/** A settings page: large collapsing title with a back arrow; content is centred on wide screens. */
+/** A settings page with Origami's top bar: large and collapsing, pinned on expanded screens. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PreferenceScaffold(
@@ -74,19 +114,37 @@ fun PreferenceScaffold(
     modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val expanded = isExpandedScreen()
+    val scroll = if (expanded) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val back = @Composable {
+        Box(Modifier.padding(horizontal = 4.dp)) {
+            FilledTonalIconButton(
+                onClick = onBack,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.feed_back))
+            }
+        }
+    }
     Scaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = { Text(label) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.feed_back))
-                    }
-                },
-                scrollBehavior = scroll,
-            )
+            if (expanded) {
+                TopAppBar(
+                    title = { Text(label, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = back,
+                    scrollBehavior = scroll,
+                    colors = TopAppBarDefaults.topAppBarColors().copy(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                )
+            } else {
+                LargeTopAppBar(
+                    title = { Text(label, fontWeight = FontWeight.Medium) },
+                    navigationIcon = back,
+                    scrollBehavior = scroll,
+                    colors = TopAppBarDefaults.topAppBarColors().copy(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                )
+            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -102,115 +160,265 @@ fun PreferenceLazyColumn(padding: PaddingValues, content: LazyListScope.() -> Un
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = padding.calculateTopPadding(),
-            bottom = nav.calculateBottomPadding() + 24.dp,
+            bottom = nav.calculateBottomPadding() + 16.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
         content = content,
     )
 }
 
-/** One rounded group surface on its own. */
+/** Origami's group heading: 48 dp tall, 32 dp in, titleSmall semi-bold in the primary colour. */
 @Composable
-fun PreferenceGroupItem(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(GroupCorner),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) { content() }
+fun PreferenceGroupHeading(heading: String?, modifier: Modifier = Modifier) {
+    if (heading != null) {
+        Column(
+            verticalArrangement = Arrangement.Center,
+            modifier = modifier.height(48.dp).padding(horizontal = 32.dp).fillMaxWidth(),
+        ) {
+            Text(
+                text = heading,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { this.heading() },
+            )
+        }
+    } else {
+        Spacer(modifier = modifier.requiredHeight(8.dp))
+    }
 }
 
+/**
+ * One piece of a group: 16 dp in from the sides, 16 dp corners on the group's outer ends only
+ * ([cutTop] / [cutBottom] square the joins).
+ */
 @Composable
-private fun GroupHeading(text: String, first: Boolean) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = if (first) 8.dp else 24.dp, bottom = 8.dp),
-    )
-}
-
-private fun shapeFor(index: Int, count: Int): RoundedCornerShape {
-    val top = if (index == 0) GroupCorner else ItemCorner
-    val bottom = if (index == count - 1) GroupCorner else ItemCorner
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-}
-
-@Composable
-private fun GroupRow(index: Int, count: Int, content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = shapeFor(index, count),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) { content() }
-}
-
-/** A heading, then one group row per item. */
-fun <T> LazyListScope.preferenceGroupItems(
-    items: List<T>,
-    isFirstChild: Boolean,
-    heading: (@Composable () -> String)? = null,
-    key: ((Int, T) -> Any)? = null,
-    content: @Composable (Int, T) -> Unit,
+fun PreferenceGroupItem(
+    modifier: Modifier = Modifier,
+    cutTop: Boolean = false,
+    cutBottom: Boolean = false,
+    content: @Composable () -> Unit,
 ) {
-    if (heading != null) item { GroupHeading(heading(), isFirstChild) }
-    items.forEachIndexed { index, value ->
-        item(key = key?.invoke(index, value)) {
-            GroupRow(index, items.size) { content(index, value) }
+    val shape = remember(cutTop, cutBottom) {
+        val top = if (cutTop) 0.dp else 16.dp
+        val bottom = if (cutBottom) 0.dp else 16.dp
+        RoundedCornerShape(top, top, bottom, bottom)
+    }
+    Surface(modifier = modifier.padding(horizontal = 16.dp), shape = shape) { content() }
+}
+
+/** A heading, then [count] rows joined into one group with 3 dp surface-coloured dividers. */
+fun LazyListScope.preferenceGroupItems(
+    count: Int,
+    isFirstChild: Boolean,
+    showDividers: Boolean = true,
+    heading: (@Composable () -> String)? = null,
+    key: ((index: Int) -> Any)? = null,
+    itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
+) {
+    item {
+        if (!isFirstChild) Spacer(modifier = Modifier.requiredHeight(8.dp))
+        PreferenceGroupHeading(heading?.let { it() })
+    }
+    items(count, key) {
+        PreferenceGroupItem(cutTop = it > 0, cutBottom = it < count - 1) {
+            Column {
+                if (showDividers && it > 0) {
+                    HorizontalDivider(thickness = 3.dp, color = MaterialTheme.colorScheme.surface)
+                }
+                itemContent(it)
+            }
         }
     }
 }
 
-/** A heading, then [count] group rows. */
-fun LazyListScope.preferenceGroupItems(
-    count: Int,
+/** [preferenceGroupItems] over a list. */
+fun <T> LazyListScope.preferenceGroupItems(
+    items: List<T>,
     isFirstChild: Boolean,
+    showDividers: Boolean = true,
     heading: (@Composable () -> String)? = null,
-    content: @Composable (Int) -> Unit,
+    key: ((index: Int, item: T) -> Any)? = null,
+    itemContent: @Composable LazyItemScope.(index: Int, item: T) -> Unit,
 ) {
-    if (heading != null) item { GroupHeading(heading(), isFirstChild) }
-    for (index in 0 until count) {
-        item { GroupRow(index, count) { content(index) } }
-    }
+    preferenceGroupItems(
+        count = items.size,
+        isFirstChild = isFirstChild,
+        showDividers = showDividers,
+        heading = heading,
+        key = if (key != null) { index: Int -> key(index, items[index]) } else null,
+    ) { itemContent(it, items[it]) }
 }
 
-/** One settings row: optional icon, title and description, optional trailing control. */
+/** Origami's row: Material's SegmentedListItem, titleMedium title and bodyMedium description. */
 @Composable
 fun PreferenceTemplate(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    contentModifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     description: (@Composable () -> Unit)? = null,
     startWidget: (@Composable () -> Unit)? = null,
     endWidget: (@Composable () -> Unit)? = null,
+    shapes: ListItemShapes = ListItemDefaults.shapes(),
+    onClick: (() -> Unit)? = null,
+    colors: ListItemColors = ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ),
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val titleContent = @Composable { ProvideTitleTextStyle { title() } }
+    val descriptionContent = description?.let { @Composable { ProvideDescriptionTextStyle { it() } } }
+    Column(modifier) {
+        if (onClick == null) {
+            SegmentedListItem(
+                content = titleContent,
+                shapes = shapes,
+                modifier = contentModifier,
+                enabled = enabled,
+                leadingContent = startWidget,
+                trailingContent = endWidget,
+                supportingContent = descriptionContent,
+                verticalAlignment = verticalAlignment,
+                colors = colors,
+            )
+        } else {
+            SegmentedListItem(
+                onClick = onClick,
+                content = titleContent,
+                shapes = shapes,
+                modifier = contentModifier,
+                enabled = enabled,
+                leadingContent = startWidget,
+                trailingContent = endWidget,
+                supportingContent = descriptionContent,
+                verticalAlignment = verticalAlignment,
+                colors = colors,
+                interactionSource = interactionSource,
+            )
+        }
+    }
+}
+
+@Composable
+fun ProvideTitleTextStyle(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.titleMedium, content = content)
+}
+
+@Composable
+fun ProvideDescriptionTextStyle(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodyMedium, content = content)
+}
+
+/** Origami's SwitchPreference: a check/close thumb; a divider before it when the row opens more. */
+@Composable
+fun SwitchPreference(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .alpha(if (enabled) 1f else 0.38f),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (startWidget != null) {
-            startWidget()
-            Spacer(Modifier.width(16.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.bodyLarge,
-            ) { title() }
-            if (description != null) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.bodyMedium,
-                    androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
-                ) { description() }
+    val interactionSource = remember { MutableInteractionSource() }
+    PreferenceTemplate(
+        title = { Text(text = label) },
+        modifier = modifier,
+        enabled = enabled,
+        description = description?.let { { Text(text = it) } },
+        endWidget = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onClick != null) VerticalDivider(modifier = Modifier.height(32.dp))
+                Switch(
+                    modifier = Modifier.padding(start = if (onClick != null) 12.dp else 0.dp).height(24.dp),
+                    checked = checked,
+                    onCheckedChange = onCheckedChange,
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                    thumbContent = {
+                        Icon(
+                            imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                    },
+                )
             }
-        }
-        if (endWidget != null) {
-            Spacer(Modifier.width(8.dp))
-            endWidget()
-        }
-    }
+        },
+        onClick = { if (onClick != null) onClick() else onCheckedChange(!checked) },
+        interactionSource = interactionSource,
+    )
+}
+
+/** Origami's SliderPreference: label and value on one line, the slider as the description. */
+@Composable
+fun SliderPreference(
+    label: String,
+    value: Int,
+    onValueChangeFinished: (Int) -> Unit,
+    valueRange: IntRange,
+    step: Int,
+    modifier: Modifier = Modifier,
+    showUnit: String = "",
+    enabled: Boolean = true,
+) {
+    var sliderValue by remember { mutableFloatStateOf(value.toFloat()) }
+    LaunchedEffect(value) { sliderValue = value.toFloat() }
+    val start = valueRange.first.toFloat()
+    val end = valueRange.last.toFloat()
+    PreferenceTemplate(
+        title = {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = label, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+                    LocalTextStyle provides MaterialTheme.typography.bodyLarge,
+                ) {
+                    val snapped = start + ((sliderValue - start) / step).roundToInt() * step
+                    Text(text = snapped.roundToInt().toString() + " $showUnit", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
+        modifier = modifier,
+        description = {
+            Slider(
+                value = sliderValue,
+                onValueChange = { sliderValue = it },
+                onValueChangeFinished = { onValueChangeFinished(sliderValue.roundToInt()) },
+                valueRange = start..end,
+                steps = if (step <= 0) 0 else ((end - start) / step).toInt() - 1,
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp).height(24.dp),
+                enabled = enabled,
+            )
+        },
+    )
+}
+
+/** Origami's WarningPreference: an error-coloured note with a warning icon. */
+@Composable
+fun WarningPreference(text: String, modifier: Modifier = Modifier, info: Boolean = false) {
+    val tint: Color = if (info) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    PreferenceTemplate(
+        modifier = modifier,
+        title = { ProvideDescriptionTextStyle { Text(text = text, color = if (info) MaterialTheme.colorScheme.onSurfaceVariant else tint) } },
+        startWidget = { Icon(imageVector = if (info) Icons.Rounded.Info else Icons.Rounded.Warning, tint = tint, contentDescription = null) },
+    )
+}
+
+/** Origami's ExpandAndShrink. */
+@Composable
+fun ExpandAndShrink(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+        modifier = modifier,
+    ) { content() }
 }
