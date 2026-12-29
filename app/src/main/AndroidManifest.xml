@@ -41,6 +41,17 @@
             android:label="@string/enhanced_feed_settings_title"
             android:parentActivityName=".FeedActivity" />
 
+        <!-- The same settings opened from the launcher's -1 page: translucent, so the launcher and
+             the feed stay on screen underneath and back simply uncovers them (no return-to-home
+             transition); its own task, never stacked on FeedActivity's. -->
+        <activity
+            android:name=".OverlaySettingsActivity"
+            android:autoRemoveFromRecents="true"
+            android:exported="false"
+            android:label="@string/enhanced_feed_settings_title"
+            android:taskAffinity="${applicationId}.overlaysettings"
+            android:theme="@style/Theme.App.OverlaySettings" />
+
         <!-- Launcher overlay (-1 screen) provider: launchers with a feed picker (Lawnchair-style,
              Origami, Neo Launcher, AIDL Bridge) bind this with action
              com.android.launcher3.WINDOW_OVERLAY and data app://<launcher>:<uid>?v=..&cv=.. .
