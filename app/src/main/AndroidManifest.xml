@@ -61,6 +61,18 @@
                 android:value="7" />
         </service>
 
+        <!-- Feed settings > Share debug logs: the report goes to the share sheet as a file, since a
+             few hundred KB of text in the intent can exceed the Binder transaction limit. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.debugreport"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/debug_report_paths" />
+        </provider>
+
         <!-- Receives the Shizuku binder, for the live wallpaper capture of the glass fallback. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

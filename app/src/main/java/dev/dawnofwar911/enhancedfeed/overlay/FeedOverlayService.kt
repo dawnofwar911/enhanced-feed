@@ -78,7 +78,11 @@ class FeedOverlayService : Service() {
     }
 
     override fun onDestroy() {
-        bindings.values.forEach { it.destroy() }
+        // onDestroy runs on the main thread, so each window is torn down right here: anything
+        // posted to [handler] would be dropped by the removeCallbacksAndMessages below (it used to
+        // drop this very cleanup, leaking the window, the blur listener, the wallpaper copy and
+        // the death link). Binder calls still queued are dropped after it, as they are now moot.
+        bindings.values.forEach { it.destroyNow() }
         bindings.clear()
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
@@ -113,12 +117,18 @@ class FeedOverlayService : Service() {
             }
         }
 
-        /** Service going: nothing more is accepted. */
-        fun destroy() {
+        /**
+         * Service going: nothing more is accepted, and the window and its state go now, on the
+         * calling (main) thread, not posted, so the service's handler clear can't skip it.
+         */
+        fun destroyNow() {
+            check(Looper.myLooper() == Looper.getMainLooper()) { "destroyNow off the main thread" }
             destroyed = true
-            handler.post {
-                unlinkDeath()
+            unlinkDeath()
+            try {
                 overlay.destroy()
+            } catch (e: RuntimeException) {
+                Log.e(FEED_TAG, "overlay: cleanup on service destroy failed", e)
             }
         }
 

@@ -40,6 +40,11 @@ data class HostGlass(
     val tint: Int? = null,
     /** True: the host can't blur through the compositor either; use the blurred wallpaper copy. */
     val wallpaperCapture: Boolean? = null,
+    /**
+     * The host's effective light/dark theme (Origami 170+: its launcher theme setting, or the
+     * system night mode when it follows the system). Null when absent: the system setting decides.
+     */
+    val dark: Boolean? = null,
 ) {
     /** For diagnostics: only what the host sent. */
     fun describe(): String = buildList {
@@ -50,6 +55,7 @@ data class HostGlass(
         opacity?.let { add("opacity=$it") }
         tint?.let { add("tint=#%08X".format(it)) }
         wallpaperCapture?.let { add("wallpaper_capture=$it") }
+        dark?.let { add("dark=$it") }
     }.joinToString(" ")
 
     companion object {
@@ -60,6 +66,7 @@ data class HostGlass(
         const val KEY_OPACITY = "dev.dawnofwar911.glass.opacity"
         const val KEY_TINT = "dev.dawnofwar911.glass.tint"
         const val KEY_WALLPAPER_CAPTURE = "dev.dawnofwar911.glass.wallpaper_capture"
+        const val KEY_DARK = "dev.dawnofwar911.glass.dark"
 
         const val STYLE_STANDARD = "standard"
         const val STYLE_LIQUID = "liquid"
@@ -67,30 +74,44 @@ data class HostGlass(
         /** The newest version this build understands. */
         const val VERSION = 1
 
-        private val KEYS = listOf(KEY_VERSION, KEY_ENABLED, KEY_STYLE, KEY_RADIUS, KEY_OPACITY, KEY_TINT, KEY_WALLPAPER_CAPTURE)
+        private val KEYS = listOf(KEY_VERSION, KEY_ENABLED, KEY_STYLE, KEY_RADIUS, KEY_OPACITY, KEY_TINT, KEY_WALLPAPER_CAPTURE, KEY_DARK)
 
         /**
          * The host's glass from [bundle], or null when it sends none of the keys. A value of the
          * wrong type is ignored (that key falls back to our setting) rather than failing the attach.
          */
         fun from(bundle: Bundle?): HostGlass? {
-            if (bundle == null || KEYS.none { bundle.containsKey(it) }) return null
+            if (bundle == null) return null
             @Suppress("DEPRECATION")
-            fun raw(key: String): Any? = if (bundle.containsKey(key)) runCatching { bundle.get(key) }.getOrNull() else null
-            val version = (raw(KEY_VERSION) as? Number)?.toInt() ?: VERSION
-            val style = (raw(KEY_STYLE) as? String)?.trim()?.lowercase()
+            return fromValues { key -> if (bundle.containsKey(key)) runCatching { bundle.get(key) }.getOrNull() else ABSENT }
+        }
+
+        /** Marks a key the host didn't send, as opposed to one it sent as null. */
+        internal val ABSENT = Any()
+
+        /**
+         * [from] without Android: [raw] gives each key's value, or [ABSENT] when the host didn't
+         * send it. Kept pure so the parsing is unit tested on the JVM.
+         */
+        internal fun fromValues(raw: (String) -> Any?): HostGlass? {
+            val values = KEYS.associateWith(raw)
+            if (values.values.all { it === ABSENT }) return null
+            fun v(key: String): Any? = values[key].takeUnless { it === ABSENT }
+            val version = (v(KEY_VERSION) as? Number)?.toInt() ?: VERSION
+            val style = (v(KEY_STYLE) as? String)?.trim()?.lowercase()
             return HostGlass(
                 version = version,
-                enabled = raw(KEY_ENABLED) as? Boolean,
+                enabled = v(KEY_ENABLED) as? Boolean,
                 liquid = when (style) {
                     STYLE_LIQUID, "liquid_glass" -> true
                     STYLE_STANDARD -> false
                     else -> null
                 },
-                radiusDp = (raw(KEY_RADIUS) as? Number)?.toInt()?.coerceIn(0, 500),
-                opacity = (raw(KEY_OPACITY) as? Number)?.toFloat()?.takeIf { !it.isNaN() }?.coerceIn(0f, 1f),
-                tint = (raw(KEY_TINT) as? Number)?.toInt()?.takeIf { it != 0 },
-                wallpaperCapture = raw(KEY_WALLPAPER_CAPTURE) as? Boolean,
+                radiusDp = (v(KEY_RADIUS) as? Number)?.toInt()?.coerceIn(0, 500),
+                opacity = (v(KEY_OPACITY) as? Number)?.toFloat()?.takeIf { !it.isNaN() }?.coerceIn(0f, 1f),
+                tint = (v(KEY_TINT) as? Number)?.toInt()?.takeIf { it != 0 },
+                wallpaperCapture = v(KEY_WALLPAPER_CAPTURE) as? Boolean,
+                dark = v(KEY_DARK) as? Boolean,
             )
         }
 

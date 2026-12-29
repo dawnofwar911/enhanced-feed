@@ -63,6 +63,7 @@ given to `LauncherClient.redraw(Bundle)`, which `windowAttached2` merges in):
 | `dev.dawnofwar911.glass.opacity` | Float | 0..1, the panel tint / scrim opacity over the blur |
 | `dev.dawnofwar911.glass.tint` | Int (ARGB) | Optional. The scrim colour (its RGB; the alpha comes from `opacity` or our setting). `0` or absent: our default tint. Light or dark text follows the tint's lightness. |
 | `dev.dawnofwar911.glass.wallpaper_capture` | Boolean | Optional. `true`: the host can't blur through the compositor either, so the feed uses its own blurred wallpaper copy only (never the compositor's blur-behind), and capture of a live wallpaper is on for the session (it still needs Shizuku to have granted Enhanced Feed). `false`: capture off for the session. |
+| `dev.dawnofwar911.glass.dark` | Boolean | Optional (Origami 170+). The host's effective light/dark theme (its theme setting, or the system night mode when it follows the system). The feed's Material theme (menus, popups, snackbars), its palette and the status/navigation bar icons follow it; absent, they follow the system night mode. With glass and a `tint`, the tint's lightness still decides text colour, and the theme follows that too so they never disagree. |
 
 Rules:
 - Each key the host sends overrides Enhanced Feed's own setting **for that overlay session**;
@@ -88,6 +89,7 @@ launcherClient.redraw(Bundle().apply {
     putInt("dev.dawnofwar911.glass.radius", prefs.glassBlurRadius.get())
     putFloat("dev.dawnofwar911.glass.opacity", feedBackgroundOpacityPercent / 100f) // the scrim over the blur
     putBoolean("dev.dawnofwar911.glass.wallpaper_capture", !hasCompositorBlur())
+    putBoolean("dev.dawnofwar911.glass.dark", Utilities.isDarkTheme(context))
 })
 ```
 
@@ -113,8 +115,8 @@ drops any unfinished drag and rebuilds a dropped panel, `windowDetached` followe
 and a binder handed out again after an unbind (Android caches it per bind intent) is reset rather
 than left dead.
 
-**Origami change** (`lawnchair/src/com/google/android/libraries/launcherclient/`, 16-dev / PR #31
-`7a497a0`): [patches/origami-pr31-overlay-claim.patch](patches/origami-pr31-overlay-claim.patch): `LauncherClient.onStart()`/`onResume()` call a new
+**Origami change** (`lawnchair/src/com/google/android/libraries/launcherclient/`, merged to
+Origami `main` in PR #31): `LauncherClient.onStart()`/`onResume()` call a new
 `claimOverlay()` (make this client `LauncherClientService.mClient` and attach through the shared
 binder if it isn't attached), and `BaseClientService` + `LauncherClientBridge` handle
 `onBindingDied` by reporting the disconnect, unbinding and binding again.

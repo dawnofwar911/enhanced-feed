@@ -1,6 +1,7 @@
 name: Enhanced Feed build
 
-# Builds the signed Enhanced Feed APK (package dev.dawnofwar911.enhancedfeed).
+# Builds the signed Enhanced Feed APK (package dev.dawnofwar911.enhancedfeed), then runs the JVM
+# unit tests and lint (lint findings are reported, not fatal; see app/build.gradle.kts).
 # - Every pull request and push to main: APK attached to the run as an artifact.
 # - Every push to main: APK also published to the rolling "feed-nightly" pre-release,
 #   so the phone (or Obtainium) can always grab the latest build from one link.
@@ -62,6 +63,20 @@ jobs:
 
       - name: Build APK
         run: ./gradlew :app:assembleRelease
+
+      - name: Unit tests and lint
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ github.run_number }}
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+            app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
 
       - name: Name APK
         run: |

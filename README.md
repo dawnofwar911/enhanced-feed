@@ -25,7 +25,8 @@ Samsung phone, open Enhanced Feed as an app instead.
 - optionally send its glass settings in the `windowAttached2` bundle, so the feed matches the home
   screen: `dev.dawnofwar911.glass.version` (Int, 1), `.enabled` (Boolean), `.style` (`"standard"` /
   `"liquid"`), `.radius` (Int dp), `.opacity` (Float 0..1), `.tint` (Int ARGB, optional) and
-  `.wallpaper_capture` (Boolean, optional). Sent keys override the feed's own settings for that
+  `.wallpaper_capture` (Boolean, optional) and `.dark` (Boolean, optional: the launcher's
+  light/dark theme, else the system's). Sent keys override the feed's own settings for that
   session; re-send to apply changes live.
 
 ### Glass on phones without compositor blur
