@@ -17,6 +17,7 @@
 
 package dev.dawnofwar911.enhancedfeed.importer
 
+import dev.dawnofwar911.core.protocol.Packages
 import java.util.Locale
 
 /**
@@ -28,7 +29,7 @@ import java.util.Locale
  */
 object ImportTrust {
     /** Origami's package (the "fold" flavour of dawnofwar911/origami). */
-    const val ORIGAMI_PACKAGE = "dev.dawnofwar911.foldlauncher"
+    const val ORIGAMI_PACKAGE = Packages.ORIGAMI
 
     /**
      * Origami's signing certificate `origami-release` (alias `origami`, CN=Origami, O=dawnofwar911),
