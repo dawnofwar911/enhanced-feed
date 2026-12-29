@@ -71,8 +71,11 @@ Some launchers only accept a Google-signed overlay in release builds; those can'
   (`WallpaperBackdrop`, Origami's HomeBackdrop), so only the wallpaper is blurred, not the home
   screen sliding behind it. Until the copy is ready, or when there can't be one (no wallpaper
   access; a live wallpaper without the Shizuku capture), the window blurs what is behind it
-  (`FLAG_BLUR_BEHIND`, stepped with the open progress). With neither the copy nor compositor blur,
-  Material surfaces, as Origami. A launcher can send its own glass settings (host glass,
+  (`FLAG_BLUR_BEHIND`, stepped with the open progress). With neither the copy nor compositor blur
+  on the current screen (e.g. a foldable's inner screen with a live wallpaper and no Shizuku
+  capture), a plain tint at the same "Background opacity", as in battery saver: the glass look and
+  opacity come from the settings only and are identical folded and unfolded (`EffectiveGlass`);
+  the screen decides only what blurs. A launcher can send its own glass settings (host glass,
   [LAUNCHER_INTEGRATION.md](LAUNCHER_INTEGRATION.md)).
 
 ## Where the code came from

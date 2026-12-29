@@ -35,6 +35,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.dawnofwar911.enhancedfeed.blur.EffectiveGlass
 import dev.dawnofwar911.enhancedfeed.blur.FoldScreenWallpapers
 import dev.dawnofwar911.enhancedfeed.blur.GlassPowerSave
 import dev.dawnofwar911.enhancedfeed.blur.WallpaperBackdrop
@@ -72,8 +73,10 @@ import kotlinx.coroutines.launch
  * blurred wallpaper. Where the compositor can't blur (window blur off in developer options, or a
  * ROM without it), the feed draws its own blurred copy of the wallpaper instead, as Origami's
  * launcher did ([WallpaperBackdrop]: a static wallpaper with wallpaper access, a live one through
- * the Shizuku capture). With neither, the feed keeps its Material surfaces, as Origami's did. The
- * feed's own scrim keeps text readable where the blur pauses (battery saver).
+ * the Shizuku capture). With neither (on a foldable that can be one screen only, such as a live
+ * wallpaper inside without the capture), the glass stays on with a plain tint at the same
+ * "Background opacity", as in battery saver, so the look is the same folded and unfolded
+ * ([EffectiveGlass]); only what blurs behind it follows the screen, live on fold/unfold.
  */
 class FeedActivity : ComponentActivity(), FeedHost {
 
@@ -88,13 +91,18 @@ class FeedActivity : ComponentActivity(), FeedHost {
     private val shownState = mutableStateOf(false)
     override val shown: State<Boolean> get() = shownState
 
-    /** Decided when the window is created (the theme can't change after); a change recreates. */
+    /**
+     * Decided when the window is created (the theme can't change after); a change of the setting
+     * recreates. Only the setting decides it, never the screen (see [EffectiveGlass]), so the
+     * window theme stays right across fold/unfold, which doesn't recreate this activity.
+     */
     private var glassAtCreate = false
     private var glassPrefAtCreate = false
 
     /** The blurred wallpaper copy, only while the compositor can't blur; see [updateBackdrop]. */
     private var backdrop: WallpaperBackdrop? = null
     private var frame: BackdropFrame? = null
+    private var backdropDpi = 0
     private val powerSaveListener = Runnable { applyGlassState() }
     override val isGlass: Boolean get() = glassAtCreate
 
@@ -111,8 +119,9 @@ class FeedActivity : ComponentActivity(), FeedHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         glassPrefAtCreate = prefs.glassBlurEnabled.getBlocking()
         FoldScreenWallpapers.note(this, isLiveWallpaper(this, refresh = true))
-        // Origami's glassConfig: glass needs the setting and a way to blur.
-        glassAtCreate = glassPrefAtCreate && canBlurFeed(this)
+        // The setting alone decides the look, whatever this screen can blur (EffectiveGlass).
+        glassAtCreate = glassPrefAtCreate
+        backdropDpi = resources.configuration.densityDpi
         liquid = prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID
         setTheme(if (glassAtCreate) R.style.Theme_App_Glass else R.style.Theme_App)
         enableEdgeToEdge()
@@ -128,6 +137,26 @@ class FeedActivity : ComponentActivity(), FeedHost {
         root.addView(compose, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame = root
         setContentView(root)
+    }
+
+    /**
+     * Fold/unfold (the activity handles screen size and density itself): the other screen can have
+     * another wallpaper (live inside, static outside) and density, so what blurs is decided again
+     * here, in place; the glass look and its opacity stay as they are, so nothing flashes.
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        FoldScreenWallpapers.note(this, isLiveWallpaper(this, refresh = true))
+        if (!glassAtCreate) return
+        if (newConfig.densityDpi != backdropDpi) {
+            // The copy's blur radius is in pixels of the old density: made again for this one.
+            backdropDpi = newConfig.densityDpi
+            backdrop?.destroy()
+            backdrop = null
+            frame?.backdrop = null
+        }
+        applyGlassState()
+        Log.i(FeedDiagnostics.FEED_TAG, "glass: screen ${FoldScreenWallpapers.screenOf(this)}, ${FeedDiagnostics.glassMode}")
     }
 
     /** Compositor blur on or off (developer option, battery saver): blur radius and the copy. */
@@ -180,9 +209,10 @@ class FeedActivity : ComponentActivity(), FeedHost {
 
     private fun noteGlassMode() {
         FeedDiagnostics.glassMode = when {
-            !glassAtCreate -> if (glassPrefAtCreate) "off (nothing can blur; Material surfaces)" else "off (Material surfaces)"
+            !glassAtCreate -> "off (Material surfaces)"
             backdrop?.isReady == true -> "wallpaper copy (no compositor blur)"
             windowManager.isCrossWindowBlurEnabled -> "compositor window blur"
+            !GlassPowerSave.isOn(this) && !canBlurFeed(this) -> "plain tint (nothing can blur on this screen: ${FoldScreenWallpapers.screenOf(this)})"
             else -> "plain tint (blur paused)"
         }
         FeedDiagnostics.backdropSource = backdrop?.sourceName ?: ""
@@ -218,7 +248,7 @@ class FeedActivity : ComponentActivity(), FeedHost {
         // wallpaper, the Shizuku capture): the window theme has to be made again.
         val pref = prefs.glassBlurEnabled.getBlocking()
         FoldScreenWallpapers.note(this, isLiveWallpaper(this, refresh = true))
-        if (pref != glassPrefAtCreate || (pref && canBlurFeed(this)) != glassAtCreate) {
+        if (pref != glassPrefAtCreate) {
             recreate()
             return
         }
