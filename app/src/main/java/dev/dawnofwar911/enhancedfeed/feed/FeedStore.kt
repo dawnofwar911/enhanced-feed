@@ -138,7 +138,7 @@ class FeedStore private constructor(private val context: Context) {
 
     // ---- Learning ----
 
-    /** v1's weights (key to multiplier, 0 = muted), as Origami and Enhanced Feed before v2 kept them. */
+    /** v1's weights (key to multiplier, 0 = muted), as Enhanced Feed kept them before v2. */
     private fun loadV1Weights(): Map<String, Double> = runCatching {
         val o = JSONObject(prefs.getString(KEY_WEIGHTS, null) ?: return emptyMap())
         o.keys().asSequence().associateWith { o.optDouble(it, 1.0) }
@@ -246,62 +246,6 @@ class FeedStore private constructor(private val context: Context) {
         _strip.value = settings
     }
 
-    // ---- Import from Origami (importer/FeedImporter, docs/LAUNCHER_INTEGRATION.md section 6) ----
-
-    /** Whether [key] of "fold_feed" was ever written (the import fills only keys that were not). */
-    internal fun hasKey(key: String): Boolean = prefs.contains(key)
-
-    /** Sources from Origami's "sources" JSON (and its "known_defaults"); false when unreadable. */
-    internal fun importSources(json: String, knownDefaults: Set<String>?): Boolean {
-        val parsed = runCatching {
-            val a = JSONArray(json)
-            (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(FeedSource::fromJson) }
-        }.getOrNull() ?: return false
-        val clean = parsed.distinctBy { it.id }
-        prefs.edit()
-            .putString(KEY_SOURCES, JSONArray().apply { clean.forEach { put(it.toJson()) } }.toString())
-            .putStringSet(KEY_KNOWN_DEFAULTS, knownDefaults ?: FeedDefaults.sources().map { it.id }.toSet())
-            .apply()
-        _sources.value = loadSources()
-        return true
-    }
-
-    /** The raw string stored under [key], or null when never set. */
-    internal fun rawString(key: String): String? = prefs.getString(key, null)
-
-    /** The model after Origami's v1 weights were merged in (FeedImportPlan.planInterests). */
-    internal fun importInterests(model: InterestModel) = saveInterests(model)
-
-    /** The backdrop opacity as Origami stored it: 30-90, or -1 for the default. */
-    internal fun importOpacity(percent: Int) {
-        val v = if (percent < 0) -1 else percent.coerceIn(MIN_OPACITY, MAX_OPACITY)
-        prefs.edit().putInt(KEY_BACKGROUND_OPACITY, v).apply()
-        _backgroundOpacity.value = v
-    }
-
-    internal fun hiddenList(): List<String> = _hidden.value.toList()
-
-    internal fun likedList(): List<String> = _liked.value.toList()
-
-    internal fun importHidden(ids: List<String>) = saveHidden(ids.toCollection(LinkedHashSet()))
-
-    internal fun importLiked(ids: List<String>) {
-        val set = ids.takeLast(MAX_HIDDEN).toCollection(LinkedHashSet())
-        prefs.edit().putString(KEY_LIKED, JSONArray(set.toList()).toString()).apply()
-        _liked.value = set
-    }
-
-    /** The stored strip switch [key] (one of [STRIP_KEYS]), or null when never set. */
-    internal fun storedStrip(key: String): Boolean? = if (prefs.contains(key)) prefs.getBoolean(key, true) else null
-
-    internal fun importStrip(key: String, on: Boolean) {
-        prefs.edit().putBoolean(key, on).apply()
-        _strip.value = loadStrip()
-    }
-
-    /** The stored backdrop opacity, or null when never set (or -1, the default). */
-    internal fun storedOpacity(): Int? = prefs.getInt(KEY_BACKGROUND_OPACITY, -1).takeIf { it >= 0 }
-
     // ---- Offline cache ----
 
     private val cacheFile get() = File(context.filesDir, "fold_feed_cache.json")
@@ -352,14 +296,6 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_STRIP_WEATHER = "strip_weather"
         internal const val MAX_HIDDEN = 500
 
-        /** Origami's "fold_feed" key names, the same here (import_settings). */
-        internal const val IMPORT_KEY_SOURCES = KEY_SOURCES
-        internal const val IMPORT_KEY_KNOWN_DEFAULTS = KEY_KNOWN_DEFAULTS
-        internal const val IMPORT_KEY_WEIGHTS = KEY_WEIGHTS
-        internal const val IMPORT_KEY_HIDDEN = KEY_HIDDEN
-        internal const val IMPORT_KEY_LIKED = KEY_LIKED
-        internal const val IMPORT_KEY_BACKGROUND_OPACITY = "background_opacity"
-        internal val STRIP_KEYS = listOf(KEY_STRIP_FOOTBALL, KEY_STRIP_F1, KEY_STRIP_WEATHER)
         private const val KEY_BACKGROUND_OPACITY = "background_opacity"
         const val MIN_OPACITY = 30
         const val MAX_OPACITY = 90
