@@ -54,3 +54,15 @@ Origami is removing its built-in feed, so Enhanced Feed becomes the only -1 page
 | 5 | Sources, learning and stories move | `import_settings` through the exported, signature-checked `FeedImportProvider` (`ContentResolver.call`), LAUNCHER_INTEGRATION.md §6. Origami's `fold_feed` file and key names (sources, known_defaults, weights, hidden, liked, strip_*, background_opacity) plus glass and teams by Origami's PreferenceManager keys. Enhanced Feed's own values win unless `overwrite`: weights merge per key, hidden/liked are unions, the rest fills only unset/default keys. Idempotent. EF: `importer/`. |
 | 10 | Followed football teams | **Two lists, by decision.** Enhanced Feed (`feed_prefs`) and Enhanced Glance (`glance_prefs`) each keep their own `smartspace_football_teams`; with no shared store between the two apps this is the only option. Origami's exporter sends its one list to both imports. |
 
+
+## Shared constants (origami-core v0.1.0)
+
+The wire constants Enhanced Feed shares with Origami and Enhanced Glance now come from
+[origami-core](https://github.com/dawnofwar911/origami-core) `v0.1.0` (`dc3b866`), a git submodule at
+`core/` built as `:core-protocol`. All three apps pin the same tag, so a key can't drift on one side.
+
+| Constant | Source now | Notes |
+| --- | --- | --- |
+| Host glass keys `dev.dawnofwar911.glass.*`, `STYLE_STANDARD` / `STYLE_LIQUID`, `VERSION` | `GlassKeys` | EF: `overlay/HostGlass.kt` aliases them; values byte-identical. `KEY_PREFIX` stays EF's own. |
+| Origami package `dev.dawnofwar911.foldlauncher` | `Packages.ORIGAMI` | EF: `importer/ImportTrust.kt` `ORIGAMI_PACKAGE`. |
+| Origami signing pins | local | `ImportTrust` keeps colon-less uppercase hex; core's `SigningPins` are colon-separated, so not aliased. |
