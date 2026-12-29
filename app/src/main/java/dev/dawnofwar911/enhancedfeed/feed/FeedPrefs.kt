@@ -69,6 +69,33 @@ class FeedPrefs private constructor(context: Context) {
     val smartspaceFootballLeague = Pref(store, stringPreferencesKey("smartspace_football_league"), "all")
     val smartspaceFootballTeams = Pref(store, stringPreferencesKey("smartspace_football_teams"), "")
 
+    /**
+     * The Origami keys import_settings may fill (docs/LAUNCHER_INTEGRATION.md, section 6): glass &
+     * blur and the followed football teams, by Origami's PreferenceManager / PreferenceManager2 names.
+     */
+    val importable: List<Pref<*>> by lazy {
+        listOf(
+            glassBlurEnabled, glassBlurStyle, glassBlurRadius, glassLiveWallpaperCapture, glassLiveWallpaperFps,
+            smartspaceFootballTeamId, smartspaceFootballLeague, smartspaceFootballTeams,
+        )
+    }
+
+    /** The stored value of each set key, by name (an unset key is absent). */
+    suspend fun storedByName(): Map<String, Any?> = store.data.first().asMap().mapKeys { it.key.name }
+
+    /** import_settings: writes [values] (key name to a value of the key's type) in one edit. */
+    suspend fun writeImported(values: Map<String, Any>) {
+        if (values.isEmpty()) return
+        val byName = importable.associateBy { it.key.name }
+        store.edit { p ->
+            values.forEach { (name, value) ->
+                val pref = byName[name] ?: return@forEach
+                @Suppress("UNCHECKED_CAST")
+                p[pref.key as Preferences.Key<Any>] = value
+            }
+        }
+    }
+
     companion object {
         const val GLASS_STYLE_STANDARD = "standard"
         const val GLASS_STYLE_LIQUID = "liquid_glass"
