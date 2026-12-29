@@ -41,7 +41,7 @@ overlay service, on API 34+:
 feed may start activities while the launcher is visible (the system's "bound by a visible app"
 exemption) and nothing else is needed.
 
-**Without the host change**, Enhanced Feed offers a fallback in Feed settings → Launcher: allow
+**Without the host change**, Enhanced Feed offers a fallback in Settings → Launcher → Permissions: allow
 *Display over other apps*. The feed then shows a 1 x 1 px transparent, untouchable overlay window
 for two seconds around each start, which makes the system see a visible window of ours. Every start
 is also sent as our own PendingIntent with the Android 14/15+ sender and creator opt-ins. When a start
@@ -71,7 +71,7 @@ Rules:
 - The legacy `windowAttached(lp, cb, flags)` has no bundle: our own settings apply.
 - Send `windowAttached2` again on the same window with an updated bundle whenever the settings
   change; the feed applies them live, without rebuilding its panel (list position and state stay).
-- While a host bundle is active, Feed settings shows "Glass follows your launcher", and Feed
+- While a host bundle is active, Settings → Look shows "Glass follows your launcher", and Feed
   diagnostics lists the keys received ("launcher glass: ...", with when they were applied: first
   attach, re-attach on the same window, a new window, or before opening) and the raw bundle as it
   arrived ("launcher bundle (windowAttached2): ..." with each glass key's type and value). The same

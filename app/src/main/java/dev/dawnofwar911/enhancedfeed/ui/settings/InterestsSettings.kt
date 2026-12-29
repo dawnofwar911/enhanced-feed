@@ -21,11 +21,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -42,7 +46,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,8 +60,9 @@ import kotlin.math.abs
 
 /**
  * Feed learning v2: "Your interests" (docs/LEARNING.md). Everything the feed has learned, on this
- * phone only, strongest first, each with a strength bar and follow, mute and reset; plus "Fresh
- * start" (keep only the last week) and "Reset all learning".
+ * phone only, strongest first, each with a strength bar and follow, mute and reset; muted
+ * publishers, topics and entities are in its Muted group. "Fresh start" and "Reset all learning"
+ * are on [InterestsLearningSettings], the page above it.
  */
 @Composable
 fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -64,9 +71,6 @@ fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val model by store.interests.collectAsState()
     val now = remember(model) { System.currentTimeMillis() }
     val rows = remember(model, now) { model.overview(now) }
-    var confirmFresh by remember { mutableStateOf(false) }
-    var confirmReset by remember { mutableStateOf(false) }
-
     val shown = rows.filter { it.kind == InterestKeys.Kind.TOPIC || it.kind == InterestKeys.Kind.ENTITY || it.kind == InterestKeys.Kind.PUBLISHER }
     val following = shown.filter { it.pinned }
     val muted = rows.filter { it.muted }
@@ -86,11 +90,11 @@ fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     ) { padding ->
         PreferenceLazyColumn(padding) {
             item {
-                WarningPreference(text = stringResource(R.string.feed_interests_intro), info = true)
+                WarningPreference(text = stringResource(R.string.feed_interests_intro), info = true, modifier = CARD)
             }
             if (groups.isEmpty()) {
                 item {
-                    WarningPreference(text = stringResource(R.string.feed_interests_empty), info = true)
+                    WarningPreference(text = stringResource(R.string.feed_interests_empty), info = true, modifier = CARD.padding(top = 8.dp))
                 }
             }
             groups.forEach { (heading, list) ->
@@ -108,27 +112,61 @@ fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     )
                 }
             }
-            preferenceGroupItems(
-                count = 2,
-                isFirstChild = false,
-                heading = { stringResource(R.string.feed_interests_start_over) },
-            ) { index ->
-                if (index == 0) {
-                    PreferenceTemplate(
-                        title = { Text(stringResource(R.string.feed_fresh_start)) },
-                        description = { Text(stringResource(R.string.feed_fresh_start_description)) },
-                        startWidget = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
-                        onClick = { confirmFresh = true },
-                    )
+        }
+    }
+}
+
+/**
+ * Settings > Interests & learning: what the feed has learned ("Your interests"), how "Why this
+ * story?" explains a story, and starting over (Fresh start keeps the last 7 days; Reset forgets
+ * everything, including hidden and liked stories). Before, Reset sat both here and in Your
+ * interests, and muted publishers were listed twice; each is in one place now.
+ */
+@Composable
+fun InterestsLearningSettings(navigator: SettingsNavigator) {
+    val context = LocalContext.current
+    val store = remember { FeedStore.get(context.applicationContext) }
+    val model by store.interests.collectAsState()
+    val rows = remember(model) { model.overview(System.currentTimeMillis()) }
+    val learned = rows.count { !it.muted }
+    val following = rows.count { it.pinned }
+    val muted = rows.count { it.muted }
+    var confirmFresh by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
+
+    PreferenceLayout(label = stringResource(R.string.settings_interests_learning), onBack = navigator.back) {
+        PreferenceGroup(heading = stringResource(R.string.settings_learned_heading)) {
+            ClickablePreference(
+                label = stringResource(R.string.feed_your_interests),
+                subtitle = if (rows.isEmpty()) {
+                    stringResource(R.string.settings_interests_summary_empty)
                 } else {
-                    PreferenceTemplate(
-                        title = { Text(stringResource(R.string.feed_reset_all_learning)) },
-                        description = { Text(stringResource(R.string.fold_feed_learning_description)) },
-                        startWidget = { Icon(Icons.Rounded.Block, contentDescription = null) },
-                        onClick = { confirmReset = true },
-                    )
-                }
-            }
+                    pluralStringResource(R.plurals.settings_learned_count, learned, learned) + " · " +
+                        pluralStringResource(R.plurals.settings_following_count, following, following) + " · " +
+                        pluralStringResource(R.plurals.settings_muted_count, muted, muted)
+                },
+                icon = Icons.Rounded.Favorite,
+                onClick = { navigator.open(SettingsRoute.YOUR_INTERESTS) },
+            )
+            PreferenceTemplate(
+                title = { Text(stringResource(R.string.feed_why_this_story)) },
+                description = { Text(stringResource(R.string.settings_why_this_story_description)) },
+                startWidget = { PreferenceIcon(Icons.AutoMirrored.Rounded.HelpOutline) },
+            )
+        }
+        PreferenceGroup(heading = stringResource(R.string.feed_interests_start_over)) {
+            ClickablePreference(
+                label = stringResource(R.string.feed_fresh_start),
+                subtitle = stringResource(R.string.feed_fresh_start_description),
+                icon = Icons.Rounded.Refresh,
+                onClick = { confirmFresh = true },
+            )
+            ClickablePreference(
+                label = stringResource(R.string.feed_reset_all_learning),
+                subtitle = stringResource(R.string.settings_reset_all_description),
+                icon = Icons.Rounded.RestartAlt,
+                onClick = { confirmReset = true },
+            )
         }
     }
 
@@ -165,6 +203,9 @@ fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 private const val MAX_ROWS = 40
+
+/** A note on its own: inset like a group, with a group's corners. */
+private val CARD = Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp))
 
 @Composable
 private fun InterestRow(

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The feed, wording as in Origami. English only for now. -->
 <resources>
-    <string name="fold_feed_settings_title">Feed sources &amp; topics</string>
+    <string name="fold_feed_settings_title">Customise feed</string>
 
     <string name="fold_feed_good_morning">Good morning</string>
     <string name="fold_feed_good_afternoon">Good afternoon</string>
@@ -44,10 +44,9 @@
     <string name="fold_feed_rain_at">Rain at %1$s</string>
 
     <string name="fold_feed_topics_heading">Topics</string>
-    <string name="fold_feed_topics_description">Each topic is a Google News search. Tap a suggestion to add it.</string>
+    <string name="fold_feed_topics_description">Each topic is a Google News search. Tap a suggestion to follow it, or a topic you follow to stop.</string>
     <string name="fold_feed_add_topic">Add a topic</string>
     <string name="fold_feed_add_topic_hint">e.g. Lando Norris, Godot, Oxford</string>
-    <string name="fold_feed_sources_heading">Sources</string>
     <string name="fold_feed_add_feed">Add a feed by URL</string>
     <string name="fold_feed_add_feed_hint">https://example.com/rss.xml</string>
     <string name="fold_feed_add">Add</string>
@@ -56,30 +55,20 @@
     <string name="fold_feed_already_added">Already in your sources</string>
     <string name="fold_feed_not_a_feed">Couldn\'t read a feed at that address</string>
     <string name="fold_feed_remove">Remove</string>
-    <string name="fold_feed_google_news_topic">Google News · %1$s</string>
     <string name="fold_feed_strip_heading">Top strip</string>
     <string name="fold_feed_strip_football">Football: your teams\' next match and live scores</string>
     <string name="fold_feed_strip_f1">Formula 1: next session or last result</string>
-    <string name="fold_feed_strip_weather">Weather (needs location access)</string>
     <string name="fold_feed_football_teams">Football teams</string>
-    <string name="fold_feed_learning_heading">What the feed has learned</string>
-    <string name="fold_feed_learning_description">Learned on this phone only, from your taps and \"More / Less like this\".</string>
-    <string name="fold_feed_muted_publishers">Muted publishers</string>
     <string name="fold_feed_unmute">Unmute</string>
-    <string name="fold_feed_reset_learning">Reset what the feed has learned</string>
     <string name="fold_feed_reset_learning_confirm">Forget every topic and source preference and show hidden stories again?</string>
     <string name="fold_feed_new_stories">New stories</string>
     <string name="fold_feed_look_heading">Look</string>
-    <string name="fold_feed_background_opacity">Background opacity</string>
     <string name="fold_feed_background_opacity_description">How much the backdrop hides the blurred wallpaper when the glass background is on</string>
 
     <!-- Enhanced Feed: settings that Origami kept in the launcher's own screens -->
     <string name="feed_glass_background">Glass background</string>
     <string name="feed_glass_background_description">Frosted cards over your blurred wallpaper</string>
-    <string name="feed_liquid_glass">Liquid glass style</string>
     <string name="feed_permissions_heading">Permissions</string>
-    <string name="feed_allow_location">Allow location for the weather card</string>
-    <string name="feed_allow_location_description">Approximate location, read only when the strip loads</string>
     <string name="feed_allow_contacts">Greet you by name</string>
     <string name="feed_allow_contacts_description">Reads only your own contact card (\"Me\")</string>
     <string name="feed_about_heading">About</string>

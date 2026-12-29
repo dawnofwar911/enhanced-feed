@@ -62,13 +62,14 @@ object FeedStrip {
             val football = async { if (settings.football) safe { football(context, now) } ?: emptyList() else emptyList() }
             val f1 = async { if (settings.f1) safe { listOfNotNull(f1(context, now)) } ?: emptyList() else emptyList() }
             val weather = async { if (settings.weather) safe { listOfNotNull(weather(context)) } ?: emptyList() else emptyList() }
-            val sport = (football.await() + f1.await())
-            // Live first, then whatever starts soonest.
-            val ordered = sport.sortedWith(
-                compareByDescending<StripItem> { (it as? StripItem.Football)?.live == true || (it as? StripItem.F1)?.live == true }
-                    .thenBy { sortTime(it, now) },
+            // Live first; then the user's order (Settings > Top strip), else whatever starts soonest.
+            StripOrder.sort(
+                items = football.await() + f1.await() + weather.await(),
+                order = settings.order,
+                kindOf = StripKind::of,
+                live = { (it as? StripItem.Football)?.live == true || (it as? StripItem.F1)?.live == true },
+                distance = { sortTime(it, now) },
             )
-            ordered + weather.await()
         }
 
     private fun sortTime(item: StripItem, now: Long): Long = when (item) {
