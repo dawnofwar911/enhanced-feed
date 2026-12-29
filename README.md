@@ -18,7 +18,24 @@ Samsung phone, open Enhanced Feed as an app instead.
      [docs/PLAN.md](docs/PLAN.md#signature-hash-for-launcher-whitelists)); then just pick it.
 3. Swipe right from the first home page. Swipe left, Back or Home closes it.
 
-Status: reader (M1) and launcher overlay (M2) done; glass polish next. See [docs/PLAN.md](docs/PLAN.md)
+### For launcher developers
+[docs/LAUNCHER_INTEGRATION.md](docs/LAUNCHER_INTEGRATION.md) has what a host should add:
+- bind the overlay with `Context.BIND_ALLOW_ACTIVITY_STARTS` (Android 14+), or tapping a story,
+  Share or Settings on the -1 page is blocked by Android;
+- optionally send its glass settings in the `windowAttached2` bundle, so the feed matches the home
+  screen: `dev.dawnofwar911.glass.version` (Int, 1), `.enabled` (Boolean), `.style` (`"standard"` /
+  `"liquid"`), `.radius` (Int dp), `.opacity` (Float 0..1), `.tint` (Int ARGB, optional) and
+  `.wallpaper_capture` (Boolean, optional). Sent keys override the feed's own settings for that
+  session; re-send to apply changes live.
+
+### Glass on phones without compositor blur
+Where the system can't blur behind windows (some ROMs, or the developer option off), the feed
+blurs its own copy of the wallpaper, as Origami does: allow wallpaper access in Feed settings for a
+static wallpaper, or turn on live wallpaper capture (needs [Shizuku](https://shizuku.rikka.app/))
+for a live one. In a launcher the copy is preferred anyway, since it blurs only the wallpaper and
+not the home screen sliding behind the feed.
+
+Status: reader (M1), launcher overlay (M2) and Origami parity (M3) done. See [docs/PLAN.md](docs/PLAN.md)
 for the launcher compatibility table.
 
 Licensed under the Apache License 2.0. Contains code derived from Origami and AOSP Launcher3; see

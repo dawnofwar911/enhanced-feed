@@ -61,8 +61,13 @@ Some launchers only accept a Google-signed overlay in release builds; those can'
   runs while the launcher is paused or the feed is closed.
 - **Fold/unfold**: the window follows the launcher's; the panel is rebuilt for the new size (one lane
   on the cover screen, two inside), keeping the story you were on.
-- **Glass**: with the glass background on, the window blurs what is behind it (`FLAG_BLUR_BEHIND`),
-  stepped with the open progress; off, the feed draws its own Material surface.
+- **Glass** (M3): with glass on, the panel draws the feed's own blurred copy of the wallpaper
+  (`WallpaperBackdrop`, Origami's HomeBackdrop), so only the wallpaper is blurred, not the home
+  screen sliding behind it. Until the copy is ready, or when there can't be one (no wallpaper
+  access; a live wallpaper without the Shizuku capture), the window blurs what is behind it
+  (`FLAG_BLUR_BEHIND`, stepped with the open progress). With neither the copy nor compositor blur,
+  Material surfaces, as Origami. A launcher can send its own glass settings (host glass,
+  [LAUNCHER_INTEGRATION.md](LAUNCHER_INTEGRATION.md)).
 
 ## What is shared with Origami
 Code is **copied** from fold-launcher `16-dev` (f70b574), keeping licence headers (Apache 2.0) and the
@@ -86,8 +91,35 @@ attribution in NOTICE. Launcher-only parts get replaced:
   open/close with Origami's curves, overlayScrollChanged/overlayStatusChanged, activity state, back and
   swipe to close, fold/unfold), enabled with the `WINDOW_OVERLAY` filter. On-device testing in
   Lawnchair 16 / Origami / Neo Launcher still to do on the Samsung foldable.
-- [ ] **M3 Glass + polish**: liquid glass in the overlay (wallpaper-only blur instead of blur-behind),
-  settings, per-launcher quirks found in testing.
+- [x] **M3 Parity with Origami** (PR #3): glass fallbacks and wallpaper-only overlay glass, fold fling
+  fix, full diagnostics, Origami-style settings rows, host glass, activity starts from the overlay,
+  snackbar timeout. See the checklist below. On-device testing on the Samsung foldable still to do.
+
+## Parity with Origami
+Compared against Origami `16-dev` at a8d8a44 (the feed was copied at f70b574).
+
+| Origami feature | Status | Notes |
+| --- | --- | --- |
+| Feed data layer, FeedScreen, strip, learning (M1/M2) | Ported | unchanged from #1/#2 |
+| Changes in the feed since f70b574 | Ported / adapted | Only three: the settings page title "Enhanced Feed" (ported); the diagnostics' "feed provider" wording (adapted into the new diagnostics); the provider name "Enhanced Feed (built in)" (launcher-only, n/a) |
+| `FeedFlingBehavior` (fold fling-speed fix) | Ported | Panel measures the release velocity with its own VelocityTracker in view coordinates (`takeReleaseVelocity`, 200 ms freshness), the grid's fling uses it when > 1.25x Compose's and in the same direction; logged as `fling:`. In the activity Compose's velocity is used unchanged (Origami's panel-only path). |
+| `logPanelState` (panel/display/fling config line) | Ported | on build, open, lane change |
+| `FeedDiagnostics` | Ported (all fields) + extended | Launcher-side fields map onto the protocol (client, client options, feed enabled, status reported); adds device/display/lanes, glass mode and backdrop source, compositor/live/access, Shizuku state, per-screen live wallpaper, host glass, blocked activity starts, last fling. Plus "Share debug logs" (Origami's FoldDebugReport, as text: diagnostics + own logcat). |
+| Glass: compositor blur | Adapted | activity: window background blur; overlay: blur-behind only as the fallback (it also blurs the launcher) |
+| Glass: blurred wallpaper copy (`HomeBackdrop`) | Adapted (`WallpaperBackdrop`) | Same blur (blur-engine CPU backend, 1/(r/3) downscale), cover-fit, colours listener, live capture paths. One per feed window instead of one per launcher; no depth blur; wallpaper offset fixed at the first page (0, RTL 1; activity 0.5) because another app's launcher doesn't report its offsets; no stretch-while-resizing (re-rendered on fold/unfold). |
+| `LiveWallpaperCapture` + `WallpaperCaptureService` (Shizuku) + `LiveWallpaperStream` | Ported | Portable: Shizuku runs the user service for any app with its permission; `screenshotWallpaper` / `mirrorWallpaperSurface` need the shell uid, not launcher privileges. Own opt-in switch and fps choice in Feed settings. |
+| `FoldScreenWallpapers` (live wallpaper per screen) | Ported | noted on every open and fold/unfold; settings warn about the other screen |
+| `GlassPowerSave`, `isLiveWallpaper`, `hasCompositorBlur`, `deviceHasWindowBlur`, `useGlassFallback` | Ported | `CROSS_WINDOW_BLUR_SUPPORTED` read by reflection (hidden in the SDK) |
+| Wallpaper access (`FileAccessManager`) | Adapted | "All files access" (`MANAGE_EXTERNAL_STORAGE`) only; Origami also checks media permissions on 13+, which WallpaperManager doesn't need |
+| `GlassDrawable` liquid rims / refraction on the panel | Not needed | Origami's feed panel used GlassDrawable with liquid glass, texture and tint off; the feed draws its own cards' liquid rims (already ported) |
+| Glass texture, max opacity, per-surface switches | Not applicable | launcher surfaces; not used by Origami's feed |
+| Settings components (PreferenceScaffold/TopBar, groups, PreferenceTemplate on SegmentedListItem, Switch/Slider/Warning preferences, ExpandAndShrink) | Ported | same spacing, shapes, colours, type; haptics (MSDL), per-screen selector and search left out (launcher-only) |
+| Glass & blur wallpaper group (access, live capture, fps, warnings) | Ported | in Feed settings → Wallpaper, shown only when something is missing |
+| Strip-bounds tracking | Ported (was in #2) | pill row bounds from Compose; horizontal swipes there stay with the pills |
+| Host glass (launcher sends its glass) | New | see LAUNCHER_INTEGRATION.md |
+| Activity starts from the overlay | Adapted | Origami starts them from the launcher activity. Android 14+ BAL blocks a separate app; needs the host's `BIND_ALLOW_ACTIVITY_STARTS`, with a "Display over other apps" fallback (LAUNCHER_INTEGRATION.md). Feed stays open underneath, as in Origami. |
+| Undo snackbar timeout | Fixed in both | `showSnackbar` with an action defaults to `Indefinite` in Material 3, in Origami's code too; now `Long` (10 s) for Undo and `Short` (4 s) for "more like this", and dismissed when the feed closes |
+| Not possible | — | Reading another launcher's wallpaper offset/zoom (no API); the launcher's depth blur; `FeedBridge` whitelist (host-side) |
 
 ## Install / sideload
 1. On the phone, open **Releases → feed-nightly** and download the APK (or use Obtainium with a GitHub
