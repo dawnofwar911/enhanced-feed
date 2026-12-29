@@ -148,7 +148,15 @@ Cross-checked against a CI-built APK (PR #2, run 52519698769): the certificate i
 is byte-identical to this one and hashes to the same value.
 
 The Kotlin whitelist stores it as a Long literal (`0xa5fc8e14`) and compares `toInt()`, like the
-existing Google entry `0xe3ca78d8`. If builds move to a private key in repository secrets, the hash
-changes and has to be computed again from that certificate.
+existing Google entry `0xe3ca78d8`.
 
-Builds are signed with the committed CI key (`signing/`), so updates install over each other.
+**Key rotation (2026-12-29).** Builds now carry an APK Signature Scheme v3 rotation from `ci.p12` to
+the private `feed-release` key (SHA-256
+`51:D5:68:8B:77:5C:21:3A:6A:B4:F8:75:9C:80:15:FF:06:1B:33:5D:0A:40:2D:0E:F3:9A:F7:4C:33:70:A1:8C`,
+`Signature.hashCode()` **`0x25353b74`**); see [signing/README.md](../signing/README.md). `FeedBridge`
+checks `signingCertificateHistory` on Android 9+, which still contains the old certificate, so
+`0xa5fc8e14` keeps matching, but the old key is public. Launchers should trust the new certificate,
+preferably with `PackageManager.hasSigningCertificate(pkg, sha256, CERT_INPUT_SHA256)`.
+
+Builds are signed by CI (`signing/`: v2 with the retired CI key, v3 with `feed-release`), so updates
+install over each other.

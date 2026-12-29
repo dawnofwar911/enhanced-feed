@@ -14,7 +14,7 @@ Samsung phone, open Enhanced Feed as an app instead.
    - **Lawnchair**: it only lists whitelisted providers. Type `/lawnchairdebug` in the app drawer search
      to show the debug menu, open Settings → Debug menu and switch on `pref_ignoreFeedWhitelist`
      ("Ignore feed whitelist" in newer builds), then Settings → Home screen → Feed provider → Enhanced Feed.
-   - **Origami**: the same toggle until Origami whitelists Enhanced Feed's signature (`0xa5fc8e14`, see
+   - **Origami**: the same toggle until Origami whitelists Enhanced Feed's signature (`0xa5fc8e14`, or the new release certificate, see
      [docs/PLAN.md](docs/PLAN.md#signature-hash-for-launcher-whitelists)); then just pick it.
 3. Swipe right from the first home page. Swipe left, Back or Home closes it.
 
@@ -41,3 +41,10 @@ for the launcher compatibility table.
 
 Licensed under the Apache License 2.0. Contains code derived from Origami and AOSP Launcher3; see
 [NOTICE](NOTICE).
+
+## Signing
+
+Release builds use APK Signature Scheme v3 key rotation: v2 is signed by the retired, public CI key
+`signing/ci.p12` (SHA-256 `53:43:1B:B1:CE:AC:F6:F2:89:47:B0:36:D0:DE:CF:AD:95:F7:4D:CD:8F:8D:8E:DD:9E:90:83:E9:EA:3B:99:25`) so existing installs update in place, and v3 by the private
+`feed-release` key, certificate SHA-256 **`51:D5:68:8B:77:5C:21:3A:6A:B4:F8:75:9C:80:15:FF:06:1B:33:5D:0A:40:2D:0E:F3:9A:F7:4C:33:70:A1:8C`**. Apps that need to trust Enhanced Feed should check that
+digest with `PackageManager.hasSigningCertificate(..., CERT_INPUT_SHA256)`. Details: [signing/README.md](signing/README.md).
