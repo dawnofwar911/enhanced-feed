@@ -1,7 +1,7 @@
 {
-  "fixture": "feed_ranker",
+  "fixture": "ranker_regression",
   "version": 1,
-  "about": "FeedRanker.rank (with StoryClusterer): stories in, cards out. publishedAt and now are epoch millis; weights keys are FeedStore keys ('t:'+topic lowercase, 's:'+sourceId, 'p:'+publisher lowercase), missing = 1.0. Each expected card is its lead story id then the other story ids in order. 'expect' is what Origami returns today.",
+  "about": "FeedRanker.rank (with StoryClusterer): stories in, cards out. publishedAt and now are epoch millis; weights keys are FeedStore keys ('t:'+topic lowercase, 's:'+sourceId, 'p:'+publisher lowercase), missing = 1.0. Each expected card is its lead story id then the other story ids in order. 'expect' is Enhanced Feed's v1-weights ranking as of the Origami handover (Dec 2026); a change here is a deliberate ranker change.",
   "cases": [
     {
       "name": "mixed feed: clustering, dedupe, age limit, hidden, topic runs, entity cap",

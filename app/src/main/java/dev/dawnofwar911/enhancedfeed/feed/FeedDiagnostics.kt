@@ -146,7 +146,6 @@ object FeedDiagnostics {
                     "${safe { android.provider.Settings.canDrawOverlays(context) }})",
             )
             appendLine("last fling: ${lastFling.ifEmpty { "none" }}")
-            appendLine("last settings import (import_settings): ${safe { dev.dawnofwar911.enhancedfeed.importer.FeedImporter.lastImport(context) ?: "none" }}")
             appendLine(
                 "glass: pref=${safe { prefs.glassBlurEnabled.getBlocking() }} style=${safe { prefs.glassBlurStyle.getBlocking() }} " +
                     "radius=${safe { prefs.glassBlurRadius.getBlocking() }}dp mode=${glassMode.ifEmpty { "not drawn yet" }} " +
