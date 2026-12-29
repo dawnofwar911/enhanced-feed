@@ -6,9 +6,9 @@ with Enhanced Glance). This is the short index; the reasoning and details stay i
 
 **Canonical list:** Origami's
 [docs/PARITY.md](https://github.com/dawnofwar911/origami/blob/main/docs/PARITY.md). When it is on
-Origami `main`, it wins and this file follows its rows. As of 2026-12-29 it is in Origami's draft
-PR #36 (`fold/parity-stage1` @ `f509d02`), not yet on `main`, so this file keeps the agreed
-columns until it lands.
+Origami `main`, it wins and this file follows its rows. It is on Origami `main` since PR #36
+merged as `6a14f16` (2026-12-29), so it is canonical. Once Origami removes its built-in feed
+(gap list #14), this file and Enhanced Feed's fixtures become the canonical ones.
 
 Compared against: Origami `main` @ `f28c0d7` (PR #33, review fixes) and `1514705` (PR #31, test
 bundle 3); Enhanced Feed `feed-parity` @ `92901cd`. Parity stage 1 (golden fixtures): Origami PR #36
@@ -34,12 +34,22 @@ Paths are shortened: **O:** = Origami `lawnchair/src/app/lawnchair/`, **O-lc:** 
 | Undo / "more like this" snackbar timeout | `1514705` O: `feed/FeedScreen.kt` (`SnackbarDuration.Long`) | `839224a` EF: `ui/FeedScreen.kt` (Long for Undo, Short for "more like this", dismissed on close) | Origami doesn't dismiss the snackbar when the feed closes (its `FeedScreen.kt` only dismisses the previous one before showing the next; no `LocalFeedShown` hook), so an Undo can still be showing when the feed reopens within 10 s. Origami to follow. |
 | Diagnostics and debug report | `1514705` O: `feed/FeedDiagnostics.kt`, `debug/FoldDebugReport.kt` | `839224a`, `0350aa2`, `646e32f` EF: `feed/FeedDiagnostics.kt`, `feed/FeedDebugReport.kt` | Feed adds overlay-only fields (client, host glass, raw bundle, blocked starts); shared as a file. |
 | Settings rows (PreferenceScaffold, groups, switch / slider / warning) and Glass & blur wallpaper group | `1514705` O: `ui/preferences/` components | `839224a` EF: `ui/settings/PreferenceComponents.kt`, `FeedSettings.kt` | Haptics (MSDL), per-screen selector and search left out (launcher-only). |
-| Golden fixtures (byte-identical JSON in every app; `expect` = Origami's answer) | `f509d02` (PR #36, draft) O: `fold/parity/fixtures/feed_ranker.json`, runner `fold/parity/test/app/lawnchair/parity/` | `0527438` EF: `app/src/test/resources/feed_ranker.json`, `app/src/test/java/dev/dawnofwar911/enhancedfeed/parity/` (kotlinx-serialization-json, CI `testDebugUnitTest`) | `glance_notices.json` and `now_playing_match.json` run in Enhanced Glance. Change a fixture only together with the code in all apps. |
+| Golden fixtures (byte-identical JSON in every app; `expect` = Origami's answer) | `6a14f16` (PR #36, merged; was `f509d02`) O: `fold/parity/fixtures/feed_ranker.json`, runner `fold/parity/test/app/lawnchair/parity/` | `0527438` EF: `app/src/test/resources/feed_ranker.json`, `app/src/test/java/dev/dawnofwar911/enhancedfeed/parity/` (kotlinx-serialization-json, CI `testDebugUnitTest`) | `glance_notices.json` and `now_playing_match.json` run in Enhanced Glance. Change a fixture only together with the code in all apps. |
 | Glance cards, buttons, Now Playing, GLANCE_POST, launcher API | — | — | Glance-side behaviours; see Enhanced Glance's [docs/PARITY.md](https://github.com/dawnofwar911/enhanced-glance/blob/glance-parity/docs/PARITY.md). |
 
 ## Gaps found while writing this (2026-12-29)
 
-- Origami's `docs/PARITY.md` is in draft PR #36 (`f509d02`), not yet on `main`.
+- ~~Origami's `docs/PARITY.md` is in draft PR #36.~~ Resolved: it is on Origami `main` (`6a14f16`).
 - The midnight header date is fixed on both sides now (Origami PR #33, `f28c0d7`); only the greeting
   still differs (above).
 - Origami doesn't dismiss the Undo snackbar when the feed closes (above).
+
+## Built-in feed removal hand-over (2026-12-29, branch `ef-handover`)
+
+Origami is removing its built-in feed, so Enhanced Feed becomes the only -1 page implementation.
+
+| # | Behaviour | Enhanced Feed |
+| --- | --- | --- |
+| 5 | Sources, learning and stories move | `import_settings` through the exported, signature-checked `FeedImportProvider` (`ContentResolver.call`), LAUNCHER_INTEGRATION.md §6. Origami's `fold_feed` file and key names (sources, known_defaults, weights, hidden, liked, strip_*, background_opacity) plus glass and teams by Origami's PreferenceManager keys. Enhanced Feed's own values win unless `overwrite`: weights merge per key, hidden/liked are unions, the rest fills only unset/default keys. Idempotent. EF: `importer/`. |
+| 10 | Followed football teams | **Two lists, by decision.** Enhanced Feed (`feed_prefs`) and Enhanced Glance (`glance_prefs`) each keep their own `smartspace_football_teams`; with no shared store between the two apps this is the only option. Origami's exporter sends its one list to both imports. |
+
