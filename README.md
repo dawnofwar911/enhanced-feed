@@ -1,6 +1,6 @@
 # Enhanced Feed
 
-The Origami launcher's left-page feed as its own app: read it on its own, or show it as the -1 page
+A news feed for your left-most home page, as its own app: read it on its own, or show it as the -1 page
 in launchers that accept third-party feeds (Lawnchair-style launchers, Neo Launcher, bridges such as
 AIDL Bridge).
 
@@ -14,8 +14,8 @@ Samsung phone, open Enhanced Feed as an app instead.
    - **Lawnchair**: it only lists whitelisted providers. Type `/lawnchairdebug` in the app drawer search
      to show the debug menu, open Settings → Debug menu and switch on `pref_ignoreFeedWhitelist`
      ("Ignore feed whitelist" in newer builds), then Settings → Home screen → Feed provider → Enhanced Feed.
-   - **Origami**: the same toggle until Origami whitelists Enhanced Feed's signature (`0xa5fc8e14`, or the new release certificate, see
-     [docs/PLAN.md](docs/PLAN.md#signature-hash-for-launcher-whitelists)); then just pick it.
+   - **Origami**: Settings → Home screen → Feed provider → Enhanced Feed (Origami trusts Enhanced
+     Feed's release certificate; it has no built-in feed of its own any more).
 3. Swipe right from the first home page. Swipe left, Back or Home closes it.
 
 ### For launcher developers
@@ -31,12 +31,14 @@ Samsung phone, open Enhanced Feed as an app instead.
 
 ### Glass on phones without compositor blur
 Where the system can't blur behind windows (some ROMs, or the developer option off), the feed
-blurs its own copy of the wallpaper, as Origami does: allow wallpaper access in Feed settings for a
+blurs its own copy of the wallpaper: allow wallpaper access in Feed settings for a
 static wallpaper, or turn on live wallpaper capture (needs [Shizuku](https://shizuku.rikka.app/))
 for a live one. In a launcher the copy is preferred anyway, since it blurs only the wallpaper and
 not the home screen sliding behind the feed.
 
-Status: reader (M1), launcher overlay (M2) and Origami parity (M3) done. See [docs/PLAN.md](docs/PLAN.md)
+Status: reader (M1), launcher overlay (M2), glass and diagnostics (M3), feed learning v2 and the
+one-time Origami handover done. Enhanced Feed is the single source of truth for feed behaviour; what
+it shares with launchers is in [docs/CONTRACT.md](docs/CONTRACT.md). See [docs/PLAN.md](docs/PLAN.md)
 for the launcher compatibility table.
 
 Licensed under the Apache License 2.0. Contains code derived from Origami and AOSP Launcher3; see
