@@ -50,11 +50,11 @@ import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
 import dev.dawnofwar911.enhancedfeed.FeedSettingsActivity
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.StoryTabActivity
+import dev.dawnofwar911.enhancedfeed.blur.EffectiveGlass
 import dev.dawnofwar911.enhancedfeed.blur.FoldScreenWallpapers
 import dev.dawnofwar911.enhancedfeed.blur.GlassPowerSave
 import dev.dawnofwar911.enhancedfeed.blur.LiveWallpaperCapture
 import dev.dawnofwar911.enhancedfeed.blur.WallpaperBackdrop
-import dev.dawnofwar911.enhancedfeed.blur.canBlurFeed
 import dev.dawnofwar911.enhancedfeed.blur.canCopyWallpaper
 import dev.dawnofwar911.enhancedfeed.blur.hasCompositorBlur
 import dev.dawnofwar911.enhancedfeed.blur.isLiveWallpaper
@@ -140,6 +140,9 @@ internal class FeedOverlayWindow(
 
     private var glass = false
     private var liquid = false
+
+    /** What blurs behind the glass on this screen, from [resolveGlass]; for diagnostics. */
+    private var blurSource = EffectiveGlass.Blur.OFF
     /**
      * Blur radii, as Origami draws its own feed: the wallpaper copy (its HomeBackdrop) is blurred
      * at exactly the Glass & blur radius, while the compositor's blur-behind (GlassDrawable's own
@@ -464,11 +467,16 @@ internal class FeedOverlayWindow(
             key -> Unit
             else -> view.post {
                 if (root === view && panel != null && panelDisplayKey != displayKey(view)) {
-                    // Glass is decided again for the new screen: a foldable's cover and inner
-                    // screens can have different wallpapers (Origami's FoldScreenWallpapers).
+                    // What blurs is decided again for the new screen: a foldable's cover and
+                    // inner screens can have different wallpapers (Origami's FoldScreenWallpapers).
+                    // The look (glass, opacity) doesn't change with the screen, so the new panel
+                    // is built in the same glass state, and the window's blur-behind follows.
                     resolveGlass()
                     updateBackdrop()
+                    blurStep = -1
+                    updateWindowFlags()
                     rebuildPanel("display ${panelDisplayKey} -> ${displayKey(view)}")
+                    updateSystemBars()
                 }
             }
         }
@@ -804,17 +812,32 @@ internal class FeedOverlayWindow(
     // ---- Glass ----
 
     /**
-     * Origami's glassConfig for the screen the panel is built on: glass needs the setting and a
-     * way to blur (the compositor, or the wallpaper copy). Without one, Material surfaces.
+     * The glass for the screen the panel is on ([EffectiveGlass]): the look from the settings (ours,
+     * overridden by the launcher's host glass), the same on both screens of a foldable; the screen
+     * decides only what blurs behind it. Where nothing can blur on this screen (no compositor blur,
+     * and a live wallpaper without the Shizuku capture) the scrim is a plain tint at the same
+     * opacity, never opaque Material surfaces.
      */
     private fun resolveGlass() {
         val host = hostGlass
-        val pref = host?.enabled ?: prefs.glassBlurEnabled.getBlocking()
         val live = isLiveWallpaper(context, refresh = true)
         FoldScreenWallpapers.note(context, live)
-        glass = pref && canBlurFeed(context)
-        liquid = host?.liquid ?: (prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID)
-        val radius = host?.radiusDp ?: prefs.glassBlurRadius.getBlocking()
+        val compositor = hasCompositorBlur(context)
+        val copy = canCopyWallpaper(context)
+        val effective = EffectiveGlass.resolve(
+            ownEnabled = prefs.glassBlurEnabled.getBlocking(),
+            ownLiquid = prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID,
+            ownRadiusDp = prefs.glassBlurRadius.getBlocking(),
+            ownOpacityPercent = store.backgroundOpacity.value,
+            dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
+            host = host,
+            compositorBlur = compositor,
+            canCopyWallpaper = copy,
+        )
+        glass = effective.glass
+        liquid = effective.liquid
+        blurSource = effective.blur
+        val radius = effective.radiusDp
         copyRadiusDp = radius.coerceAtLeast(1)
         blurRadiusDp = maxOf(radius, MIN_BLUR_DP)
         if (glass && !blurListening) {
@@ -828,8 +851,8 @@ internal class FeedOverlayWindow(
         }
         Log.i(
             FEED_TAG,
-            "glass: ${if (glass) "on" else if (pref) "off (nothing can blur)" else "off"} (compositor=${hasCompositorBlur(context)} " +
-                "live=$live copy=${canCopyWallpaper(context)} screen=${FoldScreenWallpapers.screenOf(context)})",
+            "glass: ${if (glass) "on" else "off"} blur=${effective.blur} opacity=${effective.opacity}${if (effective.opacityFromHost) " (launcher)" else ""} " +
+                "(compositor=$compositor live=$live copy=$copy screen=${FoldScreenWallpapers.screenOf(context)})",
         )
     }
 
@@ -915,6 +938,7 @@ internal class FeedOverlayWindow(
             GlassPowerSave.isOn(context) -> "plain tint (battery saver)"
             backdrop?.isReady == true -> "wallpaper copy (wallpaper only)"
             windowManager.isCrossWindowBlurEnabled -> "compositor blur-behind" + if (backdrop != null) " until the copy is ready" else ""
+            blurSource == EffectiveGlass.Blur.PLAIN_TINT -> "plain tint (nothing can blur on this screen: ${FoldScreenWallpapers.screenOf(context)})"
             else -> "plain tint (blur paused)"
         }
         FeedDiagnostics.backdropSource = backdrop?.sourceName ?: ""
