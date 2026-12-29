@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Both optional and asked for only from Feed settings: the weather pill (approximate
+         location) and the greeting's first name (the owner's own contact card). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <application
         android:allowBackup="true"
@@ -10,14 +14,23 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.App">
 
+        <!-- Handles fold/unfold itself (like the launcher did for Origami's feed), so the list keeps
+             its place and simply relays out for the cover or inner screen. -->
         <activity
             android:name=".FeedActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".FeedSettingsActivity"
+            android:exported="false"
+            android:label="@string/fold_feed_settings_title"
+            android:parentActivityName=".FeedActivity" />
 
         <!-- Launcher overlay (-1 screen) provider. Disabled until milestone 2 draws the feed in the
              overlay window; an enabled stub would give launchers an empty panel. -->
