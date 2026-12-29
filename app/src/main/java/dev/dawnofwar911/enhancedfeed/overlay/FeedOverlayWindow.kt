@@ -975,6 +975,12 @@ internal class FeedOverlayWindow(
                 FeedLearning.dwell(store, item, SystemClock.elapsedRealtime() - openedAt)
                 openedItem = null
             }
+            if (backFromSettings) {
+                backFromSettings = false
+                // Glass, style or radius may have changed in settings: restyled in place, no new
+                // panel, so the feed keeps its place.
+                if (progress > 0f) applyGlassLive("back from settings")
+            }
             if (progress >= 1f) {
                 repository.refreshIfStale()
                 repository.refreshStripIfStale()
@@ -1102,9 +1108,20 @@ internal class FeedOverlayWindow(
         startFromOverlay(tab ?: Intent(Intent.ACTION_VIEW, uri), if (tab != null) "story in a Custom Tab" else "story in the browser")
     }
 
-    fun openSettings() = startFromOverlay(Intent(context, FeedSettingsActivity::class.java), "Feed settings")
+    // Settings open translucent (OverlaySettingsActivity), so the launcher and this window stay on
+    // screen under them: back uncovers the feed where it was, with no return-to-home transition.
+    fun openSettings() {
+        backFromSettings = true
+        startFromOverlay(FeedSettingsActivity.intent(context, overlay = true), "Feed settings")
+    }
 
-    fun openInterests() = startFromOverlay(FeedSettingsActivity.interestsIntent(context), "Your interests")
+    fun openInterests() {
+        backFromSettings = true
+        startFromOverlay(FeedSettingsActivity.interestsIntent(context, overlay = true), "Your interests")
+    }
+
+    /** Settings were opened from the feed: glass changed there is applied when the launcher resumes. */
+    private var backFromSettings = false
 
     fun startActivityFromFeed(intent: Intent) = startFromOverlay(intent, "share sheet")
 
