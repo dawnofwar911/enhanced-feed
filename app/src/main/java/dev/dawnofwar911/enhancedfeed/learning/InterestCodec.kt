@@ -89,7 +89,7 @@ object InterestCodec {
 }
 
 /**
- * v1 (Origami's and Enhanced Feed's FeedLearning before v2): one multiplicative weight per key,
+ * v1 (Enhanced Feed's FeedLearning before v2): one multiplicative weight per key,
  * 0.25–4.0, 0 = muted, no decay. v2 keeps every v1 weight as the long layer (ln weight), so nothing
  * learned is lost and it now fades unless reinforced; a 0 stays a mute.
  */
@@ -109,40 +109,4 @@ object InterestMigration {
         for ((key, w) in weights) fromWeight(w, now)?.let { map[key] = it }
         return InterestModel(map).pruned(now)
     }
-
-    /** What [merge] did. */
-    class Merge(val model: InterestModel, val applied: Int, val kept: Int)
-
-    /**
-     * Origami's v1 weights (the import_settings handover) into a v2 model. Enhanced Feed's own
-     * interests win, as v1's planWeights: a key Enhanced Feed has learned (any score, a pin or a mute)
-     * keeps its value unless [overwrite]; a key it hasn't takes Origami's weight as its long layer.
-     * The same import twice changes nothing the second time.
-     */
-    fun merge(model: InterestModel, incoming: Map<String, Double>, overwrite: Boolean, now: Long): Merge {
-        val map = LinkedHashMap(model.interests)
-        var applied = 0
-        var kept = 0
-        for ((key, w) in incoming) {
-            if (w.isNaN() || w.isInfinite() || w < 0.0) continue
-            val target = fromWeight(w, now)
-            val have = map[key]
-            val same = when {
-                target == null -> have == null || have.isNeutral()
-                have == null -> false
-                else -> have.muted == target.muted && have.short == 0.0 && abs(have.long - target.long) < 1e-9 && !have.pinned
-            }
-            if (same) continue
-            val learned = have != null && !have.isNeutral()
-            if (learned && !overwrite) {
-                kept++
-                continue
-            }
-            if (target == null) map.remove(key) else map[key] = target.copy(label = have?.label.orEmpty())
-            applied++
-        }
-        return Merge(if (applied > 0) model.copy(interests = map).pruned(now) else model, applied, kept)
-    }
-
-    private fun Interest.isNeutral() = !pinned && !muted && short == 0.0 && long == 0.0
 }

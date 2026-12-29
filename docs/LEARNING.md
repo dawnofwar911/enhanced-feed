@@ -1,6 +1,6 @@
 # Feed learning v2
 
-How the feed learns what you like, why it is built this way, and how it differs from Origami's v1.
+How the feed learns what you like, why it is built this way, and how it differs from v1.
 Code: `app/src/main/java/dev/dawnofwar911/enhancedfeed/learning/` (pure Kotlin, no Android, unit
 tested in `app/src/test/.../learning/`), wired in through `feed/FeedLearning.kt`, `feed/FeedRanker.kt`
 and `feed/FeedStore.kt`.
@@ -83,13 +83,12 @@ interests (over that, the ones closest to neutral go down to 1,800; pins and mut
 ones pruned on load; at most 400 story impression counts.
 
 **Migration.** On first run, every v1 weight `w` becomes `long = ln w` (so ×w today, fading from
-now on), 0 stays a mute, 1.0 is dropped. v1's `weights` key is left untouched (rollback-safe). The
-Origami handover (`import_settings`, `FeedImportPlan.planInterests`) merges Origami's v1 weights the
-same way and with v1's rules: a key Enhanced Feed has learned keeps its value unless `overwrite`;
-idempotent.
+now on), 0 stays a mute, 1.0 is dropped. v1's `weights` key is left untouched (rollback-safe).
 
-## 4. Divergence from Origami
+## 4. v1 is gone
 
-Origami keeps v1 (multiplicative per-source-topic weights, no decay). Enhanced Feed's learning is
-EF-only by design; the golden ranker fixture still passes because v1 weight maps rank exactly as
-before (`WeightsScorer`). See PARITY.md.
+Enhanced Feed is the single source of truth for feed behaviour; there is no other implementation to
+keep in step with. v1 (multiplicative per-source-topic weights, no decay) survives only as the
+migration input above and as `WeightsScorer`, which ranks a v1 weights map exactly as v1 did so the
+ranker regression set (`FeedRankerRegressionTest`, `ranker_regression.json`) keeps guarding the
+ranking and clustering themselves.
