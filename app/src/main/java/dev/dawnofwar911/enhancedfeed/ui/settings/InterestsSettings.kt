@@ -60,7 +60,7 @@ import kotlin.math.abs
 @Composable
 fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val store = remember { FeedStore.get(context) }
+    val store = remember { FeedStore.get(context.applicationContext) }
     val model by store.interests.collectAsState()
     val now = remember(model) { System.currentTimeMillis() }
     val rows = remember(model, now) { model.overview(now) }
@@ -97,7 +97,7 @@ fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 preferenceGroupItems(
                     items = list,
                     isFirstChild = false,
-                    heading = { context.getString(heading) },
+                    heading = { stringResource(heading) },
                     key = { _, row -> "$heading-${row.kind}-${row.label}" },
                 ) { _, row ->
                     InterestRow(
@@ -111,7 +111,7 @@ fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             preferenceGroupItems(
                 count = 2,
                 isFirstChild = false,
-                heading = { context.getString(R.string.feed_interests_start_over) },
+                heading = { stringResource(R.string.feed_interests_start_over) },
             ) { index ->
                 if (index == 0) {
                     PreferenceTemplate(
