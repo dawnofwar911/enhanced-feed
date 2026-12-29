@@ -1149,7 +1149,7 @@ internal class FeedOverlayWindow(
     /** Whether one of our tasks is running with [component] on top (e.g. Feed settings in a pop-up). */
     private fun ownActivityRunning(component: android.content.ComponentName): Boolean = runCatching {
         service.getSystemService(android.app.ActivityManager::class.java).appTasks.any { task ->
-            val info = task.taskInfo
+            val info = runCatching { task.taskInfo }.getOrNull() ?: return@any false
             info.isRunning && (info.topActivity == component || info.baseActivity == component)
         }
     }.getOrDefault(false)
