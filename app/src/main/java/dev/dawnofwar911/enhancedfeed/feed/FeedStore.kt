@@ -20,6 +20,7 @@ package dev.dawnofwar911.enhancedfeed.feed
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import dev.dawnofwar911.enhancedfeed.blur.EffectiveGlass
 import dev.dawnofwar911.enhancedfeed.learning.InterestCodec
 import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
 import dev.dawnofwar911.enhancedfeed.learning.InterestMigration
@@ -79,8 +80,7 @@ class FeedStore private constructor(private val context: Context) {
 
     /** The backdrop opacity to use, 0..1, for the dark or light theme. */
     fun backgroundOpacityFor(dark: Boolean): Float {
-        val v = _backgroundOpacity.value
-        return (if (v < 0) (if (dark) DEFAULT_OPACITY_DARK else DEFAULT_OPACITY_LIGHT) else v) / 100f
+        return EffectiveGlass.ownOpacity(_backgroundOpacity.value, dark)
     }
 
     /**
@@ -342,10 +342,10 @@ class FeedStore private constructor(private val context: Context) {
         internal const val MAX_HIDDEN = 500
 
         private const val KEY_BACKGROUND_OPACITY = "background_opacity"
-        const val MIN_OPACITY = 30
-        const val MAX_OPACITY = 90
-        const val DEFAULT_OPACITY_DARK = 58
-        const val DEFAULT_OPACITY_LIGHT = 65
+        const val MIN_OPACITY = EffectiveGlass.MIN_OPACITY
+        const val MAX_OPACITY = EffectiveGlass.MAX_OPACITY
+        const val DEFAULT_OPACITY_DARK = EffectiveGlass.DEFAULT_OPACITY_DARK
+        const val DEFAULT_OPACITY_LIGHT = EffectiveGlass.DEFAULT_OPACITY_LIGHT
 
         /** v1's weight range; v2 keeps it as e^±[InterestModel.MAX_LOG]. */
         const val MIN_WEIGHT = 0.25

@@ -34,7 +34,9 @@ Where the system can't blur behind windows (some ROMs, or the developer option o
 blurs its own copy of the wallpaper: allow wallpaper access in Settings → Look for a
 static wallpaper, or turn on live wallpaper capture (needs [Shizuku](https://shizuku.rikka.app/))
 for a live one. In a launcher the copy is preferred anyway, since it blurs only the wallpaper and
-not the home screen sliding behind the feed.
+not the home screen sliding behind the feed. With neither (for example a live wallpaper on a
+foldable's inner screen without the capture), the feed keeps its glass with a plain, unblurred
+tint at your Background opacity, so it looks the same folded and unfolded.
 
 ## Settings
 Customise in the feed (or ⋮ → Customise feed) opens settings at **Your feed**. The home page has
