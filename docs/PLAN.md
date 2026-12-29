@@ -15,6 +15,8 @@ app/
   ui/          Compose UI           (FeedScreen, FeedStrip pills, liquid glass)
   overlay/     FeedOverlayService   the -1 screen provider launchers bind to
   FeedActivity launcher-less reader
+core/          origami-core (git submodule, pinned to v0.1.0): :core-protocol, the wire constants
+               shared with Origami and Enhanced Glance (GlassKeys, Packages, SigningPins, ...)
 ```
 
 ### How the launcher feed protocol works
@@ -94,6 +96,12 @@ attribution in NOTICE. Launcher-only parts get replaced:
 - [x] **M3 Parity with Origami** (PR #3): glass fallbacks and wallpaper-only overlay glass, fold fling
   fix, full diagnostics, Origami-style settings rows, host glass, activity starts from the overlay,
   snackbar timeout. See the checklist below. On-device testing on the Samsung foldable still to do.
+- [x] **Shared constants from origami-core**: `core/` is the origami-core submodule pinned to
+  `v0.1.0` (`dc3b866`), built as `:core-protocol`. HostGlass's `KEY_*`, `STYLE_*` and `VERSION` and
+  ImportTrust's `ORIGAMI_PACKAGE` now alias `GlassKeys` / `Packages` (values byte-identical, checked).
+  ImportTrust's Origami pins stay local (colon-less hex; core's `SigningPins` are colon-separated).
+  Bump the pin in a normal PR: `git -C core fetch --tags && git -C core checkout vX.Y.Z && git add core`,
+  together with Origami's and Enhanced Glance's bumps. CI checks out with `submodules: true`.
 
 ## Parity with Origami
 Compared against Origami `16-dev` at a8d8a44 (the feed was copied at f70b574).

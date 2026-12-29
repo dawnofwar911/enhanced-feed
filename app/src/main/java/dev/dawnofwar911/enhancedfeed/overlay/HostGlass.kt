@@ -17,6 +17,7 @@
 package dev.dawnofwar911.enhancedfeed.overlay
 
 import android.os.Bundle
+import dev.dawnofwar911.core.protocol.GlassKeys
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,20 +60,21 @@ data class HostGlass(
     }.joinToString(" ")
 
     companion object {
-        const val KEY_VERSION = "dev.dawnofwar911.glass.version"
-        const val KEY_ENABLED = "dev.dawnofwar911.glass.enabled"
-        const val KEY_STYLE = "dev.dawnofwar911.glass.style"
-        const val KEY_RADIUS = "dev.dawnofwar911.glass.radius"
-        const val KEY_OPACITY = "dev.dawnofwar911.glass.opacity"
-        const val KEY_TINT = "dev.dawnofwar911.glass.tint"
-        const val KEY_WALLPAPER_CAPTURE = "dev.dawnofwar911.glass.wallpaper_capture"
-        const val KEY_DARK = "dev.dawnofwar911.glass.dark"
+        // Shared wire keys from origami-core v0.1.0 (core/, GlassKeys); values unchanged.
+        const val KEY_VERSION = GlassKeys.KEY_VERSION
+        const val KEY_ENABLED = GlassKeys.KEY_ENABLED
+        const val KEY_STYLE = GlassKeys.KEY_STYLE
+        const val KEY_RADIUS = GlassKeys.KEY_RADIUS
+        const val KEY_OPACITY = GlassKeys.KEY_OPACITY
+        const val KEY_TINT = GlassKeys.KEY_TINT
+        const val KEY_WALLPAPER_CAPTURE = GlassKeys.KEY_WALLPAPER_CAPTURE
+        const val KEY_DARK = GlassKeys.KEY_DARK
 
-        const val STYLE_STANDARD = "standard"
-        const val STYLE_LIQUID = "liquid"
+        const val STYLE_STANDARD = GlassKeys.STYLE_STANDARD
+        const val STYLE_LIQUID = GlassKeys.STYLE_LIQUID
 
         /** The newest version this build understands. */
-        const val VERSION = 1
+        const val VERSION = GlassKeys.VERSION
 
         private val KEYS = listOf(KEY_VERSION, KEY_ENABLED, KEY_STYLE, KEY_RADIUS, KEY_OPACITY, KEY_TINT, KEY_WALLPAPER_CAPTURE, KEY_DARK)
 
