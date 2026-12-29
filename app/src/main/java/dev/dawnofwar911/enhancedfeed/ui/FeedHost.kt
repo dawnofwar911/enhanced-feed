@@ -17,14 +17,18 @@
 
 package dev.dawnofwar911.enhancedfeed.ui
 
+import android.content.Intent
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.platform.LocalContext
 import dev.dawnofwar911.enhancedfeed.feed.FeedItem
+import dev.dawnofwar911.enhancedfeed.ui.theme.FeedShapes
+import dev.dawnofwar911.enhancedfeed.ui.theme.FeedTypography
 
 /**
  * What the feed UI needs from whatever shows it. In Origami this was the launcher's overlay
@@ -44,6 +48,21 @@ interface FeedHost {
     /** Liquid glass style: brighter top rims on cards and pills. */
     val liquidGlass: Boolean
 
+    /**
+     * The scrim opacity (0..1) the launcher asked for (host glass), or null for our own
+     * "Background opacity" setting. Read in composition: a change redraws the feed live.
+     */
+    val glassOpacity: Float? get() = null
+
+    /** The scrim tint (ARGB) the launcher asked for, or null for our default tint. */
+    val glassTint: Int? get() = null
+
+    /**
+     * The launcher's light/dark theme (host glass dev.dawnofwar911.glass.dark), or null to follow
+     * the system's night mode. Read in composition: a change restyles the feed live.
+     */
+    val hostDark: Boolean? get() = null
+
     fun openStory(item: FeedItem)
 
     fun openUrl(url: String)
@@ -51,16 +70,47 @@ interface FeedHost {
     fun openSettings()
 
     /**
+     * Starts [intent] (the share sheet) from the feed. The launcher overlay sends it in a way
+     * Android's background activity launch rules allow; the activity starts it normally.
+     */
+    fun startActivityFromFeed(intent: Intent)
+
+    /**
      * Where the pill row is, in the feed's root coordinates (null when there is none). The launcher
      * overlay leaves horizontal swipes there to the pills instead of closing the feed.
      */
     fun onStripBounds(bounds: android.graphics.Rect?) = Unit
+
+    /**
+     * The finger's velocity at the last release as the host measured it itself (px/s, positive
+     * scrolls towards later cards), or null when it has none or the release is too old. Read once.
+     * The launcher overlay measures it (Origami's FeedPanelView.takeReleaseVelocity) for
+     * [FeedFlingBehavior]; the activity leaves Compose's own velocity alone.
+     */
+    fun takeReleaseVelocity(): Float? = null
+
+    /** The story grid laid out [lanes] lanes (1 on the cover screen, 2 inside), for the log. */
+    fun onLanes(lanes: Int) = Unit
+
+    /** Lanes the grid laid out last, 0 before the first layout. */
+    val lanes: Int get() = 0
 }
 
-/** Material 3 with the wallpaper's dynamic colours, light or dark (Origami used the launcher theme). */
+/**
+ * Origami's LawnchairTheme for the feed: Material 3 Expressive with Origami's Google Sans Flex
+ * typography and shapes, so headlines, pills and buttons have Origami's font, weights and corners.
+ * Colours are the wallpaper's dynamic colours, light or dark (Origami used its launcher theme's
+ * colours, which only change the accent here).
+ */
 @Composable
 fun FeedTheme(dark: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val scheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialExpressiveTheme(
+        colorScheme = scheme,
+        typography = FeedTypography,
+        shapes = FeedShapes,
+        motionScheme = MotionScheme.expressive(),
+        content = content,
+    )
 }

@@ -86,4 +86,27 @@
     <string name="feed_copy_diagnostics">Copy feed diagnostics</string>
     <string name="feed_diagnostics_copied">Feed diagnostics copied</string>
     <string name="feed_back">Back</string>
+    <string name="feed_glass_follows_launcher">Glass follows your launcher. Its Glass &amp; blur settings are used while the feed shows on its -1 page; these apply when they aren\'t sent.</string>
+    <string name="feed_share_debug_logs">Share debug logs</string>
+    <string name="feed_share_debug_logs_description">Feed diagnostics and this app\'s recent log, as text</string>
+    <string name="feed_wallpaper_heading">Wallpaper</string>
+    <string name="glass_wallpaper_access_label">Allow wallpaper access</string>
+    <string name="glass_wallpaper_access_required_description">This device can\'t blur behind the feed, so Enhanced Feed blurs a copy of your wallpaper itself. Glass needs this access to blur. Live wallpapers need live wallpaper capture</string>
+    <string name="glass_wallpaper_only_description">Allow wallpaper access so the feed in your launcher blurs only your wallpaper, not the home screen sliding behind it. Live wallpapers need live wallpaper capture</string>
+    <string name="glass_live_wallpaper_unsupported">A live wallpaper can\'t be copied to blur it without Shizuku. Turn on live wallpaper capture, or choose a static wallpaper, to blur only the wallpaper.</string>
+    <string name="glass_live_wallpaper_other_screen_inner">Your inner screen has a live wallpaper, so glass there needs live wallpaper capture (Shizuku) to blur only the wallpaper. The cover screen\'s static wallpaper blurs without it.</string>
+    <string name="glass_live_wallpaper_other_screen_cover">Your cover screen has a live wallpaper, so glass there needs live wallpaper capture (Shizuku) to blur only the wallpaper. The inner screen\'s static wallpaper blurs without it.</string>
+    <string name="glass_live_wallpaper_shizuku_stopped">Shizuku isn\'t running, so the live wallpaper can\'t be captured and glass falls back to the system blur or its plain tint. Start Shizuku again to bring it back.</string>
+    <string name="glass_live_wallpaper_capture_label">Capture live wallpaper</string>
+    <string name="glass_live_wallpaper_capture_description">Uses Shizuku to copy the live wallpaper while the feed is open, so glass can blur it. Uses more battery; a lower frame rate uses less.</string>
+    <string name="glass_live_wallpaper_capture_no_shizuku">Needs Shizuku. Install and start Shizuku, then come back.</string>
+    <string name="glass_live_wallpaper_fps_label">Live wallpaper frame rate</string>
+    <string name="glass_live_wallpaper_fps_display">Match display</string>
+    <string name="glass_live_wallpaper_fps_value">%1$d fps</string>
+    <string name="feed_launch_blocked">Android blocked this from the launcher\'s -1 page. Update your launcher, or allow Enhanced Feed to display over other apps (Settings &gt; Apps &gt; Enhanced Feed).</string>
+    <string name="feed_launch_blocked_anchor">Android blocked this from the launcher\'s -1 page. Try again, or open Enhanced Feed from your apps.</string>
+    <string name="feed_open_from_launcher_label">Open stories and settings from the launcher</string>
+    <string name="feed_open_from_launcher_description">Android 14 and newer block apps on a launcher\'s -1 page from opening anything unless the launcher allows it. If tapping a story or Settings there does nothing, allow Enhanced Feed to display over other apps.</string>
+    <string name="feed_launcher_heading">Launcher</string>
+    <string name="enhanced_feed_settings_title">Enhanced Feed</string>
 </resources>

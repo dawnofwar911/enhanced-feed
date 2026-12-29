@@ -62,7 +62,13 @@ android {
 
     lint {
         checkReleaseBuilds = false
+        // CI runs lintDebug and keeps the HTML/XML report as an artifact; findings don't fail the build.
         abortOnError = false
+    }
+
+    testOptions {
+        // JVM unit tests cover pure logic; any Android stub they touch returns a default instead of throwing.
+        unitTests.isReturnDefaultValues = true
     }
 }
 
@@ -81,4 +87,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.savedstate)
+    implementation(libs.blur.engine.view)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.serialization.json)
 }

@@ -3,6 +3,8 @@
 agp = "9.5.3"
 kotlin = "2.4.21"
 
+shizuku = "13.1.5"
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
@@ -25,3 +27,14 @@ coil-compose = "io.coil-kt:coil-compose:2.7.0"
 androidx-lifecycle-runtime = "androidx.lifecycle:lifecycle-runtime:2.9.4"
 androidx-lifecycle-viewmodel = "androidx.lifecycle:lifecycle-viewmodel:2.9.4"
 androidx-savedstate = "androidx.savedstate:savedstate:1.3.3"
+# Glass fallbacks (feed-parity): blurred wallpaper copy and the Shizuku live wallpaper capture,
+# versions from Origami's catalogue.
+blur-engine-view = "io.github.mrsluffy:blur-view:1.0.1"
+shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
+shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
+# JVM unit tests (pure logic: host glass parsing, ranking, clustering).
+junit = "junit:junit:4.13.2"
+# Parity fixtures (app/src/test/resources, from Origami fold/parity): parsed with the JSON element
+# API only, so no serialization plugin. Same version as Origami's catalogue. Not org.json: the
+# Android stub answers empties in JVM tests.
+kotlinx-serialization-json = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0"

@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Both optional and asked for only from Feed settings: the weather pill (approximate
          location) and the greeting's first name (the owner's own contact card). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Glass fallback, asked for only from Feed settings: reading the static wallpaper to blur
+         a copy of it (WallpaperManager.getDrawable needs All files access, as in Origami). -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <!-- Optional, from Feed settings: lets the -1 page open stories and settings when the
+         launcher doesn't bind with BIND_ALLOW_ACTIVITY_STARTS (see OverlayActivityStarter). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:allowBackup="true"
@@ -29,7 +38,7 @@
         <activity
             android:name=".FeedSettingsActivity"
             android:exported="false"
-            android:label="@string/fold_feed_settings_title"
+            android:label="@string/enhanced_feed_settings_title"
             android:parentActivityName=".FeedActivity" />
 
         <!-- Launcher overlay (-1 screen) provider: launchers with a feed picker (Lawnchair-style,
@@ -51,5 +60,26 @@
                 android:name="service.api.version"
                 android:value="7" />
         </service>
+
+        <!-- Feed settings > Share debug logs: the report goes to the share sheet as a file, since a
+             few hundred KB of text in the intent can exceed the Binder transaction limit. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.debugreport"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/debug_report_paths" />
+        </provider>
+
+        <!-- Receives the Shizuku binder, for the live wallpaper capture of the glass fallback. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
     </application>
 </manifest>

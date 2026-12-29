@@ -48,4 +48,15 @@ class FeedSettingsActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Access and permissions are granted in the system's own screens: re-read them.
+        resumes.value++
+    }
+
+    companion object {
+        /** Bumped on every resume, so settings re-check access, permissions and Shizuku. */
+        val resumes = kotlinx.coroutines.flow.MutableStateFlow(0)
+    }
 }
