@@ -1104,6 +1104,8 @@ internal class FeedOverlayWindow(
 
     fun openSettings() = startFromOverlay(Intent(context, FeedSettingsActivity::class.java), "Feed settings")
 
+    fun openInterests() = startFromOverlay(FeedSettingsActivity.interestsIntent(context), "Your interests")
+
     fun startActivityFromFeed(intent: Intent) = startFromOverlay(intent, "share sheet")
 
     /** Times the feed's window lost focus, for [startFromOverlay]'s check. */

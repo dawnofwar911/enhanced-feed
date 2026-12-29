@@ -65,6 +65,8 @@ object StoryClusterer {
         val entities: List<Set<String>>,
         /** Pairs of cluster indices (into [clusters]) about the same event, kept apart only by the size cap. */
         val siblings: Set<Pair<Int, Int>>,
+        /** Per input: its entity phrases, each the set of its tokens ("Lando Norris" = {lando, norris}). */
+        val phrases: List<List<Set<String>>> = emptyList(),
     )
 
     private val STOP = setOf(
@@ -210,6 +212,29 @@ object StoryClusterer {
         return out
     }
 
+    /**
+     * How [text] writes [phrase] (tokens as [cluster] returns them): the longest run of words whose
+     * tokens are in the phrase, as written ("Lando Norris", "NHS"), or null when it isn't there.
+     */
+    fun phraseLabel(phrase: Set<String>, text: String): String? {
+        if (phrase.isEmpty()) return null
+        var best: List<String> = emptyList()
+        for (ws in sentences(text)) {
+            val run = ArrayList<String>()
+            for (w in ws) {
+                val lower = w.lowercase()
+                val hit = w[0].isUpperCase() && (lower in phrase || norm(w) in phrase)
+                if (hit) {
+                    run += w.removeSuffix("'s")
+                    if (run.size > best.size) best = run.toList()
+                } else {
+                    run.clear()
+                }
+            }
+        }
+        return best.takeIf { it.isNotEmpty() }?.joinToString(" ")
+    }
+
     private class Link(val strength: Double, val i: Int, val j: Int)
 
     fun cluster(inputs: List<Input>, maxCluster: Int = MAX_CLUSTER): Result {
@@ -293,6 +318,6 @@ object StoryClusterer {
             val b = clusterOf[j]
             if (a == b) null else minOf(a, b) to maxOf(a, b)
         }
-        return Result(clusters, ents.map { e -> e.flatten().toSet() }, siblings)
+        return Result(clusters, ents.map { e -> e.flatten().toSet() }, siblings, ents)
     }
 }

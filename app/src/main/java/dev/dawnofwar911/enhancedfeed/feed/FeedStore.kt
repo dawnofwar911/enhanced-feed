@@ -19,6 +19,10 @@ package dev.dawnofwar911.enhancedfeed.feed
 
 import android.content.Context
 import android.content.SharedPreferences
+import dev.dawnofwar911.enhancedfeed.learning.InterestCodec
+import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
+import dev.dawnofwar911.enhancedfeed.learning.InterestMigration
+import dev.dawnofwar911.enhancedfeed.learning.InterestModel
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +33,8 @@ import org.json.JSONObject
 /**
  * Fold Launcher: everything the feed keeps on the device, in one small SharedPreferences file
  * ("fold_feed") plus the cached stories in filesDir. Nothing leaves the phone: the learning is
- * a handful of weights per topic, per source and per publisher.
+ * feed learning v2's interest model ([InterestModel], docs/LEARNING.md) under "learning_v2"; v1's
+ * "weights" key is read once to migrate and then left as it was.
  *
  * Shared by the launcher (the -1 screen) and the settings screen, which run in one process, so
  * changes made in settings reach the feed through the flows here.
@@ -41,8 +46,10 @@ class FeedStore private constructor(private val context: Context) {
     private val _sources = MutableStateFlow(loadSources())
     val sources: StateFlow<List<FeedSource>> = _sources.asStateFlow()
 
-    private val _weights = MutableStateFlow(loadWeights())
-    val weights: StateFlow<Map<String, Double>> = _weights.asStateFlow()
+    private val _interests = MutableStateFlow(loadInterests())
+
+    /** What the feed has learned (feed learning v2). Change it with [learn]. */
+    val interests: StateFlow<InterestModel> = _interests.asStateFlow()
 
     private val _hidden = MutableStateFlow(loadHidden())
     val hidden: StateFlow<Set<String>> = _hidden.asStateFlow()
@@ -78,12 +85,12 @@ class FeedStore private constructor(private val context: Context) {
     data class StripSettings(val football: Boolean = true, val f1: Boolean = true, val weather: Boolean = true)
 
     /** What an action changed, so the feed can offer Undo. */
-    data class Snapshot(val weights: Map<String, Double>, val hidden: Set<String>, val sources: List<FeedSource>)
+    data class Snapshot(val interests: InterestModel, val hidden: Set<String>, val sources: List<FeedSource>)
 
-    fun snapshot() = Snapshot(_weights.value, _hidden.value, _sources.value)
+    fun snapshot() = Snapshot(_interests.value, _hidden.value, _sources.value)
 
     fun restore(snapshot: Snapshot) {
-        saveWeights(snapshot.weights)
+        saveInterests(snapshot.interests)
         saveHidden(snapshot.hidden)
         saveSources(snapshot.sources)
     }
@@ -130,43 +137,54 @@ class FeedStore private constructor(private val context: Context) {
 
     // ---- Learning ----
 
-    private fun loadWeights(): Map<String, Double> = runCatching {
+    /** v1's weights (key to multiplier, 0 = muted), as Origami and Enhanced Feed before v2 kept them. */
+    private fun loadV1Weights(): Map<String, Double> = runCatching {
         val o = JSONObject(prefs.getString(KEY_WEIGHTS, null) ?: return emptyMap())
         o.keys().asSequence().associateWith { o.optDouble(it, 1.0) }
     }.getOrDefault(emptyMap())
 
-    private fun saveWeights(map: Map<String, Double>) {
-        prefs.edit().putString(KEY_WEIGHTS, JSONObject(map.mapValues { it.value }).toString()).apply()
-        _weights.value = map
-    }
-
-    fun weight(key: String): Double = _weights.value[key] ?: 1.0
-
-    /** Multiplies one weight, kept between [MIN_WEIGHT] and [MAX_WEIGHT]; a muted (0) weight stays muted. */
-    fun nudge(key: String, factor: Double) {
-        val now = _weights.value[key] ?: 1.0
-        if (now == 0.0) return
-        saveWeights(_weights.value + (key to (now * factor).coerceIn(MIN_WEIGHT, MAX_WEIGHT)))
-    }
-
-    fun nudgeAll(changes: List<Pair<String, Double>>) {
-        val map = _weights.value.toMutableMap()
-        changes.forEach { (key, factor) ->
-            val now = map[key] ?: 1.0
-            if (now != 0.0) map[key] = (now * factor).coerceIn(MIN_WEIGHT, MAX_WEIGHT)
+    /** The v2 model; on the first run after the update, migrated from v1's weights (kept as they were). */
+    private fun loadInterests(): InterestModel {
+        val now = System.currentTimeMillis()
+        prefs.getString(KEY_LEARNING, null)?.let { text ->
+            InterestCodec.decode(text)?.let { return it.pruned(now, weakToo = true) }
         }
-        saveWeights(map)
+        val migrated = InterestMigration.fromV1(loadV1Weights(), now)
+        prefs.edit().putString(KEY_LEARNING, InterestCodec.encode(migrated)).apply()
+        return migrated
     }
 
-    fun mute(key: String) = saveWeights(_weights.value + (key to 0.0))
+    private fun saveInterests(model: InterestModel) {
+        synchronized(this) {
+            prefs.edit().putString(KEY_LEARNING, InterestCodec.encode(model)).apply()
+            _interests.value = model
+        }
+    }
 
-    fun unmute(key: String) = saveWeights(_weights.value - key)
+    /** Changes the learning: [change] gets the current model and returns the new one. */
+    fun learn(change: (InterestModel) -> InterestModel) {
+        synchronized(this) {
+            val old = _interests.value
+            val next = change(old)
+            if (next !== old) saveInterests(next)
+        }
+    }
 
-    fun mutedPublishers(): List<String> =
-        _weights.value.filter { it.key.startsWith(PUBLISHER) && it.value == 0.0 }.keys.map { it.removePrefix(PUBLISHER) }.sorted()
+    /** One key's multiplier now (1 when unknown, 0 when muted). */
+    fun weight(key: String): Double = _interests.value.multiplier(key, System.currentTimeMillis())
 
+    fun mute(key: String, label: String? = null) = learn { it.mute(key, true, System.currentTimeMillis(), label) }
+
+    fun unmute(key: String) = learn { it.mute(key, false, System.currentTimeMillis()) }
+
+    fun mutedPublishers(): List<String> = _interests.value.interests
+        .filter { it.key.startsWith(PUBLISHER) && it.value.muted }
+        .map { (key, i) -> i.label.ifBlank { key.removePrefix(PUBLISHER) } }
+        .sorted()
+
+    /** "Reset all learning": every interest, pin and mute, plus hidden and liked stories. */
     fun resetLearning() {
-        saveWeights(emptyMap())
+        saveInterests(InterestModel())
         saveHidden(emptySet())
         prefs.edit().remove(KEY_LIKED).apply()
         _liked.value = emptySet()
@@ -250,7 +268,8 @@ class FeedStore private constructor(private val context: Context) {
     /** The raw string stored under [key], or null when never set. */
     internal fun rawString(key: String): String? = prefs.getString(key, null)
 
-    internal fun importWeights(map: Map<String, Double>) = saveWeights(map)
+    /** The model after Origami's v1 weights were merged in (FeedImportPlan.planInterests). */
+    internal fun importInterests(model: InterestModel) = saveInterests(model)
 
     /** The backdrop opacity as Origami stored it: 30-90, or -1 for the default. */
     internal fun importOpacity(percent: Int) {
@@ -324,6 +343,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_SOURCES = "sources"
         private const val KEY_KNOWN_DEFAULTS = "known_defaults"
         private const val KEY_WEIGHTS = "weights"
+        private const val KEY_LEARNING = "learning_v2"
         private const val KEY_HIDDEN = "hidden"
         private const val KEY_LIKED = "liked"
         private const val KEY_STRIP_FOOTBALL = "strip_football"
@@ -345,6 +365,7 @@ class FeedStore private constructor(private val context: Context) {
         const val DEFAULT_OPACITY_DARK = 58
         const val DEFAULT_OPACITY_LIGHT = 65
 
+        /** v1's weight range; v2 keeps it as e^±[InterestModel.MAX_LOG]. */
         const val MIN_WEIGHT = 0.25
         const val MAX_WEIGHT = 4.0
 
@@ -352,9 +373,9 @@ class FeedStore private constructor(private val context: Context) {
         const val SOURCE = "s:"
         const val PUBLISHER = "p:"
 
-        fun topicKey(topic: String) = TOPIC + topic.trim().lowercase()
-        fun sourceKey(sourceId: String) = SOURCE + sourceId
-        fun publisherKey(publisher: String) = PUBLISHER + publisher.trim().lowercase()
+        fun topicKey(topic: String) = InterestKeys.topic(topic)
+        fun sourceKey(sourceId: String) = InterestKeys.source(sourceId)
+        fun publisherKey(publisher: String) = InterestKeys.publisher(publisher)
 
         @Volatile
         private var instance: FeedStore? = null

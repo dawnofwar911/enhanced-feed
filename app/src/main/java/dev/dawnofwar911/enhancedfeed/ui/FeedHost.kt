@@ -69,6 +69,9 @@ interface FeedHost {
 
     fun openSettings()
 
+    /** "Your interests" (feed learning v2), from "Why this story?"; settings when the host can't. */
+    fun openInterests() = openSettings()
+
     /**
      * Starts [intent] (the share sheet) from the feed. The launcher overlay sends it in a way
      * Android's background activity launch rules allow; the activity starts it normally.
