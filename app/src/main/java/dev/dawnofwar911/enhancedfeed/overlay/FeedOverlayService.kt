@@ -30,6 +30,7 @@ import com.google.android.libraries.launcherclient.ILauncherOverlay
 import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.FEED_TAG
+import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 
 /**
  * The -1 screen provider launchers bind to (action com.android.launcher3.WINDOW_OVERLAY, data
@@ -47,6 +48,8 @@ class FeedOverlayService : Service() {
         val client = describe(intent)
         Log.i(FEED_TAG, "overlay: bound by $client")
         FeedDiagnostics.overlaySelected = true
+        // Settings > Launcher: which launcher has the feed as its -1 page (app://<package>:<uid>).
+        intent?.data?.host?.substringBefore(':')?.let { runCatching { FeedStore.get(this).noteLauncher(it) } }
         val key = intent?.data?.toString().orEmpty()
         // Android caches the binder per bind intent while this service lives, so a launcher that
         // binds again after unbinding can be handed the binder it had before. Bindings are

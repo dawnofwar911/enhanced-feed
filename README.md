@@ -31,10 +31,18 @@ Samsung phone, open Enhanced Feed as an app instead.
 
 ### Glass on phones without compositor blur
 Where the system can't blur behind windows (some ROMs, or the developer option off), the feed
-blurs its own copy of the wallpaper: allow wallpaper access in Feed settings for a
+blurs its own copy of the wallpaper: allow wallpaper access in Settings → Look for a
 static wallpaper, or turn on live wallpaper capture (needs [Shizuku](https://shizuku.rikka.app/))
 for a live one. In a launcher the copy is preferred anyway, since it blurs only the wallpaper and
 not the home screen sliding behind the feed.
+
+## Settings
+Customise in the feed (or ⋮ → Customise feed) opens settings at **Your feed**. The home page has
+Your feed (topics and publications), Interests & learning, Top strip (pills and their order), Look
+(glass, transparency, wallpaper, theme), Launcher (whether a launcher shows the feed as its -1 page,
+and how to set it up) and About & troubleshooting (debug report), plus search. The design follows
+Origami's settings, with two panes on an unfolded Fold. Every setting and why it is where it is:
+[docs/SETTINGS.md](docs/SETTINGS.md).
 
 Status: reader (M1), launcher overlay (M2), glass and diagnostics (M3), feed learning v2 and the
 one-time Origami handover done. Enhanced Feed is the single source of truth for feed behaviour; what
