@@ -34,3 +34,7 @@ shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuk
 shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
 # JVM unit tests (pure logic: host glass parsing, ranking, clustering).
 junit = "junit:junit:4.13.2"
+# Parity fixtures (app/src/test/resources, from Origami fold/parity): parsed with the JSON element
+# API only, so no serialization plugin. Same version as Origami's catalogue. Not org.json: the
+# Android stub answers empties in JVM tests.
+kotlinx-serialization-json = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0"

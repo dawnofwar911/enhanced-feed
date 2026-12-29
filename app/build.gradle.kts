@@ -92,4 +92,5 @@ dependencies {
     implementation(libs.shizuku.provider)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.serialization.json)
 }
