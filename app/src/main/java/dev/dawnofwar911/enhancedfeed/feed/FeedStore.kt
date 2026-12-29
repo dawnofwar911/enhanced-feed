@@ -19,6 +19,7 @@ package dev.dawnofwar911.enhancedfeed.feed
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import dev.dawnofwar911.enhancedfeed.learning.InterestCodec
 import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
 import dev.dawnofwar911.enhancedfeed.learning.InterestMigration
@@ -150,13 +151,13 @@ class FeedStore private constructor(private val context: Context) {
             InterestCodec.decode(text)?.let { return it.pruned(now, weakToo = true) }
         }
         val migrated = InterestMigration.fromV1(loadV1Weights(), now)
-        prefs.edit().putString(KEY_LEARNING, InterestCodec.encode(migrated)).apply()
+        prefs.edit { putString(KEY_LEARNING, InterestCodec.encode(migrated)) }
         return migrated
     }
 
     private fun saveInterests(model: InterestModel) {
         synchronized(this) {
-            prefs.edit().putString(KEY_LEARNING, InterestCodec.encode(model)).apply()
+            prefs.edit { putString(KEY_LEARNING, InterestCodec.encode(model)) }
             _interests.value = model
         }
     }

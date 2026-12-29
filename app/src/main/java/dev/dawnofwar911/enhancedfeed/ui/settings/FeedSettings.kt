@@ -109,7 +109,7 @@ import kotlinx.coroutines.launch
 fun FeedSettingsScreen(
     onBack: () -> Unit,
     onFootballTeams: () -> Unit,
-    onInterests: () -> Unit = {},
+    onInterests: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
