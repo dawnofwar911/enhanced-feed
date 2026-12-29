@@ -16,7 +16,7 @@
          launcher doesn't bind with BIND_ALLOW_ACTIVITY_STARTS (see OverlayActivityStarter). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
-    <!-- Which browser handles Custom Tabs (StoryTabs binds it for the -1 page's story sheets). -->
+    <!-- Which browser handles Custom Tabs (StoryTabs binds it for the -1 page's story tabs). -->
     <queries>
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />

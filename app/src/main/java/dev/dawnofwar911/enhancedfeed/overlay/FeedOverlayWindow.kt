@@ -178,15 +178,15 @@ internal class FeedOverlayWindow(
     private val recoveries = ArrayDeque<Long>()
 
     /**
-     * Story opened (in its sheet), for the dwell signal: counted when the launcher resumes, or
-     * when the sheet reports it closed ([StoryTabs.onClosed]), whichever comes first.
+     * Story opened (in its tab), for the dwell signal: counted when the launcher resumes, or
+     * when the tab reports it closed ([StoryTabs.onClosed]), whichever comes first.
      */
     private var openedItem: FeedItem? = null
     private var openedAt = 0L
 
     /** This window holds the shared Custom Tabs connection ([StoryTabs]) while its feed shows. */
     private var holdsStoryTabs = false
-    private val storySheetClosed: () -> Unit = { countDwell("story sheet closed") }
+    private val storyTabClosed: () -> Unit = { countDwell("story tab closed") }
 
     private val repository by lazy { FeedRepository.get(service) }
     private val store by lazy { FeedStore.get(service) }
@@ -355,7 +355,7 @@ internal class FeedOverlayWindow(
         if (progress > 0f) FeedViewMemory.noteClosed()
         progress = 0f
         holdStoryTabs(false)
-        if (StoryTabs.onClosed === storySheetClosed) StoryTabs.onClosed = null
+        if (StoryTabs.onClosed === storyTabClosed) StoryTabs.onClosed = null
         peekPx = 0f
         interactive = false
         unregisterBack()
@@ -1000,7 +1000,7 @@ internal class FeedOverlayWindow(
         if (!this.started && wasStarted) runCatching { FeedImages.persist(service) }
     }
 
-    /** The open story's dwell time, once: the first of the launcher's resume and the sheet closing. */
+    /** The open story's dwell time, once: the first of the launcher's resume and the tab closing. */
     private fun countDwell(why: String) {
         val item = openedItem ?: return
         openedItem = null
@@ -1009,7 +1009,7 @@ internal class FeedOverlayWindow(
         FeedLearning.dwell(store, item, ms)
     }
 
-    /** The Custom Tabs connection, held while the feed shows so a story's sheet opens fast. */
+    /** The Custom Tabs connection, held while the feed shows so a story's tab opens fast. */
     private fun holdStoryTabs(hold: Boolean) {
         if (hold == holdsStoryTabs) return
         holdsStoryTabs = hold
@@ -1115,7 +1115,7 @@ internal class FeedOverlayWindow(
         FeedLearning.opened(store, item)
         openedItem = item
         openedAt = SystemClock.elapsedRealtime()
-        StoryTabs.onClosed = storySheetClosed
+        StoryTabs.onClosed = storyTabClosed
         openUrl(item.link)
     }
 
@@ -1127,13 +1127,13 @@ internal class FeedOverlayWindow(
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val hideAnchor = Runnable { anchor.hide() }
 
-    // A story opens as a partial Custom Tab from StoryTabActivity (translucent, its own task), so
-    // the launcher never stops being visible and back slides the sheet away over the feed instead
-    // of playing One UI's return-to-home zoom. Without a Custom Tabs browser: the browser, as before.
+    // A story opens full screen in a full-height partial Custom Tab from StoryTabActivity
+    // (translucent, its own task), so the launcher never stops being visible and back takes the
+    // tab away over the feed instead of playing One UI's return-to-home zoom. Without a Custom Tabs browser: the browser, as before.
     fun openUrl(url: String) {
         val uri = Uri.parse(url)
         if (StoryTabs.provider(context) != null) {
-            startFromOverlay(StoryTabActivity.intent(context, uri), "story in a Custom Tab sheet")
+            startFromOverlay(StoryTabActivity.intent(context, uri), "story in a full-screen Custom Tab")
         } else {
             startFromOverlay(Intent(Intent.ACTION_VIEW, uri), "story in the browser")
         }
