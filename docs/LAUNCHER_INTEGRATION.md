@@ -126,3 +126,11 @@ binder if it isn't attached), and `BaseClientService` + `LauncherClientBridge` h
 Hosts that whitelist providers by signature (Lawnchair's and Origami's `FeedBridge`) need
 `dev.dawnofwar911.enhancedfeed` → `0xa5fc8e14`; see
 [PLAN.md](PLAN.md#signature-hash-for-launcher-whitelists).
+
+Since 2026-12-29 builds are rotated (APK Signature Scheme v3) to the private `feed-release` key,
+certificate SHA-256
+`51:D5:68:8B:77:5C:21:3A:6A:B4:F8:75:9C:80:15:FF:06:1B:33:5D:0A:40:2D:0E:F3:9A:F7:4C:33:70:A1:8C`
+(`Signature.hashCode()` `0x25353b74`). `0xa5fc8e14` (the retired, public CI key) still matches
+through the signing-certificate history, but hosts should trust the new certificate, preferably
+with `PackageManager.hasSigningCertificate(pkg, sha256Bytes, CERT_INPUT_SHA256)`, which follows the
+lineage. See [signing/README.md](../signing/README.md).
