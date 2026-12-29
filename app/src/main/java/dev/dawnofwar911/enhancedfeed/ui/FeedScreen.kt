@@ -598,8 +598,14 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                     pills = state.strip,
                                     look = look,
                                     onOpen = { host.openUrl(it) },
+                                    modifier = Modifier.onGloballyPositioned { c ->
+                                        val b = c.boundsInRoot()
+                                        host.onStripBounds(android.graphics.Rect(0, b.top.roundToInt(), Int.MAX_VALUE, b.bottom.roundToInt()))
+                                    },
                                 )
                             }
+                        } else {
+                            host.onStripBounds(null)
                         }
                         item(key = "foryou", span = StaggeredGridItemSpan.FullLine) {
                             Row(
