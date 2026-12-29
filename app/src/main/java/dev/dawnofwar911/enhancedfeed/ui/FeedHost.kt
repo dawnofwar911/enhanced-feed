@@ -28,8 +28,8 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedItem
 
 /**
  * What the feed UI needs from whatever shows it. In Origami this was the launcher's overlay
- * (FoldFeedOverlay) and its panel view; here it is [dev.dawnofwar911.enhancedfeed.FeedActivity],
- * and from milestone 2 the overlay window too.
+ * (FoldFeedOverlay) and its panel view; here it is [dev.dawnofwar911.enhancedfeed.FeedActivity]
+ * and the launcher overlay window ([dev.dawnofwar911.enhancedfeed.overlay.FeedOverlayWindow]).
  */
 interface FeedHost {
     /** The story list's scroll state, owned by the host so recomposition never resets it. */
@@ -49,6 +49,12 @@ interface FeedHost {
     fun openUrl(url: String)
 
     fun openSettings()
+
+    /**
+     * Where the pill row is, in the feed's root coordinates (null when there is none). The launcher
+     * overlay leaves horizontal swipes there to the pills instead of closing the feed.
+     */
+    fun onStripBounds(bounds: android.graphics.Rect?) = Unit
 }
 
 /** Material 3 with the wallpaper's dynamic colours, light or dark (Origami used the launcher theme). */
