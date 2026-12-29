@@ -162,7 +162,7 @@ fun useGlassFallback(context: Context): Boolean {
  * Whether the wallpaper was live on each screen of a foldable, ported from Origami. The cover and
  * inner screens can have different wallpapers (a static one outside, a live one inside), so glass
  * can blur on one screen and need the live wallpaper capture on the other. The feed notes what it
- * finds on each screen (when it opens and after a fold/unfold), so Feed settings opened on one
+ * finds on each screen (when it opens and after a fold/unfold), so Settings opened on one
  * screen can still say what the other needs.
  */
 object FoldScreenWallpapers {

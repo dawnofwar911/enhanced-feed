@@ -108,7 +108,7 @@ private fun settingsIndex(): List<SettingsSearch.Entry> {
         e(R.string.settings_strip_order, R.string.settings_strip_order_note, SettingsRoute.TOP_STRIP, "pills arrange sort move"),
         e(R.string.feed_glass_background, R.string.feed_glass_background_description, SettingsRoute.LOOK, "blur frosted transparency wallpaper"),
         e(R.string.settings_glass_style, R.string.settings_glass_style_liquid_description, SettingsRoute.LOOK, "liquid standard blur"),
-        e(R.string.settings_transparency, R.string.fold_feed_background_opacity_description, SettingsRoute.LOOK, "opacity background see-through backdrop"),
+        e(R.string.fold_feed_background_opacity, R.string.fold_feed_background_opacity_description, SettingsRoute.LOOK, "opacity background see-through backdrop"),
         e(R.string.glass_live_wallpaper_capture_label, R.string.glass_live_wallpaper_capture_description, SettingsRoute.LOOK, "shizuku frame rate fps wallpaper access"),
         e(R.string.settings_theme, R.string.settings_theme_search, SettingsRoute.LOOK, "dark light night mode"),
         e(R.string.feed_allow_contacts, R.string.feed_allow_contacts_description, SettingsRoute.LOOK, "greeting name contacts permission"),

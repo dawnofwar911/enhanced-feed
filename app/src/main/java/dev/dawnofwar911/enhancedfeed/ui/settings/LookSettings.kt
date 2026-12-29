@@ -131,13 +131,13 @@ fun LookSettings(navigator: SettingsNavigator) {
             ExpandAndShrink(visible = glassOn || host?.enabled == true) {
                 if (hostOpacity != null) {
                     PreferenceTemplate(
-                        title = { Text(stringResource(R.string.settings_transparency)) },
-                        description = { Text(stringResource(R.string.settings_transparency_host, (hostOpacity * 100).roundToInt())) },
+                        title = { Text(stringResource(R.string.fold_feed_background_opacity)) },
+                        description = { Text(stringResource(R.string.settings_opacity_host, (hostOpacity * 100).roundToInt())) },
                         enabled = false,
                     )
                 } else {
                     SliderPreference(
-                        label = stringResource(R.string.settings_transparency),
+                        label = stringResource(R.string.fold_feed_background_opacity),
                         value = opacityValue,
                         onValueChangeFinished = { store.setBackgroundOpacity(it) },
                         valueRange = FeedStore.MIN_OPACITY..FeedStore.MAX_OPACITY,

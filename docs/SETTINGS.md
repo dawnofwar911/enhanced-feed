@@ -19,11 +19,11 @@ a page shrinking under a predictive back swipe.
 
 | Page | What is on it |
 | --- | --- |
-| **Home** | The categories below, each with its current values (topics and publications followed, interests learned, pills on, glass and transparency, which launcher has the feed, version). Search button: finds any setting by name or keyword and opens its page. |
+| **Home** | The categories below, each with its current values (topics and publications followed, interests learned, pills on, glass and background opacity, which launcher has the feed, version). Search button: finds any setting by name or keyword and opens its page. |
 | **Your feed** ("What you follow") | Topics as chips: Following (tap to stop), Suggested (presets and topics switched off; tap to follow), add any topic. Publications (RSS/Atom) with on/off, remove your own, add by URL. **Customise** in the feed opens this page (home behind it). |
 | **Interests & learning** | Your interests (opens the list: followed, people/teams/companies/places, topics, outlets, muted; follow, mute or reset any), what "Why this story?" shows, Start over: Fresh start, Reset all learning. "Why this story? › Your interests" in the feed opens Your interests on its own, so back returns to the feed. |
 | **Top strip** | Pills: Football (switch, and the row opens Football teams), Formula 1, Weather (asks for approximate location when switched on). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
-| **Look** | Glass background, Glass style (Standard / Liquid glass), Transparency (the backdrop opacity; shows the launcher's value when it sends one). Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku, frame rate). Theme & greeting: light and dark (follows the launcher's theme on its -1 page, else the system's; shows which now) and greet you by name (contacts). A note says when the launcher's glass overrides these. |
+| **Look** | Glass background, Glass style (Standard / Liquid glass), Background opacity (shows the launcher's value when it sends one). Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku, frame rate). Theme & greeting: light and dark (follows the launcher's theme on its -1 page, else the system's; shows which now) and greet you by name (contacts). A note says when the launcher's glass overrides these. |
 | **Launcher** | Status: which launcher last showed the feed as its -1 page (and whether it is showing now), the phone's home app. Set up: Origami's steps, other launchers. Permissions: display over other apps (for launchers that block activity starts). |
 | **About & troubleshooting** | Version, source code, Share debug logs, Copy feed diagnostics. |
 
@@ -41,7 +41,7 @@ unchanged, so nothing needs migrating except where noted.
 | Pill order (`strip_order`, new) | **Add** | Asked for. Unset keeps the original soonest-first order, so nobody's strip changes until they order it. |
 | Glass background (`pref_glassBlurEnabled`) | **Keep, move** to Look | |
 | Liquid glass style switch (`pref_glassBlurStyle`) | **Keep, change control** to Look › Glass style | A choice of style is a list in Origami, not a switch; same key and values (`standard` / `liquid_glass`). |
-| Background opacity (`background_opacity`) | **Keep, rename** to Look › Transparency | Shown only when glass is on (it does nothing otherwise); disabled with the launcher's value when the launcher sends `glass.opacity`. |
+| Background opacity (`background_opacity`) | **Keep, move** to Look | Kept as "opacity" (not "transparency": higher means more opaque). Shown only when glass is on (it does nothing otherwise); disabled with the launcher's value when the launcher sends `glass.opacity`. |
 | Wallpaper group (wallpaper access, `pref_glassLiveWallpaperCapture`, `pref_glassLiveWallpaperFps`) | **Keep, move** to Look | Still shown only while something is missing. |
 | Glass radius (`pref_glassBlurRadius`) | **Keep (no UI)** | Not a setting in EF's UI; used as the default radius when the launcher sends none. |
 | "Glass follows your launcher" note | **Keep, move** to Look | |
