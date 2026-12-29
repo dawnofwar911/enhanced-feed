@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.App" parent="android:Theme.Material.NoActionBar">
+    <!-- Follows the system light/dark setting; Compose draws everything on top. -->
+    <style name="Theme.App" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <!-- Glass background: the wallpaper shows behind the feed, blurred by the compositor
+         (FeedActivity sets the blur radius), under the feed's own scrim. -->
+    <style name="Theme.App.Glass">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 </resources>

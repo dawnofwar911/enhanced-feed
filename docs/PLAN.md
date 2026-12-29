@@ -54,8 +54,9 @@ attribution in NOTICE. Launcher-only parts get replaced:
 ## Milestones
 - [x] **M0 Scaffold**: reader placeholder, overlay AIDL compiles, overlay service present but disabled,
   signed CI build, rolling `feed-nightly` release.
-- [ ] **M1 Reader**: port the feed data layer and FeedScreen; Google News + RSS sources, strip pills,
-  on-device learning, background refresh via WorkManager. Usable as a normal app.
+- [x] **M1 Reader**: port the feed data layer and FeedScreen; Google News + RSS sources, strip pills,
+  on-device learning, refresh as Origami does it (when the feed opens, stale after an hour, strip every
+  2 min while it shows; Origami has no background worker, so none was added). Usable as a normal app.
 - [ ] **M2 Overlay**: implement FeedOverlayService (window on the launcher token, scroll protocol,
   status callbacks), enable it, test in Lawnchair 16 and Neo Launcher.
 - [ ] **M3 Glass + polish**: liquid glass, settings, per-launcher quirks, README compatibility table.
