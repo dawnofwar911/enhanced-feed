@@ -23,6 +23,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.util.Log
+import androidx.core.content.edit
 import dev.dawnofwar911.enhancedfeed.glance.GlanceF1
 import dev.dawnofwar911.enhancedfeed.glance.FootballStripLive
 import dev.dawnofwar911.enhancedfeed.glance.GlanceFootball
@@ -174,7 +175,7 @@ object FeedStrip {
         }
         anchors.keys.retainAll(book.all.filter { it.state == GlanceFootball.State.LIVE }.mapTo(HashSet()) { it.id })
 
-        state.edit().putString(KEY_SEEN, FootballStripLive.encode(book.toSeen())).apply()
+        state.edit { putString(KEY_SEEN, FootballStripLive.encode(book.toSeen())) }
         val teamIds = teams.map { it.espnId }
         liveWindow = book.liveWindow(teamIds)
         nextLiveWindowAt = book.nextWindowAt(teamIds)
