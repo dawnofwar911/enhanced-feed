@@ -38,3 +38,7 @@ junit = "junit:junit:4.13.2"
 # API only, so no serialization plugin. Same version as Origami's catalogue. Not org.json: the
 # Android stub answers empties in JVM tests.
 kotlinx-serialization-json = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0"
+# Football live parsing tests (GlanceFootballParseTest, FootballStripLiveTest, from Enhanced
+# Glance): the real org.json, so ESPN responses parse on the JVM as on the phone (the Android stub
+# answers empties). Same version as Enhanced Glance.
+org-json = "org.json:json:20240303"
