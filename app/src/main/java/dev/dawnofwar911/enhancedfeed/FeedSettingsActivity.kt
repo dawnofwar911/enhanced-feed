@@ -38,8 +38,10 @@ import dev.dawnofwar911.enhancedfeed.ui.settings.InterestsScreen
 /**
  * The feed's settings (Origami's "Feed sources & topics" page, plus its football teams picker), and
  * "Your interests" (feed learning v2), opened straight from "Why this story?" with [interestsIntent].
+ * Opened from the launcher's -1 page it is [OverlaySettingsActivity] instead, the same screens in a
+ * translucent window, so the launcher and the feed stay on screen underneath.
  */
-class FeedSettingsActivity : ComponentActivity() {
+open class FeedSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -83,8 +85,12 @@ class FeedSettingsActivity : ComponentActivity() {
 
         private const val EXTRA_INTERESTS = "interests"
 
-        /** Opens "Your interests" directly. */
-        fun interestsIntent(context: Context): Intent =
-            Intent(context, FeedSettingsActivity::class.java).putExtra(EXTRA_INTERESTS, true)
+        /** Opens "Your interests" directly (over the launcher's -1 page with [overlay]). */
+        fun interestsIntent(context: Context, overlay: Boolean = false): Intent =
+            intent(context, overlay).putExtra(EXTRA_INTERESTS, true)
+
+        /** Opens the settings: [OverlaySettingsActivity] from the launcher's -1 page, else this. */
+        fun intent(context: Context, overlay: Boolean = false): Intent =
+            Intent(context, if (overlay) OverlaySettingsActivity::class.java else FeedSettingsActivity::class.java)
     }
 }
