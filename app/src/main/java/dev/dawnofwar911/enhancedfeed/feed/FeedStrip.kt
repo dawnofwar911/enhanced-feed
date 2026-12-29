@@ -23,13 +23,17 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.util.Log
+import androidx.core.content.edit
 import dev.dawnofwar911.enhancedfeed.glance.GlanceF1
+import dev.dawnofwar911.enhancedfeed.glance.FootballStripLive
 import dev.dawnofwar911.enhancedfeed.glance.GlanceFootball
+import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballClock
 import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballTeams
 import dev.dawnofwar911.enhancedfeed.glance.GlanceNet
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -50,6 +54,8 @@ object FeedStrip {
     private const val HOUR = 60 * MINUTE
     private const val DAY = 24 * HOUR
     private const val MAX_TEAMS = 4
+    private const val FOOTBALL_STATE_FILE = "strip_football"
+    private const val KEY_SEEN = "seen"
 
     suspend fun load(context: Context, settings: FeedStore.StripSettings, now: Long = System.currentTimeMillis()): List<StripItem> =
         coroutineScope {
@@ -82,50 +88,162 @@ object FeedStrip {
 
     // ---- Football ----
 
-    private suspend fun football(context: Context, now: Long): List<StripItem> = coroutineScope {
+    /**
+     * A followed match is in its live window (5 min before kick-off to 5 min after full time), as
+     * of the last load: the feed then refreshes the strip every [GlanceFootball.LIVE_POLL_MS] while
+     * it is on screen, and at once when it opens. Nothing runs off screen.
+     */
+    @Volatile var liveWindow = false
+        private set
+
+    /** When the next followed match's live window opens, as of the last load, or null. */
+    @Volatile var nextLiveWindowAt: Long? = null
+        private set
+
+    /** When each live match's shown minute started, for the pill's local ticker (Enhanced Glance's anchors). */
+    private val anchors = ConcurrentHashMap<String, GlanceFootballClock.Anchor>()
+
+    /**
+     * Enhanced Feed, ported from Enhanced Glance (PR #5): the team page alone misses a match in
+     * progress (its nextEvent is already the next fixture, edge-cached for minutes), so each team's
+     * matches come from its fixtures list, team page, results when a match may have just been
+     * played, and what was seen before ([FootballStripLive]); a match in its live window is read
+     * from the league scoreboard, then the summary.
+     */
+    private suspend fun football(context: Context, now: Long): List<StripItem> {
         val prefs = FeedPrefs.get(context)
         val teams = GlanceFootballTeams.decode(
             prefs.smartspaceFootballTeams.get(),
             prefs.smartspaceFootballTeamId.get(),
             prefs.smartspaceFootballLeague.get(),
         ).take(MAX_TEAMS)
-        teams.map { team ->
-            async {
-                safe {
-                    val url = GlanceFootball.teamUrl(team.espnId, team.league)
-                    // Short cache: the team page carries the live score.
-                    val json = GlanceNet.get(context, url, maxAgeMs = 2 * MINUTE)
-                    val match = GlanceFootball.parseTeam(json) ?: return@safe null
-                    // Show from a week before kick-off until 6 h after.
-                    if (match.kickOff - now > 7 * DAY || now - match.kickOff > 6 * HOUR) return@safe null
-                    val logos = logos(json)
-                    val live = match.state == GlanceFootball.State.LIVE
-                    val status = when (match.state) {
-                        GlanceFootball.State.LIVE -> match.clock?.let { if (it == "HT") "HT" else "Live $it" } ?: "Live"
-                        GlanceFootball.State.POST -> "FT"
-                        GlanceFootball.State.PRE -> null
-                    }
-                    StripItem.Football(
-                        key = "football:${match.id}",
-                        competition = match.competition,
-                        homeName = label(match.home, team),
-                        awayName = label(match.away, team),
-                        homeLogo = logos[match.home.teamId],
-                        awayLogo = logos[match.away.teamId],
-                        homeScore = match.home.score.takeIf { match.state != GlanceFootball.State.PRE },
-                        awayScore = match.away.score.takeIf { match.state != GlanceFootball.State.PRE },
-                        kickOff = match.kickOff,
-                        status = status,
-                        live = live,
-                        url = "https://www.espn.co.uk/football/match/_/gameId/${match.id}",
-                    )
+        if (teams.isEmpty()) {
+            liveWindow = false
+            nextLiveWindowAt = null
+            return emptyList()
+        }
+        val state = context.getSharedPreferences(FOOTBALL_STATE_FILE, Context.MODE_PRIVATE)
+        val book = FootballStripLive(FootballStripLive.decode(state.getString(KEY_SEEN, null)), now)
+        val logos = HashMap<String, String>()
+
+        // Fixtures (3 h) and the team page (1 h, crests and the next match), every team at once.
+        val pages = coroutineScope {
+            teams.map { team ->
+                async {
+                    val fixtures = safe {
+                        GlanceFootball.parseSchedule(
+                            GlanceNet.get(context, GlanceFootball.fixturesUrl(team.espnId, team.league), GlanceFootball.FIXTURES_MAX_AGE_MS),
+                        )
+                    }.orEmpty()
+                    val page = safe { GlanceNet.get(context, GlanceFootball.teamUrl(team.espnId, team.league), HOUR) }
+                    Triple(fixtures, page?.let { runCatching { GlanceFootball.parseTeam(it) }.getOrNull() }, page)
                 }
+            }.awaitAll()
+        }
+        pages.forEach { (fixtures, next, page) ->
+            fixtures.forEach { book.merge(it) }
+            next?.let { book.merge(it) }
+            page?.let { logos.putAll(logos(it)) }
+        }
+
+        // A schedule that only shows the next fixture: was the previous one just played? (results, 30 min)
+        coroutineScope {
+            teams.filter { book.needsResultsCheck(it.espnId) }.map { team ->
+                async {
+                    safe {
+                        GlanceFootball.parseSchedule(
+                            GlanceNet.get(context, GlanceFootball.resultsUrl(team.espnId, team.league), GlanceFootball.RESULTS_MAX_AGE_MS),
+                        ).filter { now - it.kickOff in 0L until FootballStripLive.PREVIOUS_FIXTURE_MS }
+                    }.orEmpty()
+                }
+            }.awaitAll()
+        }.flatten().forEach { book.merge(it) }
+
+        // Live: the scoreboard (else the summary), once per match even when two followed teams meet.
+        val live = teams.flatMap { book.liveCandidates(it.espnId) }.distinctBy { it.id }
+        coroutineScope {
+            live.map { m -> async { safe { liveFetch(context, m) } } }.awaitAll()
+        }.filterNotNull().forEach { (fresh, seenAt) ->
+            book.merge(fresh)
+            val merged = book.match(fresh.id) ?: return@forEach
+            val anchor = GlanceFootballClock.anchor(merged, seenAt)
+            if (anchor == null) {
+                anchors.remove(merged.id)
+            } else {
+                anchors[merged.id] = GlanceFootballClock.refine(anchors[merged.id], anchor, seenAt)
             }
-        }.awaitAll().filterNotNull().distinctBy { it.key }
+        }
+        anchors.keys.retainAll(book.all.filter { it.state == GlanceFootball.State.LIVE }.mapTo(HashSet()) { it.id })
+
+        state.edit { putString(KEY_SEEN, FootballStripLive.encode(book.toSeen())) }
+        val teamIds = teams.map { it.espnId }
+        liveWindow = book.liveWindow(teamIds)
+        nextLiveWindowAt = book.nextWindowAt(teamIds)
+
+        // One pill per match, in team order.
+        val seenIds = HashSet<String>()
+        return teams.mapNotNull { team ->
+            val phase = book.phaseFor(team.espnId) ?: return@mapNotNull null
+            if (!seenIds.add(phase.match.id)) return@mapNotNull null
+            pill(phase, teams, logos)
+        }
     }
 
-    private fun label(side: GlanceFootball.Side, team: GlanceFootballTeams.Team): String =
-        if (side.teamId == team.espnId) team.label else side.name
+    /**
+     * Enhanced Glance's liveFetch: the scoreboard, then the summary, each reused for
+     * [GlanceFootball.LIVE_MAX_AGE_MS]. With when it was fetched, for the minute ticker.
+     */
+    private suspend fun liveFetch(context: Context, match: GlanceFootball.Match): Pair<GlanceFootball.Match, Long>? {
+        val slug = match.leagueSlug ?: return null
+        val sources: List<Pair<String, (String) -> GlanceFootball.Match?>> = listOf(
+            GlanceFootball.scoreboardUrl(slug, match.kickOff) to { json: String -> GlanceFootball.parseScoreboard(json, match.id) },
+            GlanceFootball.summaryUrl(slug, match.id) to { json: String -> GlanceFootball.parseSummary(json) },
+        )
+        for ((url, parse) in sources) {
+            val parsed = safe {
+                parse(GlanceNet.get(context, url, GlanceFootball.LIVE_MAX_AGE_MS, staleOk = false))?.takeIf { it.id == match.id }
+            } ?: continue
+            return parsed to (GlanceNet.fetchedAt(context, url) ?: System.currentTimeMillis())
+        }
+        return null
+    }
+
+    private fun pill(phase: GlanceFootball.Phase, teams: List<GlanceFootballTeams.Team>, logos: Map<String, String>): StripItem.Football {
+        val match = phase.match
+        val live = phase is GlanceFootball.Phase.Live
+        val scored = phase !is GlanceFootball.Phase.Upcoming
+        return StripItem.Football(
+            key = "football:${match.id}",
+            competition = match.competition,
+            homeName = label(match.home, teams),
+            awayName = label(match.away, teams),
+            homeLogo = crest(match.home, teams, logos),
+            awayLogo = crest(match.away, teams, logos),
+            // Glance's wording: a live or finished match always shows a score ("0–0" until a goal).
+            homeScore = if (scored) match.home.score ?: "0" else null,
+            awayScore = if (scored) match.away.score ?: "0" else null,
+            kickOff = match.kickOff,
+            status = when (phase) {
+                is GlanceFootball.Phase.Live -> match.clock
+                is GlanceFootball.Phase.FullTime -> "FT"
+                is GlanceFootball.Phase.Upcoming -> null
+            },
+            live = live,
+            url = "https://www.espn.co.uk/football/match/_/gameId/${match.id}",
+            clock = if (live && GlanceFootballClock.ticks(match)) anchors[match.id] else null,
+        )
+    }
+
+    /** The user's name for a followed team ("Spurs"), else ESPN's. */
+    private fun label(side: GlanceFootball.Side, teams: List<GlanceFootballTeams.Team>): String =
+        teams.firstOrNull { it.espnId == side.teamId }?.label ?: side.name
+
+    /** A followed team's own crest, the team page's, else ESPN's crest for that team id (as Glance). */
+    private fun crest(side: GlanceFootball.Side, teams: List<GlanceFootballTeams.Team>, logos: Map<String, String>): String? =
+        teams.firstOrNull { it.espnId == side.teamId }?.logoUrl
+            ?: logos[side.teamId]
+            ?: side.teamId.takeIf { id -> id.isNotEmpty() && id.all { it.isDigit() } }
+                ?.let { "https://a.espncdn.com/i/teamlogos/soccer/500/$it.png" }
 
     /** Crest URLs by team id from the team page's nextEvent. */
     private fun logos(json: String): Map<String, String> = runCatching {

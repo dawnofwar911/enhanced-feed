@@ -20,6 +20,7 @@ package dev.dawnofwar911.enhancedfeed.feed
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import dev.dawnofwar911.enhancedfeed.glance.GlanceFootball
 import dev.dawnofwar911.enhancedfeed.glance.GlanceNet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -254,7 +255,9 @@ class FeedRepository private constructor(private val context: Context) {
      */
     fun refreshStrip(force: Boolean = true) {
         if (stripJob?.isActive == true) return
-        if (!force && stripLoadedAt != 0L && SystemClock.elapsedRealtime() - stripLoadedAt < STRIP_FRESH_MS) return
+        // During a live match a strip older than Glance's live reuse window (10 s) is reloaded at once.
+        val fresh = if (FeedStrip.liveWindow) GlanceFootball.LIVE_MAX_AGE_MS else STRIP_FRESH_MS
+        if (!force && stripLoadedAt != 0L && SystemClock.elapsedRealtime() - stripLoadedAt < fresh) return
         stripJob = scope.launch {
             val started = SystemClock.elapsedRealtime()
             val strip = try {
@@ -272,8 +275,23 @@ class FeedRepository private constructor(private val context: Context) {
         }
     }
 
-    /** The strip if it is older than [STRIP_FRESH_MS]: called whenever the feed opens or comes back. */
+    /**
+     * The strip if it is older than [STRIP_FRESH_MS] (10 s during a live match): called whenever
+     * the feed opens or comes back.
+     */
     fun refreshStripIfStale() = refreshStrip(force = false)
+
+    /**
+     * How long the on-screen timer waits before the next strip refresh: Enhanced Glance's live
+     * poll (25 s) while a followed match is in its live window, else [normalMs], cut short so the
+     * window is caught when it opens (5 min before kick-off). Only the feed's own on-screen timers
+     * call this; nothing refreshes off screen.
+     */
+    fun stripRefreshDelayMs(normalMs: Long, now: Long = System.currentTimeMillis()): Long {
+        if (FeedStrip.liveWindow && store.strip.value.football) return GlanceFootball.LIVE_POLL_MS
+        val opens = FeedStrip.nextLiveWindowAt?.takeIf { store.strip.value.football } ?: return normalMs
+        return (opens - now).coerceIn(1_000L, normalMs)
+    }
 
     /**
      * Takes a freshly loaded strip: saved for the next start, and shown. An empty load while cards
