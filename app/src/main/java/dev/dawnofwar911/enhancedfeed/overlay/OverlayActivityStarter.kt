@@ -57,8 +57,9 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.FEED_TAG
  * 3. Every start is still sent as our own PendingIntent with the sender and creator opt-ins
  *    (Android 14+ / 15+), so whichever exemption we hold is passed on; plain start is the fallback.
  *
- * Whether a start was blocked can't be read back; [FeedOverlayWindow] checks whether the launcher
- * was paused shortly after and tells the user what to do if not.
+ * Whether a start was blocked can't be read back; [FeedOverlayWindow] infers it shortly after
+ * ([LaunchCheck]: the launcher paused, the feed's window lost focus, or our activity is running)
+ * and tells the user what to do if none of those happened.
  */
 internal object OverlayActivityStarter {
 

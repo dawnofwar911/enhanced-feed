@@ -171,7 +171,6 @@ import kotlinx.coroutines.flow.first
 import dev.dawnofwar911.enhancedfeed.R
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -283,10 +282,10 @@ private fun darkSurface(text: Color, page: Color, white: Float, from: Float, min
 }
 
 @Composable
-private fun rememberFeedPalette(look: FeedLook, systemDark: Boolean, opacity: Float, tint: Color? = null): FeedPalette {
+private fun rememberFeedPalette(look: FeedLook, dark: Boolean, opacity: Float, tint: Color? = null): FeedPalette {
     val cs = MaterialTheme.colorScheme
-    // A launcher's tint decides light or dark text by its own lightness, so text stays readable.
-    val dark = if (look.glass && tint != null) tint.luminance() < 0.5f else systemDark
+    // [dark] comes from FeedDarkness (a launcher's tint, the launcher's theme, or the system), the
+    // same value FeedTheme gets, so Material popups and snackbars match the palette.
     return remember(look, dark, cs, opacity, tint) {
         val text = if (dark) Color.White else InkLight
         val scrim: Color?
@@ -393,14 +392,17 @@ fun FeedScreen(host: FeedHost) {
     val context = LocalContext.current
     val look = remember(host.isGlass, host.liquidGlass) { FeedLook(glass = host.isGlass, liquid = host.liquidGlass) }
     // The feed paints its own background (a scrim over the wallpaper, or the surface), so it can
-    // follow the system theme either way.
-    val dark = isSystemInDarkTheme()
+    // follow any theme: the launcher's (host glass dark) when it sends one, else the system's.
+    val systemDark = isSystemInDarkTheme()
 
     val store = remember { FeedStore.get(context) }
     val opacitySetting by store.backgroundOpacity.collectAsState()
-    // A launcher's host glass (opacity, tint) overrides ours for its overlay session.
+    // A launcher's host glass (opacity, tint, dark) overrides ours for its overlay session.
     val hostOpacity = host.glassOpacity
-    val hostTint = host.glassTint?.let { Color(it).copy(alpha = 1f) }
+    val hostTintArgb = host.glassTint
+    val hostTint = hostTintArgb?.let { Color(it).copy(alpha = 1f) }
+    // One decision for the Material theme and the palette alike (and the overlay's bar icons).
+    val dark = FeedDarkness.resolve(systemDark, host.hostDark, look.glass, hostTintArgb)
     val opacity = remember(opacitySetting, dark, hostOpacity) { hostOpacity ?: store.backgroundOpacityFor(dark) }
 
     FeedTheme(dark = dark) {
@@ -796,7 +798,9 @@ private fun FeedHeader(look: FeedLook, weather: StripItem.Weather?, onRefresh: (
     val name by produceState<String?>(initialValue = null) {
         value = withContext(Dispatchers.IO) { ownerFirstName(context) }
     }
-    val hour = LocalTime.now().hour
+    // Ticks at each hour, at midnight, on clock changes and on each open (see rememberWallClock).
+    val clock = rememberWallClock(LocalFeedShown.current)
+    val hour = clock.hour
     val greeting = stringResource(
         when (hour) {
             in 5..11 -> R.string.fold_feed_good_morning
@@ -804,7 +808,8 @@ private fun FeedHeader(look: FeedLook, weather: StripItem.Weather?, onRefresh: (
             else -> R.string.fold_feed_good_evening
         },
     )
-    val date = remember { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM")).format(LocalDate.now()) }
+    val today = clock.toLocalDate()
+    val date = remember(today) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM")).format(today) }
     var menu by remember { mutableStateOf(false) }
     val shown = LocalFeedShown.current
     LaunchedEffect(shown) { if (!shown) menu = false }

@@ -51,6 +51,7 @@ import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
 import dev.dawnofwar911.enhancedfeed.FeedSettingsActivity
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.blur.FoldScreenWallpapers
+import dev.dawnofwar911.enhancedfeed.blur.GlassPowerSave
 import dev.dawnofwar911.enhancedfeed.blur.LiveWallpaperCapture
 import dev.dawnofwar911.enhancedfeed.blur.WallpaperBackdrop
 import dev.dawnofwar911.enhancedfeed.blur.canBlurFeed
@@ -66,6 +67,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.FeedViewMemory
+import dev.dawnofwar911.enhancedfeed.ui.FeedDarkness
 import java.util.function.Consumer
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -148,6 +150,13 @@ internal class FeedOverlayWindow(
     private var blurStep = -1
     private var blurListening = false
     private val blurListener = Consumer<Boolean> { blurStep = -1; updateWindowFlags(); noteGlassMode() }
+
+    /**
+     * Battery saver on or off (as FeedActivity): the wallpaper copy, and with it the Shizuku live
+     * capture, stops while it is on, and comes back when it goes off.
+     */
+    private var powerSaveListening = false
+    private val powerSaveListener = Runnable { if (root != null) applyGlassLive("battery saver ${if (GlassPowerSave.isOn(context)) "on" else "off"}") }
 
     /**
      * The feed's own blurred copy of the wallpaper (Origami's HomeBackdrop), drawn by the panel.
@@ -355,6 +364,10 @@ internal class FeedOverlayWindow(
             runCatching { windowManager.removeCrossWindowBlurEnabledListener(blurListener) }
             blurListening = false
         }
+        if (powerSaveListening) {
+            GlassPowerSave.removeListener(powerSaveListener)
+            powerSaveListening = false
+        }
         backdrop?.destroy()
         backdrop = null
         setHostGlass(null)
@@ -382,7 +395,7 @@ internal class FeedOverlayWindow(
         return try {
             val view = FeedPanelView(context, this, glass, liquid)
             view.backdrop = backdrop
-            view.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint)
+            view.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint, hostGlass?.dark)
             parent.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             panel = view
             view.post { if (panel === view) logPanelState("built") }
@@ -753,11 +766,16 @@ internal class FeedOverlayWindow(
         if (interactive) registerBack() else unregisterBack()
     }
 
-    /** Status bar and navigation bar icons readable over the feed while it is the window on top. */
+    /**
+     * Status bar and navigation bar icons readable over the feed while it is the window on top,
+     * by the same rule as the feed's theme and palette ([FeedDarkness]): the launcher's theme
+     * (host glass dark) when it sends one, else the system's night mode.
+     */
     private fun updateSystemBars() {
         val view = root ?: return
         val controller = view.windowInsetsController ?: return
-        val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val dark = FeedDarkness.resolve(systemDark, hostGlass?.dark, glass, hostGlass?.tint)
         val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         controller.setSystemBarsAppearance(if (dark) 0 else mask, mask)
     }
@@ -792,6 +810,11 @@ internal class FeedOverlayWindow(
             windowManager.addCrossWindowBlurEnabledListener(service.mainExecutor, blurListener)
             blurListening = true
         }
+        if (!powerSaveListening) {
+            GlassPowerSave.isOn(context)
+            GlassPowerSave.addListener(powerSaveListener)
+            powerSaveListening = true
+        }
         Log.i(
             FEED_TAG,
             "glass: ${if (glass) "on" else if (pref) "off (nothing can blur)" else "off"} (compositor=${hasCompositorBlur(context)} " +
@@ -819,9 +842,11 @@ internal class FeedOverlayWindow(
         updateBackdrop(force = radius != copyRadiusDp)
         blurStep = -1
         updateWindowFlags()
-        panel?.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint)
+        panel?.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint, hostGlass?.dark)
         panel?.invalidate()
         noteGlassMode()
+        // The launcher's theme (host glass dark) or tint may have changed: bar icons follow.
+        updateSystemBars()
         Log.i(
             FEED_TAG,
             "glass applied ($reason): glass=$glass liquid=$liquid copyRadius=${copyRadiusDp}dp blurBehindRadius=${blurRadiusDp}dp " +
@@ -829,9 +854,14 @@ internal class FeedOverlayWindow(
         )
     }
 
-    /** Starts, keeps or drops the wallpaper copy to match [glass] and what can be copied now. */
+    /**
+     * Starts, keeps or drops the wallpaper copy to match [glass] and what can be copied now. Never
+     * during battery saver (GlassPowerSave, as FeedActivity): the copy, and the Shizuku live
+     * wallpaper capture inside it, would keep the GPU busy; the compositor pauses its own blur
+     * then too, so the panel keeps its plain tint.
+     */
     private fun updateBackdrop(force: Boolean = false) {
-        val want = glass && canCopyWallpaper(context)
+        val want = glass && !GlassPowerSave.isOn(context) && canCopyWallpaper(context)
         if (!want || force) {
             backdrop?.destroy()
             backdrop = null
@@ -871,6 +901,7 @@ internal class FeedOverlayWindow(
     private fun noteGlassMode() {
         FeedDiagnostics.glassMode = when {
             !glass -> "off (Material surfaces)"
+            GlassPowerSave.isOn(context) -> "plain tint (battery saver)"
             backdrop?.isReady == true -> "wallpaper copy (wallpaper only)"
             windowManager.isCrossWindowBlurEnabled -> "compositor blur-behind" + if (backdrop != null) " until the copy is ready" else ""
             else -> "plain tint (blur paused)"
@@ -1074,22 +1105,54 @@ internal class FeedOverlayWindow(
 
     fun startActivityFromFeed(intent: Intent) = startFromOverlay(intent, "share sheet")
 
+    /** Times the feed's window lost focus, for [startFromOverlay]'s check. */
+    private var focusLosses = 0
+
+    /** From [OverlayRootView]: an activity that opens over or beside the launcher takes focus. */
+    fun onRootWindowFocusChanged(hasFocus: Boolean) {
+        if (!hasFocus) focusLosses++
+    }
+
     /**
-     * Starts [intent] from the overlay, then checks it really opened: an activity in front pauses
-     * the launcher (setActivityState / onPause). Still resumed a moment later means Android's
-     * background activity launch rules dropped it; the user is told how to allow it.
+     * Starts [intent] from the overlay, then checks it really opened ([LaunchCheck]): the launcher
+     * paused (full screen), the feed's window lost focus (split screen or pop-up view on the
+     * Fold, where the launcher stays resumed), or our own activity is running. With none of
+     * those a moment later, Android's background activity launch rules dropped it; the user is
+     * told how to allow it.
      */
     private fun startFromOverlay(intent: Intent, what: String) {
         mainHandler.removeCallbacks(hideAnchor)
-        val pausesBefore = launcherPauses
         OverlayActivityStarter.start(context, intent, what, anchor) { sent ->
             mainHandler.postDelayed(hideAnchor, ANCHOR_KEEP_MS)
             if (!sent) return@start
+            // Taken when the start is sent (after the anchor settled), not before.
+            val before = LaunchCheck.Before(launcherPauses, focusLosses, root?.hasWindowFocus() == true)
+            val target = intent.component?.takeIf { it.packageName == service.packageName }
             mainHandler.postDelayed({
-                if (root != null && resumed && launcherPauses == pausesBefore) onLaunchBlocked(what)
+                val after = LaunchCheck.After(
+                    attached = root != null,
+                    launcherResumed = resumed,
+                    launcherPauses = launcherPauses,
+                    focusLosses = focusLosses,
+                    hasFocus = root?.hasWindowFocus() == true,
+                    ownActivityRunning = target != null && ownActivityRunning(target),
+                )
+                if (LaunchCheck.blocked(before, after)) {
+                    onLaunchBlocked(what)
+                } else {
+                    Log.i(FEED_TAG, "overlay: $what opened ($before -> $after)")
+                }
             }, BLOCK_CHECK_MS)
         }
     }
+
+    /** Whether one of our tasks is running with [component] on top (e.g. Feed settings in a pop-up). */
+    private fun ownActivityRunning(component: android.content.ComponentName): Boolean = runCatching {
+        service.getSystemService(android.app.ActivityManager::class.java).appTasks.any { task ->
+            val info = task.taskInfo
+            info.isRunning && (info.topActivity == component || info.baseActivity == component)
+        }
+    }.getOrDefault(false)
 
     private fun onLaunchBlocked(what: String) {
         val reason = "Android blocked opening $what from the launcher overlay (background activity launch)"
@@ -1155,6 +1218,11 @@ internal class OverlayRootView(context: Context, private val overlay: FeedOverla
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         overlay.onRootConfigurationChanged(newConfig)
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        overlay.onRootWindowFocusChanged(hasWindowFocus)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

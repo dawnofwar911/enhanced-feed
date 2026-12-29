@@ -83,17 +83,20 @@ internal class FeedPanelView(
     private val liquidState = mutableStateOf(liquid)
     private val opacityState = mutableStateOf<Float?>(null)
     private val tintState = mutableStateOf<Int?>(null)
+    private val darkState = mutableStateOf<Boolean?>(null)
     override val isGlass: Boolean get() = glassState.value
     override val liquidGlass: Boolean get() = liquidState.value
     override val glassOpacity: Float? get() = opacityState.value
     override val glassTint: Int? get() = tintState.value
+    override val hostDark: Boolean? get() = darkState.value
 
-    /** Restyles the feed in place; null [opacity] / [tint] mean our own settings. */
-    fun setGlass(glass: Boolean, liquid: Boolean, opacity: Float?, tint: Int?) {
+    /** Restyles the feed in place; null [opacity] / [tint] / [dark] mean our own settings (the system theme). */
+    fun setGlass(glass: Boolean, liquid: Boolean, opacity: Float?, tint: Int?, dark: Boolean?) {
         if (glassState.value != glass) glassState.value = glass
         if (liquidState.value != liquid) liquidState.value = liquid
         if (opacityState.value != opacity) opacityState.value = opacity
         if (tintState.value != tint) tintState.value = tint
+        if (darkState.value != dark) darkState.value = dark
     }
 
     override fun openStory(item: FeedItem) = overlay.openStory(item)

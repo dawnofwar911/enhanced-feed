@@ -57,6 +57,12 @@ interface FeedHost {
     /** The scrim tint (ARGB) the launcher asked for, or null for our default tint. */
     val glassTint: Int? get() = null
 
+    /**
+     * The launcher's light/dark theme (host glass dev.dawnofwar911.glass.dark), or null to follow
+     * the system's night mode. Read in composition: a change restyles the feed live.
+     */
+    val hostDark: Boolean? get() = null
+
     fun openStory(item: FeedItem)
 
     fun openUrl(url: String)
