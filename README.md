@@ -41,7 +41,7 @@ tint at your Background opacity, so it looks the same folded and unfolded.
 ## Settings
 Customise in the feed (or ⋮ → Customise feed) opens settings at **Your feed**. The home page has
 Your feed (topics and publications), Interests & learning, Top strip (pills and their order), Look
-(glass, transparency, wallpaper, theme), Launcher (whether a launcher shows the feed as its -1 page,
+(glass, background opacity, wallpaper, theme), Launcher (whether a launcher shows the feed as its -1 page,
 and how to set it up) and About & troubleshooting (debug report), plus search. The design follows
 Origami's settings, with two panes on an unfolded Fold. Every setting and why it is where it is:
 [docs/SETTINGS.md](docs/SETTINGS.md).
