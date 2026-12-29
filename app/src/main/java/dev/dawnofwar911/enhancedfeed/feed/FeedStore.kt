@@ -337,7 +337,7 @@ class FeedStore private constructor(private val context: Context) {
         internal const val IMPORT_KEY_WEIGHTS = KEY_WEIGHTS
         internal const val IMPORT_KEY_HIDDEN = KEY_HIDDEN
         internal const val IMPORT_KEY_LIKED = KEY_LIKED
-        internal const val IMPORT_KEY_BACKGROUND_OPACITY = KEY_BACKGROUND_OPACITY
+        internal const val IMPORT_KEY_BACKGROUND_OPACITY = "background_opacity"
         internal val STRIP_KEYS = listOf(KEY_STRIP_FOOTBALL, KEY_STRIP_F1, KEY_STRIP_WEATHER)
         private const val KEY_BACKGROUND_OPACITY = "background_opacity"
         const val MIN_OPACITY = 30
