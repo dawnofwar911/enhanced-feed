@@ -98,8 +98,8 @@ object FeedImporter {
     }
 
     private fun importFoldFeed(store: FeedStore, values: Map<String, Any?>, overwrite: Boolean, report: FeedImportPlan.Report) {
-        val known = values[FeedStore.IMPORT_KEY_KNOWN_DEFAULTS]?.let { FeedImportPlan.coerce(it, emptySet<String>()) }
-            ?.let { set -> set.filterIsInstance<String>().toSet() }
+        val known: Set<String>? = (FeedImportPlan.coerce(values[FeedStore.IMPORT_KEY_KNOWN_DEFAULTS], emptySet<String>()) as? Set<*>)
+            ?.filterIsInstance<String>()?.toSet()
         for ((key, raw) in values) {
             val name = PREFIX_FOLD_FEED + key
             when (key) {
