@@ -59,7 +59,9 @@ unchanged, so nothing needs migrating except where noted.
 Removed strings: `feed_allow_location*`, `feed_liquid_glass`, `fold_feed_background_opacity`,
 `fold_feed_google_news_topic`, `fold_feed_learning_description`, `fold_feed_learning_heading`,
 `fold_feed_muted_publishers`, `fold_feed_reset_learning`, `fold_feed_sources_heading`,
-`fold_feed_strip_weather`. The feed's menu and footer entry reads "Customise feed".
+`fold_feed_strip_weather`. The feed's footer entry reads "Customise feed" and, like "Customise", opens Your feed; the
+three-dot menu's "Settings" (December 2026) opens the settings home (categories), translucent over
+the -1 page, the normal activity in the standalone reader; back from it returns to the feed.
 
 ## Code
 

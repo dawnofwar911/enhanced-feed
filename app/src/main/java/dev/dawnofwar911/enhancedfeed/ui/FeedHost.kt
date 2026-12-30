@@ -67,7 +67,11 @@ interface FeedHost {
 
     fun openUrl(url: String)
 
+    /** "Customise": the settings' "Your feed" page (home behind it). */
     fun openSettings()
+
+    /** The three-dot menu's "Settings": the settings home (categories); back returns to the feed. */
+    fun openSettingsHome() = openSettings()
 
     /** "Your interests" (feed learning v2), from "Why this story?"; settings when the host can't. */
     fun openInterests() = openSettings()
