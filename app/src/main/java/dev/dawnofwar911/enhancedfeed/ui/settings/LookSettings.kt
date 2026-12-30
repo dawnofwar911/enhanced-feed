@@ -19,7 +19,9 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
 
 import android.Manifest
 import android.content.Intent
+import android.app.LocaleManager
 import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Vibration
@@ -155,6 +158,8 @@ fun LookSettings(navigator: SettingsNavigator) {
         ReadingTouchGroup(store)
 
         UnitsGroup(store)
+
+        LanguageGroup(resumes)
 
         PreferenceGroup(heading = stringResource(R.string.settings_greeting)) {
             PreferenceTemplate(
@@ -353,6 +358,46 @@ private fun ReadingTouchGroup(store: FeedStore) {
             label = stringResource(R.string.settings_haptics),
             icon = Icons.Rounded.Vibration,
             modifier = Modifier.searchTarget(SettingsOption.HAPTICS),
+        )
+    }
+}
+
+/**
+ * Language: the app's own language, set in Android's per-app language screen (Android 13+), which
+ * lists the locales in res/xml/locales_config.xml. The summary names the language picked there, or
+ * the phone's language when none is. Older Android versions follow the phone's language only.
+ */
+@Composable
+private fun LanguageGroup(resumes: Int) {
+    val context = LocalContext.current
+    val perApp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val picked = remember(resumes) {
+        if (perApp) {
+            runCatching { context.getSystemService(LocaleManager::class.java)?.applicationLocales?.get(0) }.getOrNull()
+        } else {
+            null
+        }
+    }
+    val current = context.resources.configuration.locales[0]
+    val summary = when {
+        !perApp -> stringResource(R.string.settings_language_old_android)
+        picked != null -> picked.getDisplayName(picked).replaceFirstChar { it.titlecase(picked) }
+        else -> stringResource(R.string.settings_language_system, current.getDisplayName(current).replaceFirstChar { it.titlecase(current) })
+    }
+    PreferenceGroup {
+        ClickablePreference(
+            label = stringResource(R.string.settings_language),
+            subtitle = summary,
+            icon = Icons.Rounded.Language,
+            enabled = perApp,
+            modifier = Modifier.searchTarget(SettingsOption.LANGUAGE),
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                    )
+                }
+            },
         )
     }
 }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/mute_strings.xml; corrections welcome -->
+<resources>
+    <string name="mute_heading">Palabras silenciadas</string>
+    <string name="mute_add_heading">Silenciar una palabra o frase</string>
+    <string name="mute_note">Se ocultan las noticias cuyo título o resumen la contengan. Sin distinguir mayúsculas, solo palabras completas: «F1» oculta «F1 clasificación» pero no «PF1000».</string>
+    <string name="mute_field">Palabra o frase</string>
+    <string name="mute_field_hint">p. ej., una serie, un equipo o un spoiler</string>
+    <string name="mute_add">Silenciar</string>
+    <string name="mute_from_story">De la noticia</string>
+    <string name="mute_for">Durante</string>
+    <string name="mute_for_day">1 día</string>
+    <string name="mute_for_week">1 semana</string>
+    <string name="mute_for_ever">Siempre</string>
+    <string name="mute_list_heading">Silenciadas</string>
+    <string name="mute_none">Nada silenciado</string>
+    <string name="mute_until">Hasta %1$s</string>
+    <string name="mute_until_forever">Para siempre</string>
+    <string name="mute_ended">Terminado</string>
+    <string name="mute_remove">Dejar de silenciar %1$s</string>
+    <string name="mute_story_menu">Silenciar palabras…</string>
+    <string name="mute_search">Oculta noticias con una palabra o frase durante un día, una semana o para siempre</string>
+    <plurals name="mute_summary">
+        <item quantity="one">%d palabra o frase silenciada</item>
+        <item quantity="many">%d palabras o frases silenciadas</item>
+        <item quantity="other">%d palabras o frases silenciadas</item>
+    </plurals>
+    <string name="mute_summary_none">Oculta noticias por palabra, también para evitar spoilers</string>
+</resources>

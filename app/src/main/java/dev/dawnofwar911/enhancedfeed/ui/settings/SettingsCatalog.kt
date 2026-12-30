@@ -63,6 +63,7 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     HAPTICS(SettingsRoute.LOOK, "vibration vibrate haptic touch feedback", listOf("haptics")),
     TIME_FORMAT(SettingsRoute.LOOK, "time 12-hour 24-hour clock am pm format units", listOf("time_format")),
     TEMPERATURE_UNIT(SettingsRoute.LOOK, "temperature celsius fahrenheit degrees units weather", listOf("temperature_unit")),
+    LANGUAGE(SettingsRoute.LOOK, "language locale translation deutsch français español italiano português nederlands polski english app language"),
     GREETING(SettingsRoute.LOOK, "greeting name contacts permission greet"),
     GLASS_BACKGROUND(SettingsRoute.GLASS, "blur frosted transparency wallpaper glass", listOf("pref_glassBlurEnabled")),
     GLASS_STYLE(SettingsRoute.GLASS, "liquid standard blur glass style", listOf("pref_glassBlurStyle")),

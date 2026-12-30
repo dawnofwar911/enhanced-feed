@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/opml_strings.xml; corrections welcome -->
+<resources>
+    <string name="opml_heading">OPML</string>
+    <string name="opml_note">OPML to plik, którego inne czytniki wiadomości używają do przenoszenia kanałów. Tematy nie są uwzględniane: to wyszukiwania w Google News.</string>
+    <string name="opml_import">Importuj OPML</string>
+    <string name="opml_import_description">Dodaj publikacje z innego czytnika; najpierw pokazuje, co nowe</string>
+    <string name="opml_export">Eksportuj OPML</string>
+    <string name="opml_export_description">Zapisz włączone publikacje do pliku</string>
+    <string name="opml_file_title">Publikacje Enhanced Feed</string>
+    <string name="opml_export_failed">Nie udało się zapisać pliku</string>
+    <string name="opml_not_opml">Nie znaleziono kanałów w tym pliku</string>
+    <string name="opml_preview_more">i %1$d więcej</string>
+    <string name="opml_preview_add">Dodaj</string>
+    <string name="opml_search">Importuj lub eksportuj publikacje jako plik OPML</string>
+    <plurals name="opml_exported">
+        <item quantity="one">Zapisano %d publikację</item>
+        <item quantity="few">Zapisano %d publikacje</item>
+        <item quantity="many">Zapisano %d publikacji</item>
+        <item quantity="other">Zapisano %d publikacji</item>
+    </plurals>
+    <plurals name="opml_preview_title">
+        <item quantity="one">Dodać %d publikację?</item>
+        <item quantity="few">Dodać %d publikacje?</item>
+        <item quantity="many">Dodać %d publikacji?</item>
+        <item quantity="other">Dodać %d publikacji?</item>
+    </plurals>
+    <plurals name="opml_preview_duplicates">
+        <item quantity="one">%d jest już w Twoich publikacjach</item>
+        <item quantity="few">%d są już w Twoich publikacjach</item>
+        <item quantity="many">%d jest już w Twoich publikacjach</item>
+        <item quantity="other">%d jest już w Twoich publikacjach</item>
+    </plurals>
+    <plurals name="opml_preview_invalid">
+        <item quantity="one">%d nie ma linku do kanału i zostanie pominięta</item>
+        <item quantity="few">%d nie mają linku do kanału i zostaną pominięte</item>
+        <item quantity="many">%d nie ma linku do kanału i zostanie pominiętych</item>
+        <item quantity="other">%d nie ma linku do kanału i zostanie pominiętych</item>
+    </plurals>
+    <plurals name="opml_imported">
+        <item quantity="one">Dodano %d publikację</item>
+        <item quantity="few">Dodano %d publikacje</item>
+        <item quantity="many">Dodano %d publikacji</item>
+        <item quantity="other">Dodano %d publikacji</item>
+    </plurals>
+</resources>

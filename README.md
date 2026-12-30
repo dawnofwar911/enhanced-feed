@@ -61,6 +61,13 @@ and how to set it up) and About & troubleshooting (debug report), plus search. T
 Origami's settings, with two panes on an unfolded Fold. Every setting and why it is where it is:
 [docs/SETTINGS.md](docs/SETTINGS.md).
 
+### Languages
+The app is in English, German, French, Spanish, Italian, Brazilian Portuguese, Dutch and Polish
+(nightly builds for now). It follows the phone's language; on Android 13 and newer, Look › Language
+opens Android's per-app language screen. The translations are AI-written, so some wording may be
+off: corrections are welcome as an issue or a pull request against
+`app/src/main/res/values-<language>/`.
+
 Status: **1.0.0**, the first stable release (30 Dec 2026): reader (M1), launcher overlay (M2), glass
 and diagnostics (M3) and feed learning v2. What changed: [CHANGELOG.md](CHANGELOG.md). Enhanced Feed is the single source of truth for feed behaviour; what
 it shares with launchers is in [docs/CONTRACT.md](docs/CONTRACT.md). See [docs/PLAN.md](docs/PLAN.md)

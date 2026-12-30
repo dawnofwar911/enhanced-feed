@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/language_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_system">Idioma do celular (%1$s)</string>
+    <string name="settings_language_old_android">Segue o idioma do celular. Escolher um para este app requer o Android 13 ou mais recente.</string>
+    <string name="settings_language_search">O idioma do app, nas configurações do Android para este app</string>
+    <string name="debug_report_write_failed">Não foi possível gravar o relatório de depuração</string>
+    <string name="debug_report_share_failed">Não foi possível abrir o menu de compartilhamento</string>
+</resources>

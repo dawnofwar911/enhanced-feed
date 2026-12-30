@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/strings.xml; corrections welcome -->
+<resources>
+    <string name="app_name">Enhanced Feed</string>
+    <string name="launcher_label">Feed</string>
+</resources>

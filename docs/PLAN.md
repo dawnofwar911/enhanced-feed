@@ -351,6 +351,18 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   publications and choices on international built-ins. `edition` is in `Backup.SETTINGS`;
   restore merges with the restored edition's built-ins. New topics use the current edition.
 
+- [x] **Translations** (nightly only, `translations`): the UI in German, French, Spanish, Italian,
+  Brazilian Portuguese, Dutch and Polish (`values-de`, `-fr`, `-es`, `-it`, `-pt-rBR`, `-nl`, `-pl`,
+  one file per English source file). AI-written (no machine-translation service: written by the
+  agent, then checked by a script that every string and plural exists, placeholders match the
+  English per string, quotes are escaped and plurals have each locale's quantities: one/other for
+  de and nl, one/many/other for fr, es, it and pt-BR, one/few/many/other for pl). Brand and product
+  names stay English. `res/xml/locales_config.xml` + `android:localeConfig` list them for Android's
+  per-app language screen, opened from Look › Language (Android 13+). Lint reports a missing
+  translation as a warning (`MissingTranslation`), so a new English string doesn't fail anything;
+  the English value shows until it is translated. Still English in code: the feed's "Updated …"
+  ages (`timeAgo`: now / 5m / 2h / 3d) and the debug report's share-sheet subject and text.
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use

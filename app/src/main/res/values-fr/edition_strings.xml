@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/edition_strings.xml; corrections welcome -->
+<resources>
+    <string name="edition_heading">Édition</string>
+    <string name="edition_label">Édition</string>
+    <string name="edition_search">Le pays et la langue des sujets Google News et des publications intégrées</string>
+    <string name="edition_entry">%1$s · %2$s</string>
+    <string name="edition_note">Les sujets sont recherchés dans cette édition de Google News, et les publications intégrées sont celles de cette région. Vos propres publications ne changent jamais.</string>
+    <string name="edition_confirm_title">Passer à %1$s ?</string>
+    <string name="edition_confirm_body">Les sujets suivront Google News %1$s, et les publications intégrées de votre région actuelle seront remplacées par celles de %1$s. Les publications que vous avez ajoutées restent inchangées.</string>
+    <string name="edition_confirm_switch">Changer</string>
+</resources>

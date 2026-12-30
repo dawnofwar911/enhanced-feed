@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/strings_colours.xml; corrections welcome -->
+<resources>
+    <string name="settings_group_colours">Couleurs</string>
+    <string name="settings_colours">Couleurs</string>
+    <string name="settings_colours_system">Système</string>
+    <string name="settings_colours_launcher">Utiliser les couleurs du lanceur</string>
+</resources>
