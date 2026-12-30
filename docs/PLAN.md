@@ -320,6 +320,22 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   black/white cards and pills, 50% rim). All three keys are in `Backup.SETTINGS` and the settings
   search catalogue.
 
+- [x] **Translate story** (nightly only, `translate-story`): Google ML Kit, free and on-device
+  (`com.google.mlkit:translate` 17.0.3, dynamically downloaded models not tied to Play services;
+  `com.google.mlkit:language-id` 17.0.6, bundled model). A story's menu identifies the title +
+  summary (first 400 chars) on first open (`StoryTranslator.identify`, cached per story) and offers
+  **Translate** when `StoryLanguage.offer` (base language differs from the app's locale, and ML Kit
+  supports it). Translating replaces the card's title and summary in place (session state per
+  cluster in `FeedContent`), with "Translating from French…" then "Translated from French · Show
+  original" under the summary and "Show original" / "Show translation" in the menu. Models: Wi-Fi
+  (or unmetered) only unless `translate_mobile_data`; a missing model on mobile data fails fast
+  with a snackbar (Settings action); downloads time out after 3 min. Look › Reading & touch ›
+  Remove downloaded languages (`RemoteModelManager`). ML Kit sends Google anonymous diagnostics
+  (NOTICE); story text stays on the phone. The APK is now arm64-v8a only (`ndk.abiFilters`):
+  `libtranslate_jni.so` is ~16 MB per ABI and stored uncompressed (minSdk 31), so four ABIs would
+  have added ~60 MB. Pure logic in `feed/StoryLanguage.kt`
+  (`StoryLanguageTest`).
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use

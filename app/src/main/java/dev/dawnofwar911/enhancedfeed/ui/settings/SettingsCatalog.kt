@@ -56,6 +56,8 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     READING_FONT(SettingsRoute.LOOK, "font typeface atkinson hyperlegible dyslexia low vision legible accessibility reading", listOf("reading_font")),
     LINE_SPACING(SettingsRoute.LOOK, "line spacing height leading space between lines accessibility reading", listOf("line_spacing")),
     HIGH_CONTRAST(SettingsRoute.LOOK, "high contrast reading mode bold text low vision accessibility opaque", listOf("high_contrast")),
+    TRANSLATE_MOBILE_DATA(SettingsRoute.LOOK, "translate translation language models download mobile data cellular wi-fi ml kit", listOf("translate_mobile_data")),
+    TRANSLATE_REMOVE(SettingsRoute.LOOK, "translate translation languages models delete remove storage space"),
     LIGHTER_FEED(SettingsRoute.LOOK, "compact no images pictures data saver reading", listOf("lighter_feed")),
     HAPTICS(SettingsRoute.LOOK, "vibration vibrate haptic touch feedback", listOf("haptics")),
     TIME_FORMAT(SettingsRoute.LOOK, "time 12-hour 24-hour clock am pm format units", listOf("time_format")),

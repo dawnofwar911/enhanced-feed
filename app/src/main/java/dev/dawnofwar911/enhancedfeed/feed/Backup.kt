@@ -63,6 +63,7 @@ object Backup {
         Key(FILE_FEED, "reading_font", Type.STRING),
         Key(FILE_FEED, "line_spacing", Type.STRING),
         Key(FILE_FEED, "high_contrast", Type.BOOL),
+        Key(FILE_FEED, "translate_mobile_data", Type.BOOL),
         Key(FILE_FEED, "lighter_feed", Type.BOOL),
         Key(FILE_FEED, "haptics", Type.BOOL),
         Key(FILE_FEED, "background_opacity", Type.INT),
