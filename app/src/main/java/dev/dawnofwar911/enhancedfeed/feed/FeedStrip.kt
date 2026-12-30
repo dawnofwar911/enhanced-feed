@@ -39,6 +39,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import org.json.JSONObject
 
 /**
@@ -56,12 +59,35 @@ object FeedStrip {
     private const val MAX_TEAMS = 4
     private const val FOOTBALL_STATE_FILE = "strip_football"
     private const val KEY_SEEN = "seen"
+    private const val FIX_TIMEOUT_MS = 4_000L
 
-    suspend fun load(context: Context, settings: FeedStore.StripSettings, now: Long = System.currentTimeMillis()): List<StripItem> =
+    /**
+     * Loads every switched-on card. [previousWeather]: the weather card on screen now, kept
+     * ([WeatherRules.keepShown]) when this load can't get the weather, so it doesn't vanish.
+     */
+    suspend fun load(
+        context: Context,
+        settings: FeedStore.StripSettings,
+        now: Long = System.currentTimeMillis(),
+        previousWeather: StripItem.Weather? = null,
+    ): List<StripItem> =
         coroutineScope {
             val football = async { if (settings.football) safe { football(context, now) } ?: emptyList() else emptyList() }
             val f1 = async { if (settings.f1) safe { listOfNotNull(f1(context, now)) } ?: emptyList() else emptyList() }
-            val weather = async { if (settings.weather) safe { listOfNotNull(weather(context)) } ?: emptyList() else emptyList() }
+            val weather = async {
+                if (!settings.weather) {
+                    weatherLive = false
+                    FeedDiagnostics.weather = "weather: switched off"
+                    return@async emptyList()
+                }
+                val fresh = safe { weather(context, now) }
+                if (fresh == null && weatherStatus.startsWith("ok")) weatherStatus = "failed (network or Open-Meteo)"
+                weatherLive = fresh != null
+                val shown = fresh ?: previousWeather?.takeIf { WeatherRules.keepShown(it.fetchedAt, now) }
+                if (fresh == null && shown != null) weatherStatus += "; showing the card from ${clock(shown.fetchedAt)}"
+                FeedDiagnostics.weather = "weather: $weatherStatus"
+                listOfNotNull(shown)
+            }
             // Live first; then the user's order (Settings > Top strip), else whatever starts soonest.
             StripOrder.sort(
                 items = football.await() + f1.await() + weather.await(),
@@ -313,10 +339,23 @@ object FeedStrip {
 
     // ---- Weather ----
 
-    private suspend fun weather(context: Context): StripItem.Weather? {
-        val location = lastLocation(context) ?: return null
-        val lat = String.format(Locale.US, "%.2f", location.latitude)
-        val lon = String.format(Locale.US, "%.2f", location.longitude)
+    /**
+     * The last load got the weather fresh (not a kept card): [WeatherRules.stripStale] tries again
+     * soon when it didn't.
+     */
+    @Volatile var weatherLive = false
+        private set
+
+    /** What the last weather load did, for the debug report (never the place itself). */
+    @Volatile private var weatherStatus = "not loaded yet"
+
+    private fun clock(at: Long): String =
+        if (at <= 0L) "earlier" else java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
+
+    private suspend fun weather(context: Context, now: Long): StripItem.Weather? {
+        val place = weatherPlace(context, now) ?: return null
+        val lat = String.format(Locale.US, "%.2f", place.first)
+        val lon = String.format(Locale.US, "%.2f", place.second)
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
             "&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability" +
             "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2"
@@ -333,7 +372,65 @@ object FeedStrip {
             place = null,
             rainAt = rainAt(o),
             url = "https://www.google.com/search?q=weather",
+            fetchedAt = GlanceNet.fetchedAt(context, url) ?: now,
         )
+    }
+
+    /**
+     * Where to read the weather for, rounded to two decimals: Android's last fix; else a place
+     * remembered in the last 6 hours; else a fresh fix (only answered while the app counts as in
+     * the foreground, so it is short); else a place remembered in the last week. The -1 page and a
+     * process the launcher has just bound (after an install or update) usually get no fix from
+     * Android, which is what the remembered place is for. Without the permission nothing is used
+     * and the remembered place is forgotten.
+     */
+    private suspend fun weatherPlace(context: Context, now: Long): Pair<Double, Double>? {
+        if (!hasLocationPermission(context)) {
+            WeatherPlace.forget(context)
+            weatherStatus = "none (approximate location not allowed)"
+            return null
+        }
+        lastLocation(context)?.let { return remember(context, it, now, "ok (last known location)") }
+        WeatherPlace.read(context, now, WeatherRules.SAVED_PLACE_FRESH_MS)?.let {
+            weatherStatus = "ok (remembered place, Android gave no location here)"
+            return it
+        }
+        currentLocation(context)?.let { return remember(context, it, now, "ok (new location fix)") }
+        WeatherPlace.read(context, now, WeatherRules.SAVED_PLACE_MAX_MS)?.let {
+            weatherStatus = "ok (remembered place, older than 6 h)"
+            return it
+        }
+        weatherStatus = "none (no location from Android yet; it retries when the feed opens)"
+        return null
+    }
+
+    private fun remember(context: Context, location: Location, now: Long, status: String): Pair<Double, Double> {
+        val place = WeatherRules.coarse(location.latitude) to WeatherRules.coarse(location.longitude)
+        WeatherPlace.save(context, place, now)
+        weatherStatus = status
+        return place
+    }
+
+    private fun hasLocationPermission(context: Context): Boolean =
+        context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** One quick fix from the network provider; null when Android doesn't answer in [FIX_TIMEOUT_MS]. */
+    private suspend fun currentLocation(context: Context): Location? {
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        val provider = LocationManager.NETWORK_PROVIDER
+        if (runCatching { !lm.isProviderEnabled(provider) }.getOrDefault(true)) return null
+        return withTimeoutOrNull(FIX_TIMEOUT_MS) {
+            suspendCancellableCoroutine { cont ->
+                val cancel = android.os.CancellationSignal()
+                cont.invokeOnCancellation { cancel.cancel() }
+                try {
+                    lm.getCurrentLocation(provider, cancel, context.mainExecutor) { loc -> if (cont.isActive) cont.resume(loc) }
+                } catch (e: Exception) {
+                    if (cont.isActive) cont.resume(null)
+                }
+            }
+        }
     }
 
     /** Open-Meteo hourly times are local without an offset; utc_offset_seconds says which. */
@@ -353,9 +450,7 @@ object FeedStrip {
     }
 
     private fun lastLocation(context: Context): Location? {
-        val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val fine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!coarse && !fine) return null
+        if (!hasLocationPermission(context)) return null
         val lm = context.getSystemService(LocationManager::class.java) ?: return null
         return try {
             listOf(LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER, LocationManager.GPS_PROVIDER)

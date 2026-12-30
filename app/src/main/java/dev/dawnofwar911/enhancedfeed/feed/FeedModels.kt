@@ -228,6 +228,8 @@ sealed interface StripItem {
         /** Start of the next hour with a 50%+ chance of rain in the next 12 h, if any. */
         val rainAt: Long?,
         val url: String,
+        /** When it was read from Open-Meteo ([System.currentTimeMillis]), 0 if unknown (an older cache). */
+        val fetchedAt: Long = 0L,
     ) : StripItem
 }
 
@@ -276,6 +278,7 @@ object StripJson {
                     .put("place", item.place)
                     .put("rainAt", item.rainAt)
                     .put("url", item.url)
+                    .put("fetchedAt", item.fetchedAt)
             }
             put(o)
         }
@@ -327,6 +330,7 @@ object StripJson {
                 place = o.str("place"),
                 rainAt = if (o.has("rainAt") && !o.isNull("rainAt")) o.getLong("rainAt") else null,
                 url = o.getString("url"),
+                fetchedAt = o.optLong("fetchedAt", 0L),
             )
             else -> null
         }
