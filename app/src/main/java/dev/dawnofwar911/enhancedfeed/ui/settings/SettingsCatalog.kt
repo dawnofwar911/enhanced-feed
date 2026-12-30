@@ -24,12 +24,13 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
  * page and every stored key is covered).
  */
 enum class SettingsOption(val route: SettingsRoute, val keywords: String, val prefKeys: List<String> = emptyList()) {
-    // Your feed › Topics / Publications / Saved stories
+    // Your feed › Topics / Publications / Saved stories / Muted words
     TOPICS(SettingsRoute.TOPICS, "follow following suggested chips google news", listOf("sources")),
     ADD_TOPIC(SettingsRoute.TOPICS, "add topic search google news"),
     PUBLICATIONS(SettingsRoute.PUBLICATIONS, "sources rss atom feed websites sites blogs built in", listOf("sources")),
     ADD_PUBLICATION(SettingsRoute.PUBLICATIONS, "add link url rss atom source"),
     SAVED_STORIES(SettingsRoute.SAVED, "bookmarks read later saved stories offline", listOf("saved_stories")),
+    MUTED_WORDS(SettingsRoute.MUTED_WORDS, "mute muted words phrases spoilers hide block filter keywords", listOf("muted_words")),
 
     // Interests & learning
     YOUR_INTERESTS(SettingsRoute.YOUR_INTERESTS, "learning learned mute muted publishers follow unmute", listOf("learning_v2")),
@@ -106,6 +107,9 @@ object SettingsDeepLinks {
 
     /** "Why this story? › Your interests". */
     val WHY_THIS_STORY = SettingsRoute.YOUR_INTERESTS
+
+    /** A story's "Mute words…" (the story's names offered as chips). */
+    val MUTE_WORDS = SettingsRoute.MUTED_WORDS
 
     /** The strip's Saved pill. */
     val SAVED_PILL = SettingsRoute.SAVED

@@ -82,6 +82,9 @@ interface FeedHost {
     /** "Your interests" (feed learning v2), from "Why this story?"; settings when the host can't. */
     fun openInterests() = openSettings()
 
+    /** A story's "Mute words…": Muted words with [title]'s names offered; back returns to the feed. */
+    fun openMuteWords(title: String) = openSettings()
+
     /**
      * Starts [intent] (the share sheet) from the feed. The launcher overlay sends it in a way
      * Android's background activity launch rules allow; the activity starts it normally.

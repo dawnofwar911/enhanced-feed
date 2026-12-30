@@ -362,6 +362,10 @@ class FeedActivity : ComponentActivity(), FeedHost {
         runCatching { startActivity(FeedSettingsActivity.interestsIntent(this)) }
     }
 
+    override fun openMuteWords(title: String) {
+        runCatching { startActivity(FeedSettingsActivity.muteWordsIntent(this, title)) }
+    }
+
     override fun openSaved() {
         runCatching { startActivity(FeedSettingsActivity.intent(this, route = SettingsDeepLinks.SAVED_PILL)) }
     }

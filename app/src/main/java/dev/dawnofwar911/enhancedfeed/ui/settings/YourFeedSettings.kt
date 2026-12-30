@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,6 +72,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedParser
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedSource
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.feed.MuteWords
 import dev.dawnofwar911.enhancedfeed.feed.TopicChips
 import dev.dawnofwar911.enhancedfeed.ui.rememberFeedHaptics
 import kotlinx.coroutines.CancellationException
@@ -86,6 +88,8 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
     val store = remember { FeedStore.get(context.applicationContext) }
     val sources by store.sources.collectAsState()
     val saved by store.saved.collectAsState()
+    val muted by store.mutedWords.collectAsState()
+    val mutedNow = remember(muted) { MuteWords.active(muted, System.currentTimeMillis()).size }
     val chips = remember(sources) { TopicChips.split(sources, FeedDefaults.PRESET_TOPICS) }
     val feedsOn = sources.count { it.kind == FeedSource.Kind.RSS && it.enabled }
 
@@ -102,6 +106,12 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
                 summary = stringResource(R.string.settings_publications_summary, feedsOn),
                 icon = Icons.Rounded.RssFeed,
                 onClick = { navigator.open(SettingsRoute.PUBLICATIONS) },
+            )
+            PagePreference(
+                label = stringResource(R.string.mute_heading),
+                summary = if (mutedNow == 0) stringResource(R.string.mute_summary_none) else pluralStringResource(R.plurals.mute_summary, mutedNow, mutedNow),
+                icon = Icons.Rounded.VisibilityOff,
+                onClick = { navigator.open(SettingsRoute.MUTED_WORDS) },
             )
         }
         PreferenceGroup(
