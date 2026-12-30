@@ -151,10 +151,11 @@ Text size, Glass style); every navigation row carries its current values. The tr
 ```
 Enhanced Feed                          [search]
   Health check card
-  Your feed                            What you follow: Topics ▸, Publications ▸; Saved: Saved stories ▸
+  Your feed                            What you follow: Topics ▸, Publications ▸, Muted words ▸; Saved: Saved stories ▸
     Topics                             Following chips; Suggested chips; Add a topic
     Publications                       Add by link; Added by you (switch + remove); Built in (switch)
     Saved stories                      the list
+    Muted words                        Mute a word or phrase (field, story suggestions, For: 1 day / 1 week / Forever); Muted list
   Interests & learning                 Your interests ▸, Why this story?; Start over: Fresh start, Reset all learning
     Your interests
   Top strip                            Pills: Football ▸ (two-target), Formula 1, Weather, Saved; Order
@@ -180,6 +181,7 @@ Enhanced Feed                          [search]
 | **Your feed › Topics** | Following: the topics you follow as chips (tap to stop). Suggested: presets and topics switched off (tap to follow). Add any topic (a Google News search). A built-in topic you stop following goes back to Suggested; one you typed is removed. |
 | **Your feed › Publications** | Add by link (RSS or Atom; fetched and parsed first, so only a real feed is added) at the top; Added by you (switch, remove); Built in (switch). |
 | **Your feed › Saved stories** (the strip's Saved pill opens it on its own, so back returns to the feed) | Saved stories, newest first: picture, title, source, when saved. Tap to read (browser), the bookmark button removes one (Undo). Stored on the phone (`saved_stories`), so the list shows offline. |
+| **Your feed › Muted words** (a story's "Mute words…" opens it on its own, so back returns to the feed) | Mute a word or phrase: the field (Done or + adds it), "From the story" chips when opened from a story (its names; the first pre-fills the field), For (1 day / 1 week / Forever as segmented buttons, Forever by default). Muted: each word with "Until <date time>", "For good" or "Ended", and Unmute. Stories whose title or summary has a muted word (any case, whole words only) are hidden from the feed straight away (`muted_words`; `MuteWords`). Its row on Your feed shows how many are muted now. |
 | **Interests & learning** | What the feed has learned: Your interests (opens the list: followed, people/teams/companies/places, topics, outlets, muted; follow, mute or reset any), what "Why this story?" shows. Start over: Fresh start, Reset all learning. "Why this story? › Your interests" in the feed opens Your interests on its own, so back returns to the feed. |
 | **Top strip** | Pills: Football (two-target row: the switch toggles the pill, the name opens Football), Formula 1, Weather (asks for approximate location when switched on), Saved (`strip_saved`, on by default; the pill shows only while something is saved). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
 | **Top strip › Football** | Main switch "Football pill" (`strip_football`, the same as the Top strip row). Your teams (`smartspace_football_teams`): order is priority (arrows), edit a team's short name, remove; Add a team (disabled at the maximum). The same page as Enhanced Glance's Football. |
@@ -338,7 +340,7 @@ and closes.
 About › Backup & restore writes one JSON file (`feed/Backup.kt`, `"format": "enhanced-feed-backup"`,
 `"version": 1`) with: `app` (versionName, versionCode), `exportedAt`, `settings` (file → key →
 value, only the keys in `Backup.SETTINGS`, each with its type: the strip switches and order, text
-size, lighter feed, haptics, background opacity, time format, temperature unit, glass background,
+size, lighter feed, haptics, background opacity, time format, temperature unit, muted words, glass background,
 style, radius and live capture, colours, update channel and daily check, What's new after updates,
 health check card), `sources` (topics and publications as stored), `footballTeams` (the football
 pill's teams) and `savedStories` (`content` `full` or `links`; links-only entries carry the link and

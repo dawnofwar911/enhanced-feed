@@ -28,6 +28,11 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   already saved says so) and, when the site has an RSS or Atom feed, Add publication (a feed you
   already follow says so).
 
+### Muted words
+- Your feed › Muted words: hide stories whose title or summary has a word or phrase (any case,
+  whole words), for a day, a week or for good (spoilers). "Mute words…" in a story's menu opens it
+  with the story's names offered. Included in backups.
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers

@@ -65,6 +65,7 @@ object Backup {
         Key(FILE_FEED, "background_opacity", Type.INT),
         Key(FILE_FEED, "time_format", Type.STRING),
         Key(FILE_FEED, "temperature_unit", Type.STRING),
+        Key(FILE_FEED, "muted_words", Type.STRING),
         Key(FILE_PREFS, "pref_glassBlurEnabled", Type.BOOL),
         Key(FILE_PREFS, "pref_glassBlurStyle", Type.STRING),
         Key(FILE_PREFS, "pref_glassBlurRadius", Type.INT),

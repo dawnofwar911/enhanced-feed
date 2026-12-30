@@ -339,6 +339,7 @@ private fun SettingsPage(route: SettingsRoute, navigator: SettingsNavigator) {
         SettingsRoute.TOPICS -> TopicsSettings(navigator)
         SettingsRoute.PUBLICATIONS -> PublicationsSettings(navigator)
         SettingsRoute.SAVED -> SavedStoriesScreen(navigator)
+        SettingsRoute.MUTED_WORDS -> MutedWordsSettings(navigator)
         SettingsRoute.INTERESTS -> InterestsLearningSettings(navigator)
         SettingsRoute.YOUR_INTERESTS -> InterestsScreen(onBack = navigator.back)
         SettingsRoute.TOP_STRIP -> TopStripSettings(navigator)

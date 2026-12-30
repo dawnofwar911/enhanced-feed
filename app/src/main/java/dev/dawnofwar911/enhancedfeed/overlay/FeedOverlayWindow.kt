@@ -1198,6 +1198,12 @@ internal class FeedOverlayWindow(
         startFromOverlay(FeedSettingsActivity.interestsIntent(context, overlay = true), "Your interests")
     }
 
+    /** A story's "Mute words…": Muted words on their own, translucent like [openSettings]. */
+    fun openMuteWords(title: String) {
+        backFromSettings = true
+        startFromOverlay(FeedSettingsActivity.muteWordsIntent(context, title, overlay = true), "Muted words")
+    }
+
     /** The strip's "Saved" pill: Saved stories on their own, translucent like [openSettings]. */
     fun openSaved() {
         backFromSettings = true
