@@ -103,7 +103,7 @@ class SettingsCatalogTest {
         val stored = setOf(
             "sources", "saved_stories", "learning_v2", "muted_words",
             "strip_football", "strip_f1", "strip_weather", "strip_saved", "strip_order", "smartspace_football_teams",
-            "pref_colourSource", "text_size", "reading_font", "line_spacing", "high_contrast", "lighter_feed", "haptics", "time_format", "temperature_unit",
+            "pref_colourSource", "text_size", "reading_font", "line_spacing", "high_contrast", "translate_mobile_data", "lighter_feed", "haptics", "time_format", "temperature_unit",
             "pref_glassBlurEnabled", "pref_glassBlurStyle", "background_opacity",
             "pref_glassLiveWallpaperCapture", "pref_glassLiveWallpaperFps",
             "health_card", "settings_motion_debug", "whats_new_enabled", "auto_check", "update_channel",

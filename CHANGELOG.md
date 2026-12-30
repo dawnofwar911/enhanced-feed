@@ -43,6 +43,12 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   figures easier to tell apart), Line spacing (Default / Relaxed / Loose) and High contrast
   (full-strength text on solid cards) for story cards. Included in backups and settings search.
 
+### Translate
+- "Translate" in a story's menu when the story is in another language than the app: the card's
+  title and summary are translated on the phone (Google ML Kit, free), with "Show original" to flip
+  back. Each language downloads once (about 30 MB), on Wi-Fi only unless Look › Reading & touch ›
+  "Download languages on mobile data" is on; "Remove downloaded languages" frees the space.
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers

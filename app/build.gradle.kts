@@ -33,6 +33,12 @@ android {
         // nightly, pull request and local builds are "1.0.0-<short sha>".
         versionName = System.getenv("RELEASE_VERSION")?.takeIf { it.isNotBlank() }
             ?: ("1.0.0-" + (System.getenv("GITHUB_SHA")?.take(7) ?: "local"))
+        // 64-bit ARM only: ML Kit Translate (story Translate) ships a ~16 MB native library per ABI,
+        // stored uncompressed, so all four ABIs would add ~60 MB to the APK. Every Android 12+
+        // (minSdk 31) phone this targets is arm64; emulators need an arm64 image.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -98,6 +104,8 @@ dependencies {
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     implementation(libs.androidx.profileinstaller)
+    implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.language.id)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.serialization.json)

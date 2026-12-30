@@ -111,6 +111,16 @@ class FeedStore private constructor(private val context: Context) {
         _reading.value = _reading.value.copy(highContrast = on)
     }
 
+    private val _translateMobileData = MutableStateFlow(prefs.getBoolean(KEY_TRANSLATE_MOBILE_DATA, false))
+
+    /** Settings › Look › Reading & touch: translation languages may download on mobile data. */
+    val translateMobileData: StateFlow<Boolean> = _translateMobileData.asStateFlow()
+
+    fun setTranslateMobileData(on: Boolean) {
+        prefs.edit { putBoolean(KEY_TRANSLATE_MOBILE_DATA, on) }
+        _translateMobileData.value = on
+    }
+
     fun setTextSize(size: TextSize) {
         prefs.edit { putString(KEY_TEXT_SIZE, size.key) }
         _textSize.value = size
@@ -199,6 +209,7 @@ class FeedStore private constructor(private val context: Context) {
         _strip.value = loadStrip()
         _textSize.value = TextSize.fromKey(prefs.getString(KEY_TEXT_SIZE, null))
         _reading.value = loadReading()
+        _translateMobileData.value = prefs.getBoolean(KEY_TRANSLATE_MOBILE_DATA, false)
         _lighterFeed.value = prefs.getBoolean(KEY_LIGHTER_FEED, false)
         _haptics.value = prefs.getBoolean(KEY_HAPTICS, true)
         _backgroundOpacity.value = prefs.getInt(KEY_BACKGROUND_OPACITY, -1)
@@ -566,6 +577,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_READING_FONT = "reading_font"
         private const val KEY_LINE_SPACING = "line_spacing"
         private const val KEY_HIGH_CONTRAST = "high_contrast"
+        private const val KEY_TRANSLATE_MOBILE_DATA = "translate_mobile_data"
         private const val KEY_LIGHTER_FEED = "lighter_feed"
         private const val KEY_HAPTICS = "haptics"
         private const val KEY_TIME_FORMAT = "time_format"
