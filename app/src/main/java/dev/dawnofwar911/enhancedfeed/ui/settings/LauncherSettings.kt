@@ -27,12 +27,19 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.dawnofwar911.enhancedfeed.FeedSettingsActivity
@@ -52,7 +59,12 @@ data class LauncherStatus(
     /** The phone's home app, by name. */
     val homeLabel: String?,
     val homePackage: String?,
+    /** The package of the launcher that last bound the feed. */
+    val lastPackage: String? = null,
 ) {
+    val homeKind: LauncherHosts.Kind get() = LauncherHosts.classify(homePackage)
+    val state: LauncherHosts.State get() = LauncherHosts.state(homePackage, lastPackage)
+
     companion object {
         fun read(context: Context): LauncherStatus {
             val pm = context.packageManager
@@ -68,6 +80,7 @@ data class LauncherStatus(
                 lastBoundAt = last?.second ?: 0L,
                 homeLabel = home?.let(::label),
                 homePackage = home,
+                lastPackage = last?.first,
             )
         }
     }
@@ -86,36 +99,11 @@ fun LauncherSettings(navigator: SettingsNavigator) {
 
     PreferenceLayout(label = stringResource(R.string.feed_launcher_heading), onBack = navigator.back) {
         PreferenceGroup(heading = stringResource(R.string.settings_launcher_status)) {
-            val connected = status.connectedLabel != null
-            PreferenceTemplate(
-                title = {
-                    Text(
-                        if (connected) {
-                            stringResource(R.string.settings_launcher_connected, status.connectedLabel.orEmpty())
-                        } else {
-                            stringResource(R.string.settings_launcher_not_connected)
-                        },
-                    )
-                },
-                description = {
-                    Text(
-                        when {
-                            !connected -> stringResource(R.string.settings_launcher_not_connected_description)
-                            status.connectedNow -> stringResource(R.string.settings_launcher_connected_now)
-                            else -> stringResource(
-                                R.string.settings_launcher_connected_last,
-                                DateUtils.getRelativeTimeSpanString(status.lastBoundAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
-                            )
-                        },
-                    )
-                },
-                startWidget = {
-                    PreferenceIcon(
-                        if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.Error,
-                        tint = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                    )
-                },
-            )
+            if (status.state == LauncherHosts.State.HOME_NOT_USING) {
+                HomeNotUsingRow(status)
+            } else {
+                ConnectedRow(status)
+            }
             ClickablePreference(
                 label = stringResource(R.string.settings_launcher_home_app),
                 subtitle = status.homeLabel ?: stringResource(R.string.settings_launcher_home_app_none),
@@ -124,20 +112,25 @@ fun LauncherSettings(navigator: SettingsNavigator) {
             )
         }
 
+        // Only the steps for the phone's home app; the rest under "Other launchers".
+        val kind = status.homeKind
+        var showOthers by rememberSaveable { mutableStateOf(false) }
         PreferenceGroup(
             heading = stringResource(R.string.settings_launcher_setup),
             description = stringResource(R.string.settings_launcher_setup_note),
         ) {
-            PreferenceTemplate(
-                title = { Text(stringResource(R.string.settings_launcher_origami)) },
-                description = { Text(stringResource(R.string.settings_launcher_origami_steps)) },
-                startWidget = { PreferenceIcon(Icons.Rounded.Layers) },
+            SetupRow(LauncherHosts.primarySetup(kind), status.homeLabel.takeIf { kind == LauncherHosts.Kind.LAWNCHAIR || kind == LauncherHosts.Kind.NEO })
+            ClickablePreference(
+                label = stringResource(R.string.settings_launcher_others),
+                subtitle = stringResource(if (showOthers) R.string.settings_launcher_others_hide else R.string.settings_launcher_others_show),
+                icon = if (showOthers) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                onClick = { showOthers = !showOthers },
             )
-            PreferenceTemplate(
-                title = { Text(stringResource(R.string.settings_launcher_others)) },
-                description = { Text(stringResource(R.string.settings_launcher_others_steps)) },
-                startWidget = { PreferenceIcon(Icons.Rounded.Apps) },
-            )
+            ExpandAndShrink(visible = showOthers) {
+                androidx.compose.foundation.layout.Column {
+                    LauncherHosts.otherSetups(kind).forEach { SetupRow(it, null) }
+                }
+            }
         }
 
         PreferenceGroup(heading = stringResource(R.string.feed_permissions_heading)) {
@@ -154,5 +147,94 @@ fun LauncherSettings(navigator: SettingsNavigator) {
                 },
             )
         }
+    }
+}
+
+/** The usual status: the launcher that last bound the feed is the home app (or there is none). */
+@Composable
+private fun ConnectedRow(status: LauncherStatus) {
+    val connected = status.connectedLabel != null
+    PreferenceTemplate(
+        title = {
+            Text(
+                if (connected) {
+                    stringResource(R.string.settings_launcher_connected, status.connectedLabel.orEmpty())
+                } else {
+                    stringResource(R.string.settings_launcher_not_connected)
+                },
+            )
+        },
+        description = {
+            Text(
+                when {
+                    !connected -> stringResource(R.string.settings_launcher_not_connected_description)
+                    status.connectedNow -> stringResource(R.string.settings_launcher_connected_now)
+                    else -> stringResource(
+                        R.string.settings_launcher_connected_last,
+                        DateUtils.getRelativeTimeSpanString(status.lastBoundAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
+                    )
+                },
+            )
+        },
+        startWidget = {
+            PreferenceIcon(
+                if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.Error,
+                tint = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            )
+        },
+    )
+}
+
+/** The home app is a different launcher from the one that last bound the feed (or none has). */
+@Composable
+private fun HomeNotUsingRow(status: LauncherStatus) {
+    val home = status.homeLabel ?: status.homePackage.orEmpty()
+    val explanation = when (status.homeKind) {
+        LauncherHosts.Kind.NO_THIRD_PARTY_FEED -> stringResource(R.string.settings_launcher_home_cannot_host, home)
+        LauncherHosts.Kind.ORIGAMI -> stringResource(R.string.settings_launcher_origami_steps)
+        LauncherHosts.Kind.LAWNCHAIR -> stringResource(R.string.settings_launcher_picker_steps, home)
+        LauncherHosts.Kind.NEO -> stringResource(R.string.settings_launcher_picker_steps, home)
+        else -> stringResource(R.string.settings_launcher_home_other, home)
+    }
+    val extra = status.connectedLabel?.let { stringResource(R.string.settings_launcher_last_used_by, it) }
+    PreferenceTemplate(
+        title = { Text(stringResource(R.string.settings_launcher_home_not_using, home)) },
+        description = { Text(if (extra != null) "$explanation\n\n$extra" else explanation) },
+        startWidget = {
+            PreferenceIcon(
+                if (status.homeKind == LauncherHosts.Kind.NO_THIRD_PARTY_FEED) Icons.Rounded.Error else Icons.Rounded.Info,
+                tint = if (status.homeKind == LauncherHosts.Kind.NO_THIRD_PARTY_FEED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            )
+        },
+    )
+}
+
+/** One launcher's steps; [launcherName] names the picker launcher when it is the home app. */
+@Composable
+private fun SetupRow(setup: LauncherHosts.Setup, launcherName: String?) {
+    when (setup) {
+        LauncherHosts.Setup.ORIGAMI -> PreferenceTemplate(
+            title = { Text(stringResource(R.string.settings_launcher_origami)) },
+            description = { Text(stringResource(R.string.settings_launcher_origami_steps)) },
+            startWidget = { PreferenceIcon(Icons.Rounded.Layers) },
+        )
+        LauncherHosts.Setup.PICKER -> PreferenceTemplate(
+            title = { Text(launcherName ?: stringResource(R.string.settings_launcher_picker)) },
+            description = {
+                Text(
+                    if (launcherName != null) {
+                        stringResource(R.string.settings_launcher_picker_steps, launcherName)
+                    } else {
+                        stringResource(R.string.settings_launcher_picker_generic)
+                    },
+                )
+            },
+            startWidget = { PreferenceIcon(Icons.Rounded.Apps) },
+        )
+        LauncherHosts.Setup.BRIDGE -> PreferenceTemplate(
+            title = { Text(stringResource(R.string.settings_launcher_bridge)) },
+            description = { Text(stringResource(R.string.settings_launcher_bridge_steps)) },
+            startWidget = { PreferenceIcon(Icons.Rounded.Hub) },
+        )
     }
 }
