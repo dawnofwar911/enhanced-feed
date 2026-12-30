@@ -116,6 +116,7 @@ private fun settingsIndex(): List<SettingsSearch.Entry> {
         e(R.string.feed_open_from_launcher_label, R.string.feed_open_from_launcher_description, SettingsRoute.LAUNCHER, "display over other apps permission blocked"),
         e(R.string.feed_share_debug_logs, R.string.feed_share_debug_logs_description, SettingsRoute.ABOUT, "bug report diagnostics troubleshooting"),
         e(R.string.feed_copy_diagnostics, R.string.settings_copy_diagnostics_description, SettingsRoute.ABOUT, "debug report clipboard"),
+        e(R.string.settings_motion_log, R.string.settings_motion_log_description, SettingsRoute.ABOUT, "animation transition jitter frame debug"),
         e(R.string.settings_source_code, R.string.settings_source_code_description, SettingsRoute.ABOUT, "github version about"),
         e(R.string.feed_saved_title, R.string.feed_saved_empty_description, SettingsRoute.SAVED, "bookmarks read later saved stories"),
         e(R.string.settings_strip_saved, R.string.settings_strip_saved_description, SettingsRoute.TOP_STRIP, "bookmarks saved pill"),

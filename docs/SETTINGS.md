@@ -5,7 +5,7 @@ Enhanced Feed's settings follow Origami's settings design (its Compose preferenc
 screens), rows joined into rounded cards with Material's segmented gap, a primary-coloured heading
 above each card and an optional description below it, a home page of categories with a 24 dp icon
 and a summary of current values, list choices in a bottom sheet of radio rows, the pill search bar,
-shared-axis X transitions and predictive back with the previous page drawn behind (see Motion). On an expanded screen (the unfolded inner screen of a
+shared-axis X transitions and predictive back (see Motion). On an expanded screen (the unfolded inner screen of a
 Fold: 840 dp wide and 480 dp tall or more) the home page stays on the left at 420 dp, as Origami's
 two panes do, with the open category highlighted and shown on the right. Enhanced Glance's settings
 use the same components, so the two apps look alike.
@@ -30,36 +30,42 @@ a page shrinking under a predictive back swipe.
 
 The same spec as Enhanced Glance's settings, so the two apps move alike (`ui/settings/SettingsApp.kt`).
 
-- **Between pages**: Material's shared axis X. The content of both pages slides 30 dp over 300 ms
-  (fast-out-slow-in), the old page out against the direction of travel and the new one in from
-  +30 dp (from the left going back or in RTL); the new page (background and content as one layer)
-  fades in over the old one, linear, opaque at 90 ms, and the old page isn't drawn after that. Each
-  page's opaque background stays full screen (full pane) and doesn't slide, so the strip a sliding
-  page's content leaves is its own background, never the other page. Every frame comes from
-  `SettingsFrames.kt` (pure; the same file as Enhanced Glance's), and `SettingsFramesTest` steps
-  through it a millisecond at a time. (Until December 2026 the background slid with the content, so a
-  30 dp strip of the page being left showed beside the arriving page until the slide ended, and
-  the old page showed through the new one's cards for 150 ms; until build 125 it was a sequential
-  fade-through with near-empty frames between the pages.)
-- **Predictive back** (`PredictiveBackHandler`): from the gesture's first progress event, the page back will
-  return to (`SettingsStack.previous`: the page below; in two panes the right pane's previous page)
-  is drawn behind the current one. While you drag, the current page scales to 90% at full
-  progress, its corners round to 28 dp and it moves 24 dp toward the edge the swipe started from,
-  uncovering the previous page around it. The progress is the system's; some One UI builds
-  (Galaxy Z Fold8 Ultra, Android 17) keep it at 0 and draw the system's back chevron, and then the
-  finger's travel from where the gesture started, over 240 dp (at most half the window), is the
-  progress (`SettingsBackProgress`, the same as Enhanced Glance's).
-- **No progress** (the back key, or a gesture whose progress never moves): the app plays the same
-  motion on release as one timeline (`SettingsFrames.played`): the previous page is drawn behind,
-  the page shrinks to 90% / 28 dp / 24 dp over 100 ms (fast-out-slow-in), then the commit below
-  (200 ms), 300 ms in all. The header's back button
-  uses the shared-axis slide.
-- **Commit**: the page carries on 48 dp further and fades out over 200 ms (Material's emphasized
-  accelerate, 0.3, 0, 0.8, 0.15), then the stack pops with no second transition: the page that was
-  behind is the same composition (each page is keyed by its route and moves between roles), so it
-  simply stays, scroll position and collapsed title included. The pop and the end of the gesture
-  are written in one frame, so nothing flashes in between.
+- **Between pages**: Material's shared axis X with its fade-through timing. The page being left
+  fades out over the first 105 ms (35%) while its content slides 30 dp against the direction of
+  travel; then the arriving page fades in over the remaining 195 ms while its content slides in
+  from +30 dp (from the left going back or in RTL); both slides take 300 ms (fast-out-slow-in).
+  Two pages' text is never on screen together; the old page stops being drawn when its alpha
+  reaches 0. Every page and the floor are the same colour and backgrounds never slide. Every frame
+  comes from `SettingsFrames.kt` (pure; the same file as Enhanced Glance's), and
+  `SettingsFramesTest` steps through it a millisecond at a time. (Build 132 faded the new page in
+  over the old one, so both pages' text overlapped for ~90 ms; before that the background slid
+  with the content, leaving a strip of the old page; until build 125 there were near-empty
+  frames.)
+- **Predictive back** (`PredictiveBackHandler`): while you drag, the current page scales toward
+  90%, its corners round to 28 dp and it moves 24 dp toward the edge the swipe started from. The
+  page back will return to (`SettingsStack.previous`) is composed behind from the first event but
+  not drawn yet, so only the page colour shows around the shrinking page.
+- **Progress** (`SettingsBackProgress`, the same as Enhanced Glance's): the first event never moves
+  the page; the system's progress is followed once two later events carry it, else the finger's
+  travel past an 8 dp slop over 240 dp (at most half the window); the shown value moves at most
+  0.1 per event. On a Galaxy Z Fold8 Ultra (One UI, Android 17) the first event carried about 0.07
+  and every later one 0: the page jumped for one frame, the finger was never followed and the
+  release never shrank.
+- **Commit** (also the back key and a gesture without progress): one 300 ms timeline from where the
+  gesture left the page. The page carries its shrink on to 90% over 105 ms while it fades out and
+  slides on 30 dp; then the page back returns to fades in, sliding in from 30 dp on the other side.
+  It ends still, and the stack pops with no second transition: it is the same composition (each
+  page is keyed by its route and moves between roles), scroll position and collapsed title
+  included. With no progress the commit starts from the still page, so the shrink is played as
+  part of it. The header's back button uses the shared-axis slide.
 - **Cancel**: the page springs back to full size and the page behind is removed.
+- **Clock**: each timeline is driven by one value, the ms since its first frame on the frame clock
+  (`playSettingsTimeline`), so slide, fade and shrink can't drift apart and a dropped frame skips
+  ahead; the system's animator duration scale applies (0 = no animation).
+- **Motion log**: About › Troubleshooting › Motion log draws a frame counter and the motion's
+  state (phase, pages, ms, progress) at the top of the settings and writes every frame and back
+  event to logcat (tag `SettingsMotion`, in the shared debug logs) with its uptime, to match a
+  screen recording to the code.
 - **Gesture progress**: the progress reaches the app only if the window's attributes are applied
   after the window attaches. `enableEdgeToEdge()` changes them before, so `FeedSettingsActivity`
   (and `OverlaySettingsActivity`) re-apply them in `onAttachedToWindow()`; without that, some
@@ -71,8 +77,7 @@ The same spec as Enhanced Glance's settings, so the two apps move alike (`ui/set
   back left it. On the settings home (and from a category in two panes) back is the system's own
   back-to-the-feed animation, since the settings close.
 - Every page paints its own opaque, full-size background over an opaque floor of the same colour,
-  so nothing but the previous page shows around a shrinking page and a sliding page never uncovers
-  another. In two panes the pages are clipped to the right pane.
+  so the background tone never changes and a sliding page never uncovers another. In two panes the pages are clipped to the right pane.
 - **Window animations**: the settings over the -1 page (`OverlaySettingsActivity`) rise 6% over
   300 ms and are opaque in 100 ms (linear; was 220 ms, during which the feed showed through the
   page's cards); leaving, they sink 6% and fade over 200 ms. From Android 15 (`anim-v35`) the
@@ -87,17 +92,17 @@ Every navigation transition in the settings and the feed's screens, checked agai
 (a) part of another page showing outside the moving page, (b) see-through surfaces, (c) empty or
 dark frames, (d) surfaces drawing late, (e) position jumps at the start or end. Where the motion
 is ours it is checked frame by frame in `SettingsFramesTest` (every millisecond composited on a
-model screen: the bare floor never shows, the page being left shows only through the arriving
-page's fade and evenly, never as a band, the arriving page is opaque by 90 ms, content is offset
-only on a background that covers the screen, and every step is small with no change at the
-hand-overs) and, for the window animations, `OverlaySettingsAnimTest`.
+model screen: two pages' content never shows at once, no page shows for at most two frames, no
+layer is removed while its alpha is above 0.01, no value moves faster per ms than its curve
+allows, the first frame of each motion is the frame before it, and the background stays the page
+colour) and, for the window animations, `OverlaySettingsAnimTest`.
 
 | Transition | Before | Now |
 |---|---|---|
-| Forward into any settings page (home > a category, a category > its sub-page, every route) | (a) a 30 dp strip of the page being left showed beside the arriving page until the slide ended (the page's background slid with its content); (b) the old page showed through the new page's cards for 150 ms | fixed: backgrounds stay full screen, only content slides; opaque in 90 ms, old page not drawn after |
-| Back with the header arrow (shared axis, reversed) | (a), (b) as above, mirrored | fixed, same as forward |
-| System back gesture with progress | pass: previous page drawn still and full size behind the shrinking page; commit from where the finger left it; the pop shows that same page | pass (frame-tested: no floor, no third page, smooth commit, identical hand-over) |
-| System back gesture without progress (Fold8 Ultra) and the back key (played shrink) | pass in principle, but two separate animations, untested | one timeline (`SettingsFrames.played`), frame-tested |
+| Forward into any settings page (home > a category, a category > its sub-page, every route) | build 132: the new page faded in over the old one, both pages' text overlapping for ~90 ms; earlier a strip of the old page beside the new | fixed: fade-through timing, old content gone before new content starts |
+| Back with the header arrow (shared axis, reversed) | as above, mirrored | fixed, same as forward |
+| System back gesture with progress | build 132: the previous page showed around the shrinking page and the open page faded out over it; the commit curve dropped its last ~45% of alpha in two frames (a pop) | fixed: page colour around the shrinking page, fade out, then the previous page arrives |
+| System back gesture without progress (Fold8 Ultra) and the back key | a stray first value jumped the page for a frame, disabled the finger fallback and skipped the shrink | fixed: first event ignored, finger followed, shrink played inside the commit |
 | Cancelled gesture | the commit's exit wasn't reset if a cancel landed during it | fixed: the exit is reset with the spring back (as in Enhanced Glance) |
 | Two panes (unfolded) | (a) the leaving page's content (and a committed page, up to 72 dp) drew over the home pane | fixed: pages clipped to their pane |
 | Feed > settings, Customise > Your feed, Why this story > Your interests, Saved (from the app: `FeedSettingsActivity`) | pass: the system's activity transition; (c) the window's background was the DeviceDefault colour, not the page's, for the first frame | fixed: `Theme.App.Settings` |

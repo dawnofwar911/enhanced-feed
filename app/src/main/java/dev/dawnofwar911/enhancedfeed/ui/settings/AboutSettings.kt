@@ -94,6 +94,12 @@ fun AboutSettings(navigator: SettingsNavigator) {
                 icon = Icons.Rounded.BugReport,
                 onClick = { scope.launch { FeedDebugReport.share(context) } },
             )
+            SwitchPreference(
+                checked = SettingsMotionDebug.enabled,
+                onCheckedChange = { SettingsMotionDebug.set(context, it) },
+                label = stringResource(R.string.settings_motion_log),
+                description = stringResource(R.string.settings_motion_log_description),
+            )
             ClickablePreference(
                 label = stringResource(R.string.feed_copy_diagnostics),
                 subtitle = stringResource(R.string.settings_copy_diagnostics_description),
