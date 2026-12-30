@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -166,6 +165,9 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedParser
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.FeedStrip
+import dev.dawnofwar911.enhancedfeed.feed.ReadingFont
+import dev.dawnofwar911.enhancedfeed.feed.ReadingStyle
+import dev.dawnofwar911.enhancedfeed.ui.theme.AtkinsonHyperlegible
 import dev.dawnofwar911.enhancedfeed.feed.FeedViewMemory
 import dev.dawnofwar911.enhancedfeed.feed.StripItem
 import dev.dawnofwar911.enhancedfeed.glance.GlanceF1
@@ -304,18 +306,20 @@ private fun darkSurface(text: Color, page: Color, white: Float, from: Float, min
 }
 
 @Composable
-private fun rememberFeedPalette(look: FeedLook, dark: Boolean, opacity: Float, tint: Color? = null): FeedPalette {
+private fun rememberFeedPalette(look: FeedLook, dark: Boolean, opacity: Float, tint: Color? = null, highContrast: Boolean = false): FeedPalette {
     val cs = MaterialTheme.colorScheme
     // [dark] comes from FeedDarkness (a launcher's tint, the launcher's theme, or the system), the
     // same value FeedTheme gets, so Material popups and snackbars match the palette.
-    return remember(look, dark, cs, opacity, tint) {
-        val text = if (dark) Color.White else InkLight
+    return remember(look, dark, cs, opacity, tint, highContrast) {
+        // High contrast (Look › Reading & touch): pure white or black text, full strength
+        // everywhere, on solid cards with a firm rim.
+        val text = if (highContrast) (if (dark) Color.White else Color.Black) else if (dark) Color.White else InkLight
         val scrim: Color?
         val page: Color
         val pageTypical: Color
-        val cardFill: Color
-        val cardRim: Color
-        val pillFill: Color
+        var cardFill: Color
+        var cardRim: Color
+        var pillFill: Color
         val placeholder: Color
         if (look.glass) {
             // The "Background opacity" setting: how much of the blurred wallpaper the scrim hides.
@@ -339,6 +343,11 @@ private fun rememberFeedPalette(look: FeedLook, dark: Boolean, opacity: Float, t
             pillFill = cs.secondaryContainer
             placeholder = cs.surfaceContainerHighest
         }
+        if (highContrast) {
+            cardFill = if (dark) Color.Black else Color.White
+            pillFill = cardFill
+            cardRim = if (dark) Color.White.copy(alpha = 0.5f) else Color.Black.copy(alpha = 0.5f)
+        }
         val card = cardFill.compositeOver(page)
         val pill = pillFill.compositeOver(page)
         val worst = listOf(page, card, pill)
@@ -351,8 +360,8 @@ private fun rememberFeedPalette(look: FeedLook, dark: Boolean, opacity: Float, t
             page = page,
             card = card,
             text = text,
-            textSecondary = text.copy(alpha = secondaryAlpha),
-            icon = text.copy(alpha = iconAlpha),
+            textSecondary = if (highContrast) text else text.copy(alpha = secondaryAlpha),
+            icon = if (highContrast) text else text.copy(alpha = iconAlpha),
             accent = readable(cs.primary, listOf(page, card), toward = text),
             cardFill = cardFill,
             cardRim = cardRim,
@@ -429,7 +438,8 @@ fun FeedScreen(host: FeedHost) {
     val opacity = remember(opacitySetting, dark, hostOpacity) { hostOpacity ?: store.backgroundOpacityFor(dark) }
 
     FeedTheme(dark = dark) {
-        val palette = rememberFeedPalette(look, dark, opacity, hostTint)
+        val reading by store.reading.collectAsState()
+        val palette = rememberFeedPalette(look, dark, opacity, hostTint, reading.highContrast)
         MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = palette.accent, onSurface = palette.text, onSurfaceVariant = palette.textSecondary)) {
             CompositionLocalProvider(
                 LocalFeedPalette provides palette,
@@ -456,7 +466,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         val saved by store.saved.collectAsState()
         val savedKeys = remember(saved) { saved.flatMapTo(HashSet()) { listOf(it.id, it.link) } }
         val stripSettings by store.strip.collectAsState()
-        val textSize by store.textSize.collectAsState()
+        val reading by store.reading.collectAsState()
         val light by store.lighterFeed.collectAsState()
         val haptics = rememberFeedHaptics()
         // The strip row also carries the "Saved" pill, so it shows when only that pill does.
@@ -799,7 +809,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                     wide = wide,
                                     liked = cluster.items.any { it.id in liked },
                                     saved = cluster.lead.id in savedKeys || cluster.lead.link in savedKeys,
-                                    textScale = textSize.scale,
+                                    reading = reading,
                                     light = light,
                                     onOpen = { host.openStory(it) },
                                     onLike = {
@@ -932,9 +942,6 @@ private fun backdropShadow(): Shadow? {
 }
 
 private fun TextStyle.withShadow(shadow: Shadow?): TextStyle = if (shadow == null) this else copy(shadow = shadow)
-
-/** [this] times [factor], or as it is when unspecified (TextUnit arithmetic throws on Unspecified). */
-private fun TextUnit.scaled(factor: Float): TextUnit = if (isSpecified) this * factor else this
 
 // ---- Header ----
 
@@ -1283,7 +1290,7 @@ private fun StoryCard(
     fresh: Boolean = false,
     liked: Boolean,
     saved: Boolean = false,
-    textScale: Float = 1f,
+    reading: ReadingStyle = ReadingStyle(),
     light: Boolean = false,
     onOpen: (FeedItem) -> Unit,
     onLike: () -> Unit,
@@ -1378,7 +1385,9 @@ private fun StoryCard(
                     )
                 }
             }
-            // Reading comfort: Text size scales the headline and summary; the lighter feed is compact.
+            // Reading & touch: Text size, Font and Line spacing set the headline and summary; the
+            // lighter feed is compact.
+            val readingFamily = if (reading.font == ReadingFont.ATKINSON) AtkinsonHyperlegible else null
             val titleSize = when {
                 light -> 17f
                 lead && wide -> 22f
@@ -1392,9 +1401,9 @@ private fun StoryCard(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = (titleSize * textScale).sp,
-                    lineHeight = (titleLine * textScale).sp,
-                ),
+                    fontSize = reading.fontSize(titleSize).sp,
+                    lineHeight = reading.lineHeight(titleSize, titleLine).sp,
+                ).let { if (readingFamily != null) it.copy(fontFamily = readingFamily) else it },
                 fontWeight = FontWeight.Medium,
                 color = palette.text,
                 maxLines = 3,
@@ -1406,9 +1415,12 @@ private fun StoryCard(
             if (!light) {
                 item.summary?.let { summary ->
                     val body = MaterialTheme.typography.bodyMedium
+                    val bodySize = if (body.fontSize.isSpecified) body.fontSize.value else 14f
+                    val bodyLine = if (body.lineHeight.isSpecified) body.lineHeight.value else 20f
                     Text(
                         text = summary,
-                        style = body.copy(fontSize = body.fontSize.scaled(textScale), lineHeight = body.lineHeight.scaled(textScale)),
+                        style = body.copy(fontSize = reading.fontSize(bodySize).sp, lineHeight = reading.lineHeight(bodySize, bodyLine).sp)
+                            .let { if (readingFamily != null) it.copy(fontFamily = readingFamily) else it },
                         color = palette.textSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

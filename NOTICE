@@ -14,3 +14,9 @@ The feed's font, Google Sans Flex (app/src/main/res/font/googlesansflex_variable
 from Origami/Lawnchair: Copyright 2025 The Google Sans Flex Project Authors
 (https://github.com/googlefonts/googlesans-flex), licensed under the SIL Open Font License 1.1
 (https://openfontlicense.org). The typography that uses it (ui/theme) is from Lawnchair (Apache 2.0).
+
+The reading font Atkinson Hyperlegible (app/src/main/res/font/atkinson_hyperlegible_regular.ttf and
+atkinson_hyperlegible_bold.ttf, unmodified) is Copyright 2020 Braille Institute of America, Inc.
+(https://www.brailleinstitute.org/freefont, https://github.com/googlefonts/atkinson-hyperlegible),
+licensed under the SIL Open Font License 1.1; the licence text is in
+licenses/OFL-AtkinsonHyperlegible.txt.

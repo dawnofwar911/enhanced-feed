@@ -29,3 +29,54 @@ enum class TextSize(val key: String, val scale: Float) {
         fun fromKey(key: String?): TextSize = entries.firstOrNull { it.key == key } ?: DEFAULT
     }
 }
+
+/**
+ * Settings › Look › Reading & touch › Font: the typeface of card titles and summaries. [ATKINSON] is
+ * Atkinson Hyperlegible (Braille Institute, SIL OFL 1.1, res/font), drawn so similar letters and
+ * figures (I l 1, O 0, b d) are easy to tell apart. Stored by [key] ("reading_font").
+ */
+enum class ReadingFont(val key: String) {
+    DEFAULT("default"),
+    ATKINSON("atkinson"),
+    ;
+
+    companion object {
+        fun fromKey(key: String?): ReadingFont = entries.firstOrNull { it.key == key } ?: DEFAULT
+    }
+}
+
+/**
+ * Settings › Look › Reading & touch › Line spacing: extra space between the lines of card titles and
+ * summaries, as a factor on their line height. Stored by [key] ("line_spacing").
+ */
+enum class LineSpacing(val key: String, val factor: Float) {
+    DEFAULT("default", 1f),
+    RELAXED("relaxed", 1.2f),
+    LOOSE("loose", 1.4f),
+    ;
+
+    companion object {
+        fun fromKey(key: String?): LineSpacing = entries.firstOrNull { it.key == key } ?: DEFAULT
+    }
+}
+
+/**
+ * How story cards are set: text size, font, line spacing and the high-contrast reading mode (full
+ * strength text on opaque cards). Pure, tested in ReadingStyleTest.
+ */
+data class ReadingStyle(
+    val size: TextSize = TextSize.DEFAULT,
+    val font: ReadingFont = ReadingFont.DEFAULT,
+    val spacing: LineSpacing = LineSpacing.DEFAULT,
+    val highContrast: Boolean = false,
+) {
+    /** A font size in sp after Text size. */
+    fun fontSize(base: Float): Float = base * size.scale
+
+    /**
+     * A line height in sp after Text size and Line spacing, never tighter than the scaled font size
+     * itself (so lines can't overlap whatever the base).
+     */
+    fun lineHeight(baseFont: Float, baseLine: Float): Float =
+        maxOf(baseLine * size.scale * spacing.factor, fontSize(baseFont))
+}
