@@ -107,6 +107,23 @@
             android:taskAffinity="${applicationId}.story"
             android:theme="@style/Theme.App.StoryTab" />
 
+        <!-- Share to Feed: Enhanced Feed in other apps' share sheets for a link (text/plain). A small
+             sheet offers Save story and, when the site has an RSS/Atom feed, Add publication
+             (share/ShareToFeedActivity). Translucent, its own task, gone from recents when done. -->
+        <activity
+            android:name=".share.ShareToFeedActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/share_to_feed_label"
+            android:taskAffinity="${applicationId}.share"
+            android:theme="@style/Theme.App.Share">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Launcher overlay (-1 screen) provider: launchers with a feed picker (Lawnchair-style,
              Origami, Neo Launcher, AIDL Bridge) bind this with action
              com.android.launcher3.WINDOW_OVERLAY and data app://<launcher>:<uid>?v=..&cv=.. .
