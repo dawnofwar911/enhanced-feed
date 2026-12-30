@@ -18,7 +18,7 @@ app/
   ui/          Compose UI           (FeedScreen, FeedStrip pills, liquid glass)
   overlay/     FeedOverlayService   the -1 screen provider launchers bind to
   FeedActivity launcher-less reader
-core/          origami-core (git submodule, pinned to v0.1.2): :core-protocol, the wire constants
+core/          origami-core (git submodule, pinned to v0.2.1): :core-protocol, the wire constants
                shared with Origami and Enhanced Glance (GlassKeys, Packages, SigningPins, ...);
                the only shared contract, see CONTRACT.md
 ```
@@ -418,7 +418,7 @@ is byte-identical to this one and hashes to the same value.
 The Kotlin whitelist stores it as a Long literal (`0xa5fc8e14`) and compares `toInt()`, like the
 existing Google entry `0xe3ca78d8`.
 
-**Key rotation (2026-12-29).** Builds now carry an APK Signature Scheme v3 rotation from `ci.p12` to
+**Key rotation (2026-12-30): builds are now signed by `feed-release-2` (`E0:F1:B0:4F…51:34:C7`, `Signature.hashCode()` `0xbdd3a223`, v3 only, lineage ci → feed-release → feed-release-2; see [signing/README.md](../signing/README.md)).** Earlier: **Key rotation (2026-12-29).** Builds now carry an APK Signature Scheme v3 rotation from `ci.p12` to
 the private `feed-release` key (SHA-256
 `51:D5:68:8B:77:5C:21:3A:6A:B4:F8:75:9C:80:15:FF:06:1B:33:5D:0A:40:2D:0E:F3:9A:F7:4C:33:70:A1:8C`,
 `Signature.hashCode()` **`0x25353b74`**); see [signing/README.md](../signing/README.md). `FeedBridge`
