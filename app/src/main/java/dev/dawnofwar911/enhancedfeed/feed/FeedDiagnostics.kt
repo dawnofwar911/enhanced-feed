@@ -31,7 +31,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * What the feed did last, for Feed settings > About > Copy feed diagnostics and the shared debug
+ * What the feed did last, for Settings > About & troubleshooting > Copy feed diagnostics and the shared debug
  * logs (Origami's FeedDiagnostics, every field kept). Plain fields written by the overlay, the
  * reader and the repository; reading them never fails and never touches the feed itself.
  *

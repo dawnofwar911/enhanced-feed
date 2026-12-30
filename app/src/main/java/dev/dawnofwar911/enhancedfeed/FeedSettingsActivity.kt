@@ -21,54 +21,30 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import dev.dawnofwar911.enhancedfeed.ui.FeedTheme
-import dev.dawnofwar911.enhancedfeed.ui.settings.FeedSettingsScreen
-import dev.dawnofwar911.enhancedfeed.ui.settings.GlanceFootballTeamsPreferences
-import dev.dawnofwar911.enhancedfeed.ui.settings.InterestsScreen
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsApp
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute
 
 /**
- * The feed's settings (Origami's "Feed sources & topics" page, plus its football teams picker), and
- * "Your interests" (feed learning v2), opened straight from "Why this story?" with [interestsIntent].
- * Opened from the launcher's -1 page it is [OverlaySettingsActivity] instead, the same screens in a
- * translucent window, so the launcher and the feed stay on screen underneath.
+ * Enhanced Feed's settings ([SettingsApp]: a home page of categories, Origami's design). The feed's
+ * Customise opens "Your feed" ([intent]); "Why this story?" opens "Your interests" on its own
+ * ([interestsIntent]), so back returns to the feed. Opened from the launcher's -1 page it is
+ * [OverlaySettingsActivity] instead, the same screens in a translucent window, so the launcher and
+ * the feed stay on screen underneath.
  */
 open class FeedSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val start = SettingsRoute.fromName(intent?.getStringExtra(EXTRA_ROUTE))
+            ?: if (intent?.getBooleanExtra(EXTRA_INTERESTS, false) == true) SettingsRoute.YOUR_INTERESTS else SettingsRoute.HOME
+        val direct = intent?.getBooleanExtra(EXTRA_INTERESTS, false) == true
         setContent {
             FeedTheme(dark = isSystemInDarkTheme()) {
-                var teams by rememberSaveable { mutableStateOf(false) }
-                val direct = remember { intent?.getBooleanExtra(EXTRA_INTERESTS, false) == true }
-                var interests by rememberSaveable { mutableStateOf(direct) }
-                when {
-                    teams -> {
-                        BackHandler { teams = false }
-                        GlanceFootballTeamsPreferences(onBack = { teams = false })
-                    }
-                    interests -> {
-                        // Opened from the feed: back returns to the feed, not to settings.
-                        val back: () -> Unit = {
-                            if (direct) {
-                                finish()
-                            } else {
-                                interests = false
-                            }
-                        }
-                        BackHandler { back() }
-                        InterestsScreen(onBack = back)
-                    }
-                    else -> FeedSettingsScreen(onBack = { finish() }, onFootballTeams = { teams = true }, onInterests = { interests = true })
-                }
+                SettingsApp(start = start, direct = direct, onExit = { finish() })
             }
         }
     }
@@ -84,13 +60,18 @@ open class FeedSettingsActivity : ComponentActivity() {
         val resumes = kotlinx.coroutines.flow.MutableStateFlow(0)
 
         private const val EXTRA_INTERESTS = "interests"
+        private const val EXTRA_ROUTE = "route"
 
-        /** Opens "Your interests" directly (over the launcher's -1 page with [overlay]). */
+        /** Opens "Your interests" on its own, back returns to the feed (over the -1 page with [overlay]). */
         fun interestsIntent(context: Context, overlay: Boolean = false): Intent =
-            intent(context, overlay).putExtra(EXTRA_INTERESTS, true)
+            intent(context, overlay, SettingsRoute.YOUR_INTERESTS).putExtra(EXTRA_INTERESTS, true)
 
-        /** Opens the settings: [OverlaySettingsActivity] from the launcher's -1 page, else this. */
-        fun intent(context: Context, overlay: Boolean = false): Intent =
+        /**
+         * Opens the settings at [route] (by default "Your feed", where Customise lands), with home
+         * behind it: [OverlaySettingsActivity] from the launcher's -1 page, else this.
+         */
+        fun intent(context: Context, overlay: Boolean = false, route: SettingsRoute = SettingsRoute.YOUR_FEED): Intent =
             Intent(context, if (overlay) OverlaySettingsActivity::class.java else FeedSettingsActivity::class.java)
+                .putExtra(EXTRA_ROUTE, route.name)
     }
 }

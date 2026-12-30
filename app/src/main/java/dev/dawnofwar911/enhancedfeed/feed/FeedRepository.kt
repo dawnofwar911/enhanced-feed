@@ -322,7 +322,7 @@ class FeedRepository private constructor(private val context: Context) {
         FeedDiagnostics.lastRefreshAt = now
         val failed = if (failures.isEmpty()) "" else " ${failures.size} failed: " + failures.entries.take(8).joinToString { "${it.key} (${it.value})" }
         val result = when {
-            sources == 0 -> "0 stories: no feed sources are switched on (Feed settings > Sources)"
+            sources == 0 -> "0 stories: no feed sources are switched on (Settings > Your feed)"
             stories == 0 && failures.isNotEmpty() && failures.values.all { isNetworkError(it) } -> "0 stories: network error, all $sources sources failed;$failed"
             stories == 0 && failures.values.any { isParseError(it) } -> "0 stories: parse error;$failed"
             stories == 0 -> "0 stories from $sources sources;$failed"

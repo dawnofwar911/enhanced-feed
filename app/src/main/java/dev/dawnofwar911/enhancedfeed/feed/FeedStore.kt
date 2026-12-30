@@ -83,7 +83,28 @@ class FeedStore private constructor(private val context: Context) {
         return EffectiveGlass.ownOpacity(_backgroundOpacity.value, dark)
     }
 
-    data class StripSettings(val football: Boolean = true, val f1: Boolean = true, val weather: Boolean = true)
+    /**
+     * The top strip: which pills show, and their [order] (null until the user orders them, which
+     * keeps the original soonest-first order; see [StripOrder]).
+     */
+    data class StripSettings(
+        val football: Boolean = true,
+        val f1: Boolean = true,
+        val weather: Boolean = true,
+        val order: List<StripKind>? = null,
+    ) {
+        fun isOn(kind: StripKind) = when (kind) {
+            StripKind.FOOTBALL -> football
+            StripKind.F1 -> f1
+            StripKind.WEATHER -> weather
+        }
+
+        fun with(kind: StripKind, on: Boolean) = when (kind) {
+            StripKind.FOOTBALL -> copy(football = on)
+            StripKind.F1 -> copy(f1 = on)
+            StripKind.WEATHER -> copy(weather = on)
+        }
+    }
 
     /** What an action changed, so the feed can offer Undo. */
     data class Snapshot(val interests: InterestModel, val hidden: Set<String>, val sources: List<FeedSource>)
@@ -144,11 +165,18 @@ class FeedStore private constructor(private val context: Context) {
         o.keys().asSequence().associateWith { o.optDouble(it, 1.0) }
     }.getOrDefault(emptyMap())
 
-    /** The v2 model; on the first run after the update, migrated from v1's weights (kept as they were). */
+    /**
+     * The v2 model; on the first run after the update, migrated from v1's weights. Once v2 has been
+     * saved and read back, v1's "weights" (and anything the retired Origami import left there) is
+     * deleted: nothing reads it any more.
+     */
     private fun loadInterests(): InterestModel {
         val now = System.currentTimeMillis()
         prefs.getString(KEY_LEARNING, null)?.let { text ->
-            InterestCodec.decode(text)?.let { return it.pruned(now, weakToo = true) }
+            InterestCodec.decode(text)?.let { model ->
+                if (prefs.contains(KEY_WEIGHTS)) prefs.edit { remove(KEY_WEIGHTS) }
+                return model.pruned(now, weakToo = true)
+            }
         }
         val migrated = InterestMigration.fromV1(loadV1Weights(), now)
         prefs.edit { putString(KEY_LEARNING, InterestCodec.encode(migrated)) }
@@ -177,11 +205,6 @@ class FeedStore private constructor(private val context: Context) {
     fun mute(key: String, label: String? = null) = learn { it.mute(key, true, System.currentTimeMillis(), label) }
 
     fun unmute(key: String) = learn { it.mute(key, false, System.currentTimeMillis()) }
-
-    fun mutedPublishers(): List<String> = _interests.value.interests
-        .filter { it.key.startsWith(PUBLISHER) && it.value.muted }
-        .map { (key, i) -> i.label.ifBlank { key.removePrefix(PUBLISHER) } }
-        .sorted()
 
     /** "Reset all learning": every interest, pin and mute, plus hidden and liked stories. */
     fun resetLearning() {
@@ -235,16 +258,35 @@ class FeedStore private constructor(private val context: Context) {
         football = prefs.getBoolean(KEY_STRIP_FOOTBALL, true),
         f1 = prefs.getBoolean(KEY_STRIP_F1, true),
         weather = prefs.getBoolean(KEY_STRIP_WEATHER, true),
+        order = StripOrder.decode(prefs.getString(KEY_STRIP_ORDER, null)),
     )
 
     fun saveStrip(settings: StripSettings) {
-        prefs.edit()
-            .putBoolean(KEY_STRIP_FOOTBALL, settings.football)
-            .putBoolean(KEY_STRIP_F1, settings.f1)
-            .putBoolean(KEY_STRIP_WEATHER, settings.weather)
-            .apply()
+        prefs.edit {
+            putBoolean(KEY_STRIP_FOOTBALL, settings.football)
+            putBoolean(KEY_STRIP_F1, settings.f1)
+            putBoolean(KEY_STRIP_WEATHER, settings.weather)
+            if (settings.order == null) remove(KEY_STRIP_ORDER) else putString(KEY_STRIP_ORDER, StripOrder.encode(settings.order))
+        }
         _strip.value = settings
     }
+
+    // ---- Launcher (Settings > Launcher) ----
+
+    /**
+     * The launcher that last bound the feed as its -1 page (its package, from the bind intent), and
+     * when, so Settings > Launcher can say the feed is set up after the overlay's process is gone.
+     */
+    fun noteLauncher(packageName: String) {
+        if (packageName.isBlank()) return
+        prefs.edit {
+            putString(KEY_LAST_LAUNCHER, packageName)
+            putLong(KEY_LAST_LAUNCHER_AT, System.currentTimeMillis())
+        }
+    }
+
+    fun lastLauncher(): Pair<String, Long>? =
+        prefs.getString(KEY_LAST_LAUNCHER, null)?.let { it to prefs.getLong(KEY_LAST_LAUNCHER_AT, 0L) }
 
     // ---- Offline cache ----
 
@@ -294,6 +336,9 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_STRIP_FOOTBALL = "strip_football"
         private const val KEY_STRIP_F1 = "strip_f1"
         private const val KEY_STRIP_WEATHER = "strip_weather"
+        private const val KEY_STRIP_ORDER = "strip_order"
+        private const val KEY_LAST_LAUNCHER = "last_launcher"
+        private const val KEY_LAST_LAUNCHER_AT = "last_launcher_at"
         internal const val MAX_HIDDEN = 500
 
         private const val KEY_BACKGROUND_OPACITY = "background_opacity"

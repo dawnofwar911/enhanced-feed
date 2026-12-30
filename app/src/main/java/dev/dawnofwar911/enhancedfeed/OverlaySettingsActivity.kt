@@ -21,7 +21,7 @@ import android.os.Build
 import android.os.Bundle
 
 /**
- * [FeedSettingsActivity] as opened from the launcher's -1 page (Customise, Feed sources & topics,
+ * [FeedSettingsActivity] as opened from the launcher's -1 page (Customise opens Your feed;
  * Why this story > Your interests).
  *
  * An opaque activity hides the launcher, and with it the feed's window, which is a child window

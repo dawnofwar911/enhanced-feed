@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -74,6 +75,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -97,13 +99,25 @@ import kotlin.math.roundToInt
  * preferenceGroupItems / PreferenceGroupItem / PreferenceGroupHeading, PreferenceTemplate on
  * Material's SegmentedListItem, SwitchPreference, SliderPreference, WarningPreference,
  * ExpandAndShrink), with the same spacing, shapes, colours and type styles, and the same call
- * shapes so the feed settings screens port across unchanged. The launcher-only parts (haptics
- * through MSDL, per-screen selector, search) are left out.
+ * shapes so the feed settings screens port across unchanged. The rest of Origami's controls
+ * (PreferenceLayout, PreferenceGroup, PreferenceCategory, ListPreference, the search bar) are in
+ * PreferenceControls.kt. The launcher-only parts (haptics through MSDL, per-screen selector) are
+ * left out.
  */
 
-/** Origami's LocalIsExpandedScreen: an expanded width class (840 dp and wider). */
+/**
+ * Origami's LocalIsExpandedScreen: set by the settings root while it shows two panes. Unset, a
+ * screen is expanded when it is 840 dp wide or more and at least 480 dp tall (Origami's width
+ * class Expanded with height class Medium or Expanded): the unfolded inner screen of a Fold.
+ */
+val LocalIsExpandedScreen = compositionLocalOf<Boolean?> { null }
+
 @Composable
-private fun isExpandedScreen(): Boolean = LocalConfiguration.current.screenWidthDp >= 840
+fun isExpandedScreen(): Boolean {
+    LocalIsExpandedScreen.current?.let { return it }
+    val c = LocalConfiguration.current
+    return c.screenWidthDp >= 840 && c.screenHeightDp >= 480
+}
 
 /** A settings page with Origami's top bar: large and collapsing, pinned on expanded screens. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,6 +126,8 @@ fun PreferenceScaffold(
     label: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    backArrowVisible: Boolean = true,
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val expanded = isExpandedScreen()
@@ -133,14 +149,16 @@ fun PreferenceScaffold(
             if (expanded) {
                 TopAppBar(
                     title = { Text(label, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = back,
+                    navigationIcon = { if (backArrowVisible) back() },
+                    actions = { Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { actions() } },
                     scrollBehavior = scroll,
                     colors = TopAppBarDefaults.topAppBarColors().copy(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 )
             } else {
                 LargeTopAppBar(
                     title = { Text(label, fontWeight = FontWeight.Medium) },
-                    navigationIcon = back,
+                    navigationIcon = { if (backArrowVisible) back() },
+                    actions = { Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { actions() } },
                     scrollBehavior = scroll,
                     colors = TopAppBarDefaults.topAppBarColors().copy(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                 )
@@ -332,24 +350,42 @@ fun SwitchPreference(
         endWidget = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onClick != null) VerticalDivider(modifier = Modifier.height(32.dp))
-                Switch(
-                    modifier = Modifier.padding(start = if (onClick != null) 12.dp else 0.dp).height(24.dp),
+                PreferenceSwitch(
                     checked = checked,
                     onCheckedChange = onCheckedChange,
+                    modifier = Modifier.padding(start = if (onClick != null) 12.dp else 0.dp),
                     enabled = enabled,
                     interactionSource = interactionSource,
-                    thumbContent = {
-                        Icon(
-                            imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    },
                 )
             }
         },
         onClick = { if (onClick != null) onClick() else onCheckedChange(!checked) },
         interactionSource = interactionSource,
+    )
+}
+
+/** Origami's switch: a check or close icon in the thumb. For rows that aren't a [SwitchPreference]. */
+@Composable
+fun PreferenceSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    Switch(
+        modifier = modifier.height(24.dp),
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        thumbContent = {
+            Icon(
+                imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+            )
+        },
     )
 }
 
