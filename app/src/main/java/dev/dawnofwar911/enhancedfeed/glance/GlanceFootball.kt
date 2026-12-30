@@ -25,7 +25,7 @@ import org.json.JSONObject
 
 /**
  * Fold Launcher: one football team's next match and live score, from ESPN's public site API
- * (no key). Team = ESPN team id (Tottenham Hotspur is 367) and a league slug for the schedule;
+ * (no key). Team = ESPN team id (e.g. 367 is Tottenham Hotspur) and a league slug for the schedule;
  * "all" covers every competition (league, cups, Europe).
  *
  * - From 24 h before: "Spurs v Arsenal · 17:30" (score 3, last hour rising to 8.5)
@@ -41,7 +41,6 @@ import org.json.JSONObject
  * kept identical so both apps show the same match the same way.
  */
 object GlanceFootball {
-    const val DEFAULT_TEAM_ID = "367"
     const val DEFAULT_LEAGUE = "all"
     private const val BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
 
@@ -113,7 +112,7 @@ object GlanceFootball {
         "$BASE/${slug(leagueSlug)}/summary?event=${matchId.filter { it.isDigit() }}"
 
     private fun slug(s: String) = s.trim().lowercase().filter { it.isLetterOrDigit() || it == '.' || it == '_' }.ifEmpty { DEFAULT_LEAGUE }
-    private fun id(s: String) = s.trim().filter { it.isDigit() }.ifEmpty { DEFAULT_TEAM_ID }
+    private fun id(s: String) = s.trim().filter { it.isDigit() }
 
     /** Matches in a team schedule response (events[]). */
     fun parseSchedule(json: String): List<Match> = JSONObject(json).optJSONArray("events").objects().mapNotNull { parseEvent(it, null) }
