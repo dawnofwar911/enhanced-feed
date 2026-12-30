@@ -87,28 +87,11 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
     val store = remember { FeedStore.get(context.applicationContext) }
     val sources by store.sources.collectAsState()
     val scope = rememberCoroutineScope()
-    val chips = remember(sources) { TopicChips.split(sources, FeedDefaults.PRESET_TOPICS) }
     val feeds = sources.filter { it.kind == FeedSource.Kind.RSS }
 
-    var topic by rememberSaveable { mutableStateOf("") }
     var feedUrl by rememberSaveable { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
     var feedMessage by remember { mutableStateOf<String?>(null) }
-
-    fun follow(text: String) {
-        val q = text.trim()
-        if (q.isEmpty()) return
-        val existing = TopicChips.find(store.sources.value, q)
-        if (existing != null) store.setEnabled(existing.id, true) else store.addSource(FeedSource.googleNews(q))
-        topic = ""
-    }
-
-    fun unfollow(source: FeedSource) {
-        when (TopicChips.unfollow(source, FeedDefaults.PRESET_TOPICS)) {
-            TopicChips.Unfollow.SWITCH_OFF -> store.setEnabled(source.id, false)
-            TopicChips.Unfollow.REMOVE -> store.removeSource(source.id)
-        }
-    }
 
     fun addFeed() {
         var url = feedUrl.trim()
@@ -137,7 +120,6 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
     }
 
     val saved by store.saved.collectAsState()
-    val haptics = rememberFeedHaptics()
 
     PreferenceLayout(label = stringResource(R.string.settings_your_feed), onBack = navigator.back) {
         PreferenceGroup {
@@ -156,76 +138,7 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
             heading = stringResource(R.string.fold_feed_topics_heading),
             description = stringResource(R.string.fold_feed_topics_description),
         ) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    InlineHeading(stringResource(R.string.settings_topics_following))
-                    if (chips.following.isEmpty()) {
-                        Text(
-                            stringResource(R.string.settings_topics_following_none),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                    FlowRow(
-                        modifier = Modifier.padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        chips.following.forEach { source ->
-                            val name = source.query ?: source.title
-                            InputChip(
-                                selected = true,
-                                onClick = {
-                                    haptics.tap()
-                                    unfollow(source)
-                                },
-                                label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                trailingIcon = {
-                                    Icon(
-                                        Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.settings_topic_unfollow, name),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                            )
-                        }
-                    }
-                    if (chips.suggested.isNotEmpty()) {
-                        InlineHeading(stringResource(R.string.settings_topics_suggested), Modifier.padding(top = 12.dp))
-                        FlowRow(
-                            modifier = Modifier.padding(top = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            chips.suggested.forEach { name ->
-                                SuggestionChip(
-                                    onClick = {
-                                        haptics.tap()
-                                        follow(name)
-                                    },
-                                    label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    icon = { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                                )
-                            }
-                        }
-                    }
-                    OutlinedTextField(
-                        value = topic,
-                        onValueChange = { topic = it.take(80) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.fold_feed_add_topic)) },
-                        placeholder = { Text(stringResource(R.string.fold_feed_add_topic_hint)) },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        trailingIcon = {
-                            IconButton(onClick = { follow(topic) }, enabled = topic.isNotBlank()) {
-                                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.fold_feed_add))
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { follow(topic) }),
-                    )
-                }
-            }
+            TopicChipsCard()
         }
 
         PreferenceGroup(
@@ -274,8 +187,110 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
     }
 }
 
+
+/**
+ * Topics as chips: the ones you follow (tap to stop), suggestions (tap to follow) and a field to
+ * add any topic. Your feed and the first-run setup both show it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SourceRow(source: FeedSource, onToggle: (Boolean) -> Unit, onRemove: () -> Unit) {
+internal fun TopicChipsCard() {
+    val context = LocalContext.current
+    val store = remember { FeedStore.get(context.applicationContext) }
+    val sources by store.sources.collectAsState()
+    val chips = remember(sources) { TopicChips.split(sources, FeedDefaults.PRESET_TOPICS) }
+    val haptics = rememberFeedHaptics()
+    var topic by rememberSaveable { mutableStateOf("") }
+
+    fun follow(text: String) {
+        val q = text.trim()
+        if (q.isEmpty()) return
+        val existing = TopicChips.find(store.sources.value, q)
+        if (existing != null) store.setEnabled(existing.id, true) else store.addSource(FeedSource.googleNews(q))
+        topic = ""
+    }
+
+    fun unfollow(source: FeedSource) {
+        when (TopicChips.unfollow(source, FeedDefaults.PRESET_TOPICS)) {
+            TopicChips.Unfollow.SWITCH_OFF -> store.setEnabled(source.id, false)
+            TopicChips.Unfollow.REMOVE -> store.removeSource(source.id)
+        }
+    }
+
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            InlineHeading(stringResource(R.string.settings_topics_following))
+            if (chips.following.isEmpty()) {
+                Text(
+                    stringResource(R.string.settings_topics_following_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            FlowRow(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                chips.following.forEach { source ->
+                    val name = source.query ?: source.title
+                    InputChip(
+                        selected = true,
+                        onClick = {
+                            haptics.tap()
+                            unfollow(source)
+                        },
+                        label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.settings_topic_unfollow, name),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    )
+                }
+            }
+            if (chips.suggested.isNotEmpty()) {
+                InlineHeading(stringResource(R.string.settings_topics_suggested), Modifier.padding(top = 12.dp))
+                FlowRow(
+                    modifier = Modifier.padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    chips.suggested.forEach { name ->
+                        SuggestionChip(
+                            onClick = {
+                                haptics.tap()
+                                follow(name)
+                            },
+                            label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            icon = { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        )
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = topic,
+                onValueChange = { topic = it.take(80) },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                singleLine = true,
+                label = { Text(stringResource(R.string.fold_feed_add_topic)) },
+                placeholder = { Text(stringResource(R.string.fold_feed_add_topic_hint)) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                trailingIcon = {
+                    IconButton(onClick = { follow(topic) }, enabled = topic.isNotBlank()) {
+                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.fold_feed_add))
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { follow(topic) }),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SourceRow(source: FeedSource, onToggle: (Boolean) -> Unit, onRemove: () -> Unit) {
     val favicon = remember(source.siteUrl, source.url) { FeedParser.faviconUrl(source.siteUrl ?: source.url) }
     PreferenceTemplate(
         title = { Text(source.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
