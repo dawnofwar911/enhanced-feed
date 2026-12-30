@@ -87,4 +87,34 @@ class EffectiveGlassTest {
         assertEquals(0.90f, EffectiveGlass.ownOpacity(100, dark = true), 0.0001f)
         assertEquals(0.62f, EffectiveGlass.ownOpacity(62, dark = false), 0.0001f)
     }
+
+    @Test
+    fun `host dark overrides system light for the default opacity`() {
+        // Origami's theme is dark while the system is light; Background opacity left at default.
+        val host = HostGlass(version = 1, enabled = true, dark = true)
+        val dark = EffectiveGlass.feedDark(systemDark = false, host = host, ownEnabled = true)
+        assertTrue(dark)
+        val g = resolve(ownOpacityPercent = -1, dark = dark, host = host)
+        assertFalse(g.opacityFromHost)
+        assertEquals(EffectiveGlass.DEFAULT_OPACITY_DARK / 100f, g.opacity, 0.0001f)
+    }
+
+    @Test
+    fun `host light overrides system dark, no host follows the system`() {
+        val host = HostGlass(version = 1, dark = false)
+        assertFalse(EffectiveGlass.feedDark(systemDark = true, host = host, ownEnabled = true))
+        assertTrue(EffectiveGlass.feedDark(systemDark = true, host = null, ownEnabled = true))
+        assertFalse(EffectiveGlass.feedDark(systemDark = false, host = null, ownEnabled = false))
+        val g = resolve(ownOpacityPercent = -1, dark = EffectiveGlass.feedDark(true, host, true), host = host)
+        assertEquals(EffectiveGlass.DEFAULT_OPACITY_LIGHT / 100f, g.opacity, 0.0001f)
+    }
+
+    @Test
+    fun `host tint with glass decides darkness over host theme`() {
+        val white = 0xFFFFFFFF.toInt()
+        val host = HostGlass(version = 1, enabled = true, tint = white, dark = true)
+        assertFalse(EffectiveGlass.feedDark(systemDark = true, host = host, ownEnabled = true))
+        // Host glass off: the tint doesn't apply, the host theme does.
+        assertTrue(EffectiveGlass.feedDark(systemDark = false, host = host.copy(enabled = false), ownEnabled = true))
+    }
 }

@@ -825,12 +825,15 @@ internal class FeedOverlayWindow(
         FoldScreenWallpapers.note(context, live)
         val compositor = hasCompositorBlur(context)
         val copy = canCopyWallpaper(context)
+        val ownEnabled = prefs.glassBlurEnabled.getBlocking()
+        val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val effective = EffectiveGlass.resolve(
-            ownEnabled = prefs.glassBlurEnabled.getBlocking(),
+            ownEnabled = ownEnabled,
             ownLiquid = prefs.glassBlurStyle.getBlocking() == FeedPrefs.GLASS_STYLE_LIQUID,
             ownRadiusDp = prefs.glassBlurRadius.getBlocking(),
             ownOpacityPercent = store.backgroundOpacity.value,
-            dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
+            // Same darkness as the feed UI and system bars (FeedDarkness), so Origami's theme wins.
+            dark = EffectiveGlass.feedDark(systemDark, host, ownEnabled),
             host = host,
             compositorBlur = compositor,
             canCopyWallpaper = copy,

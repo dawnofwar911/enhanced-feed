@@ -17,6 +17,7 @@
 package dev.dawnofwar911.enhancedfeed.blur
 
 import dev.dawnofwar911.enhancedfeed.overlay.HostGlass
+import dev.dawnofwar911.enhancedfeed.ui.FeedDarkness
 
 /**
  * What the feed's glass is on the screen it is drawn on: the look (glass or Material, liquid,
@@ -97,6 +98,15 @@ data class EffectiveGlass(
                 },
             )
         }
+
+        /**
+         * Whether the feed is drawn dark for [resolve]'s `dark`: the same [FeedDarkness] rule the
+         * feed's theme, palette and the overlay's system bars use (the launcher's tint or theme
+         * when it sends one, else the system's night mode), with glass decided as in [resolve].
+         * So the default opacity follows Origami's theme when it overrides the system.
+         */
+        fun feedDark(systemDark: Boolean, host: HostGlass?, ownEnabled: Boolean): Boolean =
+            FeedDarkness.resolve(systemDark, host?.dark, host?.enabled ?: ownEnabled, host?.tint)
 
         /** Our "Background opacity" setting (percent, or -1 for the theme's default) as 0..1. */
         fun ownOpacity(percent: Int, dark: Boolean): Float =
