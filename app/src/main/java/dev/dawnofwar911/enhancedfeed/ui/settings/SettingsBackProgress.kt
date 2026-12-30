@@ -58,8 +58,5 @@ internal class SettingsBackProgress(private val rangePx: Float) {
 
         /** Below this the page hardly moved: treated as a gesture without progress. */
         const val TRACKED_MIN = 0.02f
-
-        /** The arriving page's fade-in fraction [ms] into the shared-axis switch: 0 to 1 over the first [fadeInMs]. */
-        fun incomingFraction(ms: Float, fadeInMs: Int): Float = (ms / fadeInMs).coerceIn(0f, 1f)
     }
 }

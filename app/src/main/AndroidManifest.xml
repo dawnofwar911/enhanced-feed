@@ -63,6 +63,7 @@
         <activity
             android:name=".FeedSettingsActivity"
             android:exported="false"
+            android:theme="@style/Theme.App.Settings"
             android:label="@string/enhanced_feed_settings_title"
             android:parentActivityName=".FeedActivity" />
 

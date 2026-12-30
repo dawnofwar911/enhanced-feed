@@ -19,10 +19,7 @@ import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -52,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -98,7 +96,7 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // The finger's travel that counts as full progress when the system sends none.
     val windowWidth = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
-    val touchRange = minOf(windowWidth * 0.5f, with(density) { TOUCH_RANGE.toPx() })
+    val touchRange = minOf(windowWidth * 0.5f, with(density) { SettingsFrames.TOUCH_RANGE_DP.dp.toPx() })
 
     fun open(route: SettingsRoute) {
         forward = true
@@ -137,19 +135,31 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
                     motion.active = true
                     withFrameNanos { }
                 }
-                animate(motion.progress, 1f, animationSpec = tween(FALLBACK_SHRINK_MS, easing = FastOutSlowInEasing)) { v, _ ->
-                    motion.progress = v
+                // The shrink and the commit as one timeline (SettingsFrames.played).
+                val from = motion.progress
+                val total = SettingsFrames.PLAYED_BACK_MS.toFloat()
+                animate(0f, total, animationSpec = tween(SettingsFrames.PLAYED_BACK_MS, easing = LinearEasing)) { ms, _ ->
+                    val (p, e) = SettingsFrames.played(ms, from)
+                    motion.progress = p
+                    motion.exit = e
+                }
+            } else {
+                // Committed from where the finger left it: the page finishes leaving
+                // (SettingsFrames.commitExit).
+                val total = SettingsFrames.COMMIT_MS.toFloat()
+                animate(0f, total, animationSpec = tween(SettingsFrames.COMMIT_MS, easing = LinearEasing)) { ms, _ ->
+                    motion.exit = SettingsFrames.commitExit(ms)
                 }
             }
-            // Committed: the page finishes leaving, then the stack pops with no second transition.
-            // Everything below the animation is plain state, written in one go, so the frame that
-            // shows the popped stack is the first without the gesture (no flash in between).
-            animate(0f, 1f, animationSpec = tween(BackMotion.EXIT_MS, easing = BackMotion.EmphasizedAccelerate)) { v, _ -> motion.exit = v }
+            // Then the stack pops with no second transition. Everything below the animation is
+            // plain state, written in one go, so the frame that shows the popped stack is the first
+            // without the gesture (no flash in between), and it shows the page that was behind.
             motion.instant = true
             back()
             motion.reset()
         } catch (e: CancellationException) {
             scope.launch {
+                motion.exit = 0f
                 animate(motion.progress, 0f, animationSpec = spring()) { v, _ -> motion.progress = v }
                 motion.reset()
             }
@@ -202,18 +212,9 @@ private class BackMotion {
         progress = 0f
         exit = 0f
     }
-
-    companion object {
-        const val EXIT_MS = 200
-
-        /** Material's emphasized accelerate, for a page leaving the screen. */
-        val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
-    }
 }
 
 private class RouteRef(var value: SettingsRoute)
-
-private enum class PageRole { BEHIND, OUTGOING, CURRENT }
 
 /**
  * The page stack on screen. Each page keeps its own composition by route ([key]) while it moves
@@ -221,10 +222,11 @@ private enum class PageRole { BEHIND, OUTGOING, CURRENT }
  * the very page that was drawn behind: same scroll position, same collapsed title. Pages that
  * leave the screen keep their state in [states] until back removes it.
  *
- * Page changes are Material's shared axis X with an overlapping fade: the pages slide 30 dp over
- * 300 ms and the new page fades in over the old one in the first 150 ms while the old page stays
- * opaque underneath, so no frame is without a page (a sequential fade-through left near-empty
- * frames that read as a dark flash, and showed the new page's text before its cards).
+ * Page changes are Material's shared axis X: the arriving page fades in over the leaving one
+ * (opaque by 90 ms, after which the leaving page isn't drawn) while the content of each slides
+ * 30 dp on its own full-size background, so the leaving page never shows beside the arriving one
+ * and no frame is without a page. Every frame of every page comes from [SettingsFrames] (stepped
+ * through frame by frame in SettingsFramesTest); the roles are [SettingsPageLayers].
  */
 @Composable
 private fun Pages(
@@ -237,9 +239,9 @@ private fun Pages(
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
-    val slide = with(density) { 30.dp.toPx() }
-    val shift = with(density) { 24.dp.toPx() }
-    val exitShift = with(density) { 48.dp.toPx() }
+    val slide = with(density) { SettingsFrames.SLIDE_DP.dp.toPx() }
+    val shift = with(density) { SettingsFrames.GESTURE_SHIFT_DP.dp.toPx() }
+    val exitShift = with(density) { SettingsFrames.COMMIT_SHIFT_DP.dp.toPx() }
 
     // The page shown before [route], read during composition so a change is seen in its own frame.
     val last = remember { RouteRef(route) }
@@ -249,72 +251,61 @@ private fun Pages(
     val sign = if (forward != rtl) 1f else -1f
     SideEffect { last.value = route }
     LaunchedEffect(route) {
-        if (transition.value < 1f) transition.animateTo(1f, tween(SHARED_AXIS_MS, easing = LinearEasing))
+        if (transition.value < 1f) transition.animateTo(1f, tween(SettingsFrames.SHARED_AXIS_MS, easing = LinearEasing))
     }
 
-    val t = transition.value
-    val outgoing = from?.takeIf { t < 1f && it != route && it != behind }
-    val layers = buildList {
-        if (behind != null && behind != route) add(behind)
-        if (outgoing != null) add(outgoing)
-        add(route)
-    }
-    Box(Modifier.fillMaxSize()) {
-        layers.forEach { page ->
+    val ms = transition.value * SettingsFrames.SHARED_AXIS_MS
+    // The page being left is drawn only until the arriving page is opaque over it.
+    val outgoing = from?.takeIf { SettingsFrames.outgoingDrawn(ms) }
+    // Clipped to the pages' own area: in two panes nothing slides over the home on the left.
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        SettingsPageLayers.layers(route, behind, outgoing).forEach { (page, role) ->
             key(page) {
-                val role = when (page) {
-                    behind -> PageRole.BEHIND
-                    outgoing -> PageRole.OUTGOING
-                    else -> PageRole.CURRENT
+                val frame = {
+                    when (role) {
+                        // The page back returns to: still and full size, under the shrinking page.
+                        SettingsPageLayers.Role.BEHIND -> SettingsFrames.behind()
+                        // The page being left: opaque, its content sliding away, under the arriving page.
+                        SettingsPageLayers.Role.OUTGOING -> SettingsFrames.outgoing(ms, sign, slide)
+                        // Arriving (shared axis), then predictive back: 90% at full progress,
+                        // toward the swipe's edge; on commit on out, fading.
+                        SettingsPageLayers.Role.CURRENT -> SettingsFrames.current(
+                            ms = ms,
+                            sign = sign,
+                            slidePx = slide,
+                            progress = motion.progress,
+                            exit = motion.exit,
+                            toward = if (motion.edge == BackEventCompat.EDGE_LEFT) 1f else -1f,
+                            shiftPx = shift,
+                            exitShiftPx = exitShift,
+                        )
+                    }
                 }
+                // The page's background is full size and moves only with the back gesture, so the
+                // strip a sliding page's content leaves is still the page's own opaque background:
+                // the page being left never shows beside it.
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
-                        val ms = t * SHARED_AXIS_MS.toFloat()
-                        when (role) {
-                            // The page back returns to: still, under the shrinking page.
-                            PageRole.BEHIND -> Unit
-                            // The page being left: slides out, opaque, under the arriving page.
-                            PageRole.OUTGOING -> {
-                                translationX = -sign * slide * FastOutSlowInEasing.transform(t)
-                            }
-                            PageRole.CURRENT -> {
-                                val p = motion.progress
-                                val e = motion.exit
-                                val toward = if (motion.edge == BackEventCompat.EDGE_LEFT) 1f else -1f
-                                // Arriving (shared axis), then predictive back: 90% at full
-                                // progress, toward the swipe's edge; on commit on out, fading.
-                                val scale = 1f - 0.1f * p
-                                scaleX = scale
-                                scaleY = scale
-                                translationX = sign * slide * (1f - FastOutSlowInEasing.transform(t)) +
-                                    toward * (shift * p + exitShift * e)
-                                val fadeIn = SettingsBackProgress.incomingFraction(ms, FADE_IN_MS)
-                                alpha = LinearOutSlowInEasing.transform(fadeIn) * (1f - e)
-                                val corner = (28.dp * p).toPx()
-                                shape = RoundedCornerShape(corner)
-                                clip = corner > 0f
-                            }
-                        }
+                        val f = frame()
+                        translationX = f.backgroundX
+                        scaleX = f.scale
+                        scaleY = f.scale
+                        alpha = f.alpha
+                        val corner = f.cornerDp.dp.toPx()
+                        shape = RoundedCornerShape(corner)
+                        clip = corner > 0f
                     },
                 ) {
                     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                        states.SaveableStateProvider(page.name) { SettingsPage(page, navigator) }
+                        Box(Modifier.fillMaxSize().graphicsLayer { translationX = frame().slideX }) {
+                            states.SaveableStateProvider(page.name) { SettingsPage(page, navigator) }
+                        }
                     }
                 }
             }
         }
     }
 }
-
-/** Material's shared axis: 300 ms; the new page fades in over the old (opaque) one in the first 150 ms. */
-private const val SHARED_AXIS_MS = 300
-private const val FADE_IN_MS = 150
-
-/** A back with no progress: the page shrinks to 90% over this, then the 200 ms commit (300 ms in all). */
-private const val FALLBACK_SHRINK_MS = 100
-
-/** When the system's progress stays at 0, the finger's travel over this (at most half the window) is the progress. */
-private val TOUCH_RANGE = 240.dp
 
 @Composable
 private fun SettingsPage(route: SettingsRoute, navigator: SettingsNavigator) {
