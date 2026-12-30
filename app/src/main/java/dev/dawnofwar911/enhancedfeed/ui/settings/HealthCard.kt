@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocationOff
+import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,7 @@ import dev.dawnofwar911.enhancedfeed.blur.isLiveWallpaper
 import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballTeams
 import dev.dawnofwar911.enhancedfeed.overlay.HostGlass
 import kotlinx.coroutines.launch
 
@@ -68,6 +70,10 @@ fun HealthCard(navigator: SettingsNavigator) {
     val glassPref by prefs.glassBlurEnabled.flow.collectAsState(initial = remember { prefs.glassBlurEnabled.getBlocking() })
     val captureOn by prefs.glassLiveWallpaperCapture.flow.collectAsState(initial = remember { prefs.glassLiveWallpaperCapture.getBlocking() })
     val host by HostGlass.active.collectAsState()
+    val teamsJson by prefs.smartspaceFootballTeams.flow.collectAsState(initial = remember { prefs.smartspaceFootballTeams.getBlocking() })
+    val legacyId by prefs.smartspaceFootballTeamId.flow.collectAsState(initial = remember { prefs.smartspaceFootballTeamId.getBlocking() })
+    val legacyLeague by prefs.smartspaceFootballLeague.flow.collectAsState(initial = prefs.smartspaceFootballLeague.default)
+    val teamCount = remember(teamsJson, legacyId, legacyLeague) { GlanceFootballTeams.decode(teamsJson, legacyId, legacyLeague).size }
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         tick++
         if (ok) FeedRepository.get(context).refreshStrip()
@@ -91,6 +97,8 @@ fun HealthCard(navigator: SettingsNavigator) {
             glassOn = glassPref || host?.enabled == true,
             liveWallpaper = live,
             captureOn = captureOn,
+            footballOn = strip.football,
+            footballTeams = teamCount,
             weatherOn = strip.weather,
             locationGranted = location,
             failingSources = failing.map { it.title },
@@ -129,6 +137,13 @@ fun HealthCard(navigator: SettingsNavigator) {
                             else -> navigator.open(SettingsRoute.LOOK)
                         }
                     },
+                )
+                HealthRules.Issue.FOOTBALL_NO_TEAMS -> IssueRow(
+                    icon = Icons.Rounded.SportsSoccer,
+                    title = stringResource(R.string.health_football_title),
+                    description = stringResource(R.string.health_football_description),
+                    action = stringResource(R.string.health_fix_pick),
+                    onFix = { navigator.open(SettingsRoute.FOOTBALL_TEAMS) },
                 )
                 HealthRules.Issue.LOCATION_MISSING -> IssueRow(
                     icon = Icons.Rounded.LocationOff,

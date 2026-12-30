@@ -37,7 +37,8 @@ private val Context.feedPrefsStore: DataStore<Preferences> by preferencesDataSto
  * - Glass & blur (pref_glassBlurEnabled, pref_glassBlurStyle, pref_glassBlurRadius), which decides
  *   whether the feed is frosted glass over the blurred wallpaper or Material surfaces.
  * - The football teams the strip follows (smartspace_football_teams, plus the older single-team
- *   smartspace_football_team_id / smartspace_football_league it migrates from).
+ *   smartspace_football_team_id / smartspace_football_league it migrates from; no team by default,
+ *   only an id someone actually stored carries over).
  *
  * The feed's own state (sources, learning, hidden stories, strip switches, backdrop opacity) stays
  * in [FeedStore]'s "fold_feed" SharedPreferences (file name kept from Origami).
@@ -65,7 +66,7 @@ class FeedPrefs private constructor(context: Context) {
     val glassLiveWallpaperCapture = Pref(store, booleanPreferencesKey("pref_glassLiveWallpaperCapture"), false)
     val glassLiveWallpaperFps = Pref(store, intPreferencesKey("pref_glassLiveWallpaperFps"), 0)
 
-    val smartspaceFootballTeamId = Pref(store, stringPreferencesKey("smartspace_football_team_id"), "367")
+    val smartspaceFootballTeamId = Pref(store, stringPreferencesKey("smartspace_football_team_id"), "")
     val smartspaceFootballLeague = Pref(store, stringPreferencesKey("smartspace_football_league"), "all")
     val smartspaceFootballTeams = Pref(store, stringPreferencesKey("smartspace_football_teams"), "")
 

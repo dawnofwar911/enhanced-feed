@@ -88,9 +88,9 @@ fun GlanceFootballTeamsPreferences(
 ) {
     val context = LocalContext.current
     val prefs = remember { FeedPrefs.get(context) }
-    val legacyId by prefs.smartspaceFootballTeamId.flow.collectAsState(initial = prefs.smartspaceFootballTeamId.default)
+    val legacyId by prefs.smartspaceFootballTeamId.flow.collectAsState(initial = remember { prefs.smartspaceFootballTeamId.getBlocking() })
     val legacyLeague by prefs.smartspaceFootballLeague.flow.collectAsState(initial = prefs.smartspaceFootballLeague.default)
-    // Read once before the first frame so the list doesn't flash Tottenham before the saved teams.
+    // Read once before the first frame so the list doesn't flash empty before the saved teams.
     val initialJson = remember { prefs.smartspaceFootballTeams.getBlocking() }
     val json by prefs.smartspaceFootballTeams.flow.collectAsState(initial = initialJson)
     // The latest list, written straight away so quick taps build on each other (like the adapter did).

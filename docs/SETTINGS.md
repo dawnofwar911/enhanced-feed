@@ -90,7 +90,7 @@ unchanged, so nothing needs migrating except where noted.
 | Topic chips + add a topic (`fold_feed` `sources`, Google News kind) | **Keep, merge** into Your feed › Topics | Topics were shown twice: as chips and again as rows in Sources with their own switch. Now only chips: Following and Suggested. Unfollowing a built-in topic or a preset switches it off (it stays a suggestion); a topic you typed is removed, so suggestions don't fill up with old searches. |
 | Sources list, add feed by URL (`sources`, RSS kind) | **Keep** as Your feed › Publications | Publications only (topics moved out). Same switch, remove and validation. |
 | Strip: football, F1, weather (`strip_football`, `strip_f1`, `strip_weather`) | **Keep, move** to Top strip | Weather's own permission row ("Allow location for the weather card") is merged into the weather switch: switching it on asks. |
-| Football teams picker (`smartspace_football_teams`) | **Keep, move** under Top strip › Football | The Football row's summary lists the teams; tapping it opens the picker. The legacy single-team keys (`smartspace_football_team_id`, `smartspace_football_league`) stay: they are the default (Tottenham) and the migration source for old installs, and have no UI. |
+| Football teams picker (`smartspace_football_teams`) | **Keep, move** under Top strip › Football | The Football row's summary lists the teams; tapping it opens the picker. The legacy single-team keys (`smartspace_football_team_id`, `smartspace_football_league`) stay: they are the migration source for old installs (a team id someone actually stored there carries over), have no default team and no UI. With no team picked the football pill shows nothing. |
 | Pill order (`strip_order`, new) | **Add** | Asked for. Unset keeps the original soonest-first order, so nobody's strip changes until they order it. |
 | Glass background (`pref_glassBlurEnabled`) | **Keep, move** to Look | |
 | Liquid glass style switch (`pref_glassBlurStyle`) | **Keep, change control** to Look › Glass style | A choice of style is a list in Origami, not a switch; same key and values (`standard` / `liquid_glass`). |
@@ -125,6 +125,7 @@ At the top of the settings home (`HealthCard`, rules in `HealthRules`, JVM-teste
 | --- | --- | --- |
 | The launcher isn't showing the feed | The home app can host it (Origami, Lawnchair-based, Neo) but isn't the launcher that last bound the feed | Set up: opens Launcher with its steps |
 | Glass needs the live wallpaper capture | Glass on (own or the launcher's), a live wallpaper on this or the other screen, capture off | Turn on: switches it on (asking Shizuku's permission if needed); without Shizuku running, opens Look |
+| Football has no teams | Football pill on, no team picked (the strip shows nothing for it) | Pick teams: opens Top strip › Football teams |
 | Weather needs your location | Weather pill on, no approximate location | Allow: Android's prompt |
 | Sources keep failing | A switched-on source failed in 2 refreshes in a row (`SourceHealth`; a refresh where every source failed is offline and counts for none; `source_failures`) | Switch off |
 

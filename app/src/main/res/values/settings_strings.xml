@@ -145,6 +145,8 @@
     <string name="health_capture_title">Glass needs the live wallpaper capture</string>
     <string name="health_capture_description">You have a live wallpaper, so glass can only blur it with the capture through Shizuku. Turn it on.</string>
     <string name="health_capture_no_shizuku">You have a live wallpaper, so glass can only blur it with the capture, which needs Shizuku running. Open Look to set it up.</string>
+    <string name="health_football_title">Football has no teams</string>
+    <string name="health_football_description">The football pill is on, but it shows nothing until you pick the teams to follow.</string>
     <string name="health_location_title">Weather needs your location</string>
     <string name="health_location_description">The weather pill is on, but Enhanced Feed can\'t see your approximate location.</string>
     <plurals name="health_sources_title">
@@ -155,6 +157,7 @@
     <string name="health_fix_set_up">Set up</string>
     <string name="health_fix_turn_on">Turn on</string>
     <string name="health_fix_allow">Allow</string>
+    <string name="health_fix_pick">Pick teams</string>
     <string name="health_fix_switch_off">Switch off</string>
     <string name="health_switch">Health check</string>
     <string name="health_switch_description">Show problems and their fixes at the top of Settings</string>

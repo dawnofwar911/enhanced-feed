@@ -27,6 +27,8 @@ class HealthRulesTest {
         glassOn = true,
         liveWallpaper = false,
         captureOn = false,
+        footballOn = true,
+        footballTeams = 1,
         weatherOn = true,
         locationGranted = true,
         failingSources = emptyList(),
@@ -60,14 +62,24 @@ class HealthRulesTest {
     }
 
     @Test
+    fun footballWithNoTeamOnlyWhenThePillIsOn() {
+        assertEquals(listOf(Issue.FOOTBALL_NO_TEAMS), HealthRules.evaluate(ok.copy(footballTeams = 0)))
+        assertEquals(emptyList<Issue>(), HealthRules.evaluate(ok.copy(footballTeams = 0, footballOn = false)))
+    }
+
+    @Test
     fun everythingAtOnceInOrder() {
         val all = ok.copy(
             launcherState = LauncherHosts.State.HOME_NOT_USING,
             liveWallpaper = true,
+            footballTeams = 0,
             locationGranted = false,
             failingSources = listOf("Some feed"),
         )
-        assertEquals(listOf(Issue.LAUNCHER_NOT_CONNECTED, Issue.LIVE_CAPTURE_OFF, Issue.LOCATION_MISSING, Issue.SOURCES_FAILING), HealthRules.evaluate(all))
+        assertEquals(
+            listOf(Issue.LAUNCHER_NOT_CONNECTED, Issue.LIVE_CAPTURE_OFF, Issue.FOOTBALL_NO_TEAMS, Issue.LOCATION_MISSING, Issue.SOURCES_FAILING),
+            HealthRules.evaluate(all),
+        )
     }
 
     @Test
