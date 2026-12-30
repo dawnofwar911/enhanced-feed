@@ -1144,7 +1144,7 @@ internal class FeedOverlayWindow(
         openedItem = item
         openedAt = SystemClock.elapsedRealtime()
         StoryTabs.onClosed = storyTabClosed
-        open(item.link, trackDwell = true)
+        open(item.link, trackDwell = true, story = item)
     }
 
     // Every activity start from the overlay goes through OverlayActivityStarter (Android 14+
@@ -1171,10 +1171,10 @@ internal class FeedOverlayWindow(
         open(url, trackDwell = false)
     }
 
-    private fun open(url: String, trackDwell: Boolean) {
+    private fun open(url: String, trackDwell: Boolean, story: FeedItem? = null) {
         val uri = Uri.parse(url)
         if (StoryTabs.provider(context) != null) {
-            startFromOverlay(StoryTabActivity.intent(context, uri, trackDwell), "story in a full-screen Custom Tab")
+            startFromOverlay(StoryTabActivity.intent(context, uri, trackDwell, story), "story in a full-screen Custom Tab")
         } else {
             startFromOverlay(Intent(Intent.ACTION_VIEW, uri), "story in the browser")
         }
@@ -1196,6 +1196,12 @@ internal class FeedOverlayWindow(
     fun openInterests() {
         backFromSettings = true
         startFromOverlay(FeedSettingsActivity.interestsIntent(context, overlay = true), "Your interests")
+    }
+
+    /** The strip's "Saved" pill: Saved stories on their own, translucent like [openSettings]. */
+    fun openSaved() {
+        backFromSettings = true
+        startFromOverlay(FeedSettingsActivity.intent(context, overlay = true, route = SettingsRoute.SAVED), "Saved stories")
     }
 
     /** Settings were opened from the feed: glass changed there is applied when the launcher resumes. */

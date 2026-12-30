@@ -154,6 +154,11 @@ parts were replaced:
   the overlay and FeedActivity (both host FeedScreen); the reset-to-top after a long time away still
   shows the plain ranking.
 
+- [x] **Saved stories, reading comfort, accessibility** (December 2026): Save story from the card's
+  menu and the story tab's menu (a strong learning signal, LEARNING.md); a Saved pill (hidden when
+  empty, switchable) opens Saved stories, kept offline; Text size and Lighter feed in Look; content
+  descriptions, headings, 48 dp targets and haptics (switchable). See [SETTINGS.md](SETTINGS.md).
+
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.
 Historical: Origami no longer has a feed, so none of this is kept in step.

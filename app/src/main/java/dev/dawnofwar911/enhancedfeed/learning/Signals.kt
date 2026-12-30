@@ -82,6 +82,13 @@ enum class Signal(
     /** The heart turned off again: exactly takes back [HEART]. */
     UNHEART(-0.30, -0.25, -0.10, 0.0),
 
+    /**
+     * Saved the story to read later: the strongest positive signal (above the heart), since saving
+     * is a deliberate "I want this". Removing it from Saved later takes nothing back: that is
+     * usually "I've read it", not a change of mind.
+     */
+    SAVE(0.40, 0.30, 0.12, 0.04),
+
     /** Shared the story. */
     SHARE(0.20, 0.20, 0.06, 0.0),
 

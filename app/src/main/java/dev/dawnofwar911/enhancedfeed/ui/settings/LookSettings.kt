@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.DropdownMenu
@@ -59,6 +60,7 @@ import dev.dawnofwar911.enhancedfeed.blur.hasWallpaperAccess
 import dev.dawnofwar911.enhancedfeed.blur.isLiveWallpaper
 import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.feed.TextSize
 import dev.dawnofwar911.enhancedfeed.overlay.HostGlass
 import dev.dawnofwar911.enhancedfeed.ui.FeedDarkness
 import kotlin.math.roundToInt
@@ -151,6 +153,8 @@ fun LookSettings(navigator: SettingsNavigator) {
         // What glass needs from the wallpaper (Origami's GlassWallpaperGroup), only while something is missing.
         if (glassOn || host?.enabled == true) GlassWallpaperGroup(prefs, resumes)
 
+        ReadingComfortGroup(store)
+
         PreferenceGroup(heading = stringResource(R.string.settings_look_theme)) {
             PreferenceTemplate(
                 title = { Text(stringResource(R.string.settings_theme)) },
@@ -174,6 +178,42 @@ fun LookSettings(navigator: SettingsNavigator) {
                 onClick = { askContacts.launch(Manifest.permission.READ_CONTACTS) },
             )
         }
+    }
+}
+
+/**
+ * Reading comfort: the size of card titles and summaries, the lighter feed (no pictures, compact
+ * cards: less data and less to look at) and touch feedback on switches, pills and chips.
+ */
+@Composable
+private fun ReadingComfortGroup(store: FeedStore) {
+    val textSize by store.textSize.collectAsState()
+    val light by store.lighterFeed.collectAsState()
+    val haptics by store.haptics.collectAsState()
+    PreferenceGroup(heading = stringResource(R.string.settings_reading_comfort)) {
+        ListPreference(
+            entries = listOf(
+                ListPreferenceEntry(TextSize.SMALL, stringResource(R.string.settings_text_size_small)),
+                ListPreferenceEntry(TextSize.DEFAULT, stringResource(R.string.settings_text_size_default)),
+                ListPreferenceEntry(TextSize.LARGE, stringResource(R.string.settings_text_size_large)),
+            ),
+            value = textSize,
+            onValueChange = { store.setTextSize(it) },
+            label = stringResource(R.string.settings_text_size),
+            icon = Icons.Rounded.FormatSize,
+        )
+        SwitchPreference(
+            checked = light,
+            onCheckedChange = { store.setLighterFeed(it) },
+            label = stringResource(R.string.settings_lighter_feed),
+            description = stringResource(R.string.settings_lighter_feed_description),
+        )
+        SwitchPreference(
+            checked = haptics,
+            onCheckedChange = { store.setHaptics(it) },
+            label = stringResource(R.string.settings_haptics),
+            description = stringResource(R.string.settings_haptics_description),
+        )
     }
 }
 

@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Search
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +69,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedSource
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.TopicChips
+import dev.dawnofwar911.enhancedfeed.ui.rememberFeedHaptics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -133,7 +136,22 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
         }
     }
 
+    val saved by store.saved.collectAsState()
+    val haptics = rememberFeedHaptics()
+
     PreferenceLayout(label = stringResource(R.string.settings_your_feed), onBack = navigator.back) {
+        PreferenceGroup {
+            ClickablePreference(
+                label = stringResource(R.string.feed_saved_title),
+                subtitle = if (saved.isEmpty()) {
+                    stringResource(R.string.feed_saved_empty)
+                } else {
+                    pluralStringResource(R.plurals.feed_saved_count, saved.size, saved.size)
+                },
+                icon = Icons.Rounded.Bookmarks,
+                onClick = { navigator.open(SettingsRoute.SAVED) },
+            )
+        }
         PreferenceGroup(
             heading = stringResource(R.string.fold_feed_topics_heading),
             description = stringResource(R.string.fold_feed_topics_description),
@@ -157,7 +175,10 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
                             val name = source.query ?: source.title
                             InputChip(
                                 selected = true,
-                                onClick = { unfollow(source) },
+                                onClick = {
+                                    haptics.tap()
+                                    unfollow(source)
+                                },
                                 label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 trailingIcon = {
                                     Icon(
@@ -177,7 +198,10 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
                         ) {
                             chips.suggested.forEach { name ->
                                 SuggestionChip(
-                                    onClick = { follow(name) },
+                                    onClick = {
+                                        haptics.tap()
+                                        follow(name)
+                                    },
                                     label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     icon = { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
                                 )

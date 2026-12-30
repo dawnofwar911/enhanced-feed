@@ -105,6 +105,7 @@ internal class FeedPanelView(
     override fun openSettingsHome() = overlay.openSettingsHome()
 
     override fun openInterests() = overlay.openInterests()
+    override fun openSaved() = overlay.openSaved()
     override fun startActivityFromFeed(intent: android.content.Intent) = overlay.startActivityFromFeed(intent)
 
     override fun onStripBounds(bounds: Rect?) {
