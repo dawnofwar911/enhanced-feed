@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enhanced Feed launcher icon: monochrome layer for themed icons, the same planes shaded by alpha, without overlaps. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.45"
+        android:pathData="M39,33 L69,33 L69,37.5 L39,37.5 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.65"
+        android:pathData="M34,39 L74,39 L74,43.5 L34,43.5 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="1.0"
+        android:fillType="evenOdd"
+        android:pathData="M29,45 L69,45 L79,55 L79,59.0 L29,59.0 Z M35,51 L61,51 L61,55 L35,55 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.75"
+        android:fillType="evenOdd"
+        android:pathData="M29,59.0 L79,59.0 L79,73 L29,73 Z M35,63 L67,63 L67,66 L35,66 Z M35,68.5 L55,68.5 L55,70.5 L35,70.5 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.5"
+        android:pathData="M69,45 L69,55 L79,55 Z" />
+</vector>
