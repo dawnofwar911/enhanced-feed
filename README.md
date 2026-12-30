@@ -38,6 +38,13 @@ not the home screen sliding behind the feed. With neither (for example a live wa
 foldable's inner screen without the capture), the feed keeps its glass with a plain, unblurred
 tint at your Background opacity, so it looks the same folded and unfolded.
 
+**Updates**: Settings › About › Updates checks the public `feed-nightly` release (no account or token
+needed), shows the installed and latest build, and **Download and install** fetches the APK, checks
+its SHA-256 and that it is signed with this app's key, then Android asks you to confirm the update.
+The first time, allow Enhanced Feed to "Install unknown apps" when Android asks. A daily check (on by
+default, switch in the same place) posts a notification when a new build is out. Direct link:
+https://github.com/dawnofwar911/enhanced-feed/releases/tag/feed-nightly
+
 ## Settings
 Customise in the feed (or ⋮ → Customise feed) opens settings at **Your feed**. The home page has
 Your feed (topics and publications), Interests & learning, Top strip (pills and their order), Look

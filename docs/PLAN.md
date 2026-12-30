@@ -183,11 +183,17 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
 | Not possible | — | Reading another launcher's wallpaper offset/zoom (no API); the launcher's depth blur; `FeedBridge` whitelist (host-side) |
 
 ## Install / sideload
-1. On the phone, open **Releases → feed-nightly** and download the APK (or use Obtainium with a GitHub
-   token, since the repo is private).
+1. On the phone, open **Releases → feed-nightly** and download the APK (or use Obtainium; the repo is
+   public, no token needed).
 2. Install it. Open "Enhanced Feed" to read on its own.
 3. In a supporting launcher, pick Enhanced Feed as the feed provider (see the table above; in
    Lawnchair-style launchers: Settings → Home screen → Feed provider, with Home screen → Feed on).
+4. Later builds: Settings › About › Updates (in-app updater: GitHub's public releases API for
+   `feed-nightly`, compares the run number in versionCode and the sha in versionName with the asset name
+   `EnhancedFeed-main-<run>-<sha>.apk`, downloads, verifies the SHA-256 digest and the signing
+   certificate (`hasSigningCertificate`, or the pinned release cert), installs with a PackageInstaller
+   session; daily JobScheduler check with a notification, switchable). Allow "Install unknown apps"
+   for Enhanced Feed once. Code: `update/` (`UpdateVersion` is JVM-tested).
 
 ### Signature hash (for launcher whitelists)
 Lawnchair's `FeedBridge` compares `android.content.pm.Signature.hashCode()` of the
