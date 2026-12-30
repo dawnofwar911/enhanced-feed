@@ -45,6 +45,11 @@ class FeedStore private constructor(private val context: Context) {
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    private val _edition = MutableStateFlow(loadEdition())
+
+    /** Settings › Your feed › Edition: the Google News edition and the region's built-ins. */
+    val edition: StateFlow<Edition> = _edition.asStateFlow()
+
     private val _sources = MutableStateFlow(loadSources())
     val sources: StateFlow<List<FeedSource>> = _sources.asStateFlow()
 
@@ -209,6 +214,7 @@ class FeedStore private constructor(private val context: Context) {
         _strip.value = loadStrip()
         _textSize.value = TextSize.fromKey(prefs.getString(KEY_TEXT_SIZE, null))
         _reading.value = loadReading()
+        Edition.fromKey(prefs.getString(KEY_EDITION, null))?.let { _edition.value = it }
         _translateMobileData.value = prefs.getBoolean(KEY_TRANSLATE_MOBILE_DATA, false)
         _lighterFeed.value = prefs.getBoolean(KEY_LIGHTER_FEED, false)
         _haptics.value = prefs.getBoolean(KEY_HAPTICS, true)
@@ -281,23 +287,52 @@ class FeedStore private constructor(private val context: Context) {
     // ---- Sources ----
 
     private fun loadSources(): List<FeedSource> {
-        val text = prefs.getString(KEY_SOURCES, null) ?: return FeedDefaults.sources()
+        val edition = _edition.value
+        val text = prefs.getString(KEY_SOURCES, null) ?: return FeedDefaults.sources(edition)
         val stored = runCatching {
             val a = JSONArray(text)
             (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(FeedSource::fromJson) }
-        }.getOrNull() ?: return FeedDefaults.sources()
+        }.getOrNull() ?: return FeedDefaults.sources(edition)
         // Built-in sources added in a later version appear (switched as shipped); removed ones stay gone.
         val known = prefs.getStringSet(KEY_KNOWN_DEFAULTS, emptySet()).orEmpty()
-        val added = FeedDefaults.sources().filter { it.id !in known && stored.none { s -> s.id == it.id } }
+        val added = FeedDefaults.sources(edition).filter { it.id !in known && stored.none { s -> s.id == it.id } }
             .map(FeedDefaults::forExistingInstall)
         return stored + added
+    }
+
+    // ---- Edition ([Edition]) ----
+
+    /**
+     * The stored edition; else, on an install that already has its sources, the legacy one (so an
+     * update changes nothing); else (a new install) the phone's locale. Saved on first read.
+     */
+    private fun loadEdition(): Edition {
+        Edition.fromKey(prefs.getString(KEY_EDITION, null))?.let { return it }
+        val e = if (prefs.contains(KEY_SOURCES)) {
+            Edition.LEGACY
+        } else {
+            val locale = java.util.Locale.getDefault()
+            Edition.fromLocale(locale.language, locale.country)
+        }
+        prefs.edit { putString(KEY_EDITION, e.key) }
+        return e
+    }
+
+    /** Switches edition ([Edition.switch]); your own publications are untouched. */
+    fun setEdition(edition: Edition) {
+        synchronized(this) {
+            if (edition == _edition.value) return
+            prefs.edit { putString(KEY_EDITION, edition.key) }
+            _edition.value = edition
+            saveSources(Edition.switch(_sources.value, edition))
+        }
     }
 
     fun saveSources(list: List<FeedSource>) {
         val clean = list.distinctBy { it.id }
         prefs.edit()
             .putString(KEY_SOURCES, JSONArray().apply { clean.forEach { put(it.toJson()) } }.toString())
-            .putStringSet(KEY_KNOWN_DEFAULTS, FeedDefaults.sources().map { it.id }.toSet())
+            .putStringSet(KEY_KNOWN_DEFAULTS, FeedDefaults.ALL_IDS)
             .apply()
         _sources.value = clean
     }
@@ -562,6 +597,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val PREFS = "fold_feed"
         private const val KEY_SOURCES = "sources"
         private const val KEY_KNOWN_DEFAULTS = "known_defaults"
+        private const val KEY_EDITION = "edition"
         private const val KEY_WEIGHTS = "weights"
         private const val KEY_LEARNING = "learning_v2"
         private const val KEY_HIDDEN = "hidden"
@@ -656,26 +692,58 @@ object FeedDefaults {
         builtIn = true,
     )
 
-    fun sources(): List<FeedSource> = listOf(
-        FeedSource.googleNews("Formula 1", builtIn = true),
-        FeedSource.googleNews("Premier League", builtIn = true),
-        FeedSource.googleNews("Game development", builtIn = true),
-        FeedSource.googleNews("Electric cars", builtIn = true),
-        FeedSource.googleNews("Android", builtIn = true),
-        FeedSource.rss("https://feeds.bbci.co.uk/news/rss.xml", "BBC News", "UK news", "https://www.bbc.co.uk/news", builtIn = true),
-        FeedSource.rss("https://feeds.bbci.co.uk/sport/formula1/rss.xml", "BBC Sport · Formula 1", "Formula 1", "https://www.bbc.co.uk/sport/formula1", builtIn = true),
-        BBC_FOOTBALL,
-        FeedSource.rss("https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC News · Technology", "Technology", "https://www.bbc.co.uk/news/technology", builtIn = true),
-        BBC_SCIENCE,
-        FeedSource.rss("https://www.theverge.com/rss/index.xml", "The Verge", "Technology", "https://www.theverge.com", builtIn = true),
-        FeedSource.rss("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", "Technology", "https://arstechnica.com", builtIn = true),
-        FeedSource.rss("https://www.gamedeveloper.com/rss.xml", "Game Developer", "Game development", "https://www.gamedeveloper.com", builtIn = true),
-        FeedSource.rss("https://www.gamesindustry.biz/feed", "GamesIndustry.biz", "Game development", "https://www.gamesindustry.biz", builtIn = true, enabled = false),
-        FeedSource.rss("https://www.autocar.co.uk/rss", "Autocar", "Cars", "https://www.autocar.co.uk", builtIn = true),
-        FeedSource.rss("https://electrek.co/feed/", "Electrek", "Electric cars", "https://electrek.co", builtIn = true, enabled = false),
-        FeedSource.rss("https://www.androidpolice.com/feed/", "Android Police", "Android", "https://www.androidpolice.com", builtIn = true),
-        FeedSource.rss("https://www.motorsport.com/rss/f1/news/", "Motorsport.com · F1", "Formula 1", "https://www.motorsport.com/f1", builtIn = true, enabled = false),
+    /** Built-in Google News topics: in every edition, searched in that edition. */
+    private val TOPICS = listOf("Formula 1", "Premier League", "Game development", "Electric cars", "Android")
+
+    private val UK_ONLY = setOf(Edition.UK)
+
+    /**
+     * Built-in publications with their region tags: null is every edition (international sites),
+     * else the editions that ship it. Order is the order a new install lists them.
+     */
+    private val PUBLICATIONS: List<Pair<FeedSource, Set<Edition>?>> = listOf(
+        FeedSource.rss("https://feeds.bbci.co.uk/news/rss.xml", "BBC News", "UK news", "https://www.bbc.co.uk/news", builtIn = true) to UK_ONLY,
+        FeedSource.rss("https://feeds.bbci.co.uk/sport/formula1/rss.xml", "BBC Sport · Formula 1", "Formula 1", "https://www.bbc.co.uk/sport/formula1", builtIn = true) to UK_ONLY,
+        BBC_FOOTBALL to UK_ONLY,
+        FeedSource.rss("https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC News · Technology", "Technology", "https://www.bbc.co.uk/news/technology", builtIn = true) to UK_ONLY,
+        BBC_SCIENCE to UK_ONLY,
+        FeedSource.rss("https://www.theverge.com/rss/index.xml", "The Verge", "Technology", "https://www.theverge.com", builtIn = true) to null,
+        FeedSource.rss("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", "Technology", "https://arstechnica.com", builtIn = true) to null,
+        FeedSource.rss("https://www.gamedeveloper.com/rss.xml", "Game Developer", "Game development", "https://www.gamedeveloper.com", builtIn = true) to null,
+        FeedSource.rss("https://www.gamesindustry.biz/feed", "GamesIndustry.biz", "Game development", "https://www.gamesindustry.biz", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://www.autocar.co.uk/rss", "Autocar", "Cars", "https://www.autocar.co.uk", builtIn = true) to UK_ONLY,
+        FeedSource.rss("https://electrek.co/feed/", "Electrek", "Electric cars", "https://electrek.co", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://www.androidpolice.com/feed/", "Android Police", "Android", "https://www.androidpolice.com", builtIn = true) to null,
+        FeedSource.rss("https://www.motorsport.com/rss/f1/news/", "Motorsport.com · F1", "Formula 1", "https://www.motorsport.com/f1", builtIn = true, enabled = false) to null,
+        // Regional editions (Dec 2026): each edition's national news. Every URL checked with curl.
+        FeedSource.rss("https://www.rte.ie/feeds/rss/?index=/news/", "RTÉ News", "Ireland news", "https://www.rte.ie/news", builtIn = true) to setOf(Edition.IE),
+        FeedSource.rss("https://feeds.npr.org/1001/rss.xml", "NPR News", "US news", "https://www.npr.org", builtIn = true) to setOf(Edition.US),
+        FeedSource.rss("https://www.cbc.ca/webfeed/rss/rss-topstories", "CBC News", "Canada news", "https://www.cbc.ca/news", builtIn = true) to setOf(Edition.CA),
+        FeedSource.rss("https://www.abc.net.au/news/feed/51120/rss.xml", "ABC News", "Australia news", "https://www.abc.net.au/news", builtIn = true) to setOf(Edition.AU),
+        FeedSource.rss("https://www.thehindu.com/news/national/feeder/default.rss", "The Hindu", "India news", "https://www.thehindu.com", builtIn = true) to setOf(Edition.IN),
+        FeedSource.rss("https://www.tagesschau.de/index~rss2.xml", "tagesschau", "Nachrichten", "https://www.tagesschau.de", builtIn = true) to setOf(Edition.DE),
+        FeedSource.rss("https://www.heise.de/rss/heise-atom.xml", "heise online", "Technik", "https://www.heise.de", builtIn = true) to setOf(Edition.DE),
+        FeedSource.rss("https://www.lemonde.fr/rss/une.xml", "Le Monde", "Actualités", "https://www.lemonde.fr", builtIn = true) to setOf(Edition.FR),
+        FeedSource.rss("https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", "El País", "Noticias", "https://elpais.com", builtIn = true) to setOf(Edition.ES),
+        FeedSource.rss("https://www.ansa.it/sito/ansait_rss.xml", "ANSA", "Notizie", "https://www.ansa.it", builtIn = true) to setOf(Edition.IT),
+        FeedSource.rss("https://g1.globo.com/rss/g1/", "g1", "Notícias", "https://g1.globo.com", builtIn = true) to setOf(Edition.BR),
+        FeedSource.rss("https://feeds.nos.nl/nosnieuwsalgemeen", "NOS Nieuws", "Nieuws", "https://nos.nl", builtIn = true) to setOf(Edition.NL),
+        FeedSource.rss("https://tvn24.pl/najnowsze.xml", "TVN24", "Wiadomości", "https://tvn24.pl", builtIn = true) to setOf(Edition.PL),
     )
+
+    /** The editions a built-in ships in (its region tags), or null for every edition / not built in. */
+    fun regionsOf(id: String): Set<Edition>? = PUBLICATIONS.firstOrNull { it.first.id == id }?.second
+
+    /** Whether a built-in (by id) belongs in [edition]: international ones and Google News topics always do. */
+    fun availableIn(id: String, edition: Edition): Boolean = regionsOf(id)?.contains(edition) ?: true
+
+    /** The built-ins a new install in [edition] starts with: the topics, then its publications. */
+    fun sources(edition: Edition = Edition.LEGACY): List<FeedSource> =
+        TOPICS.map { FeedSource.googleNews(it, builtIn = true, edition = edition) } +
+            PUBLICATIONS.filter { (_, regions) -> regions == null || edition in regions }.map { it.first }
+
+    /** Every built-in id in any edition (so one switched away isn't mistaken for a new built-in). */
+    val ALL_IDS: Set<String> by lazy { Edition.entries.flatMapTo(HashSet()) { e -> sources(e).map { it.id } } }
 
     /** The built-ins the Dec 2026 neutral set added; on an existing install they arrive switched off. */
     val ADDED_DEC_2026: Set<String> = setOf(

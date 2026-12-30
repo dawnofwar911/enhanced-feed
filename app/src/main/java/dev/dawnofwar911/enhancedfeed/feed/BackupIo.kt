@@ -97,7 +97,7 @@ object BackupIo {
                 (s["whats_new_enabled"] as? Boolean)?.let { SetupPrefs.setWhatsNewEnabled(app, it) }
                 (s["health_card"] as? Boolean)?.let { SetupPrefs.setHealthCard(app, it) }
             }
-            c.sources?.let { store.saveSources(Backup.mergeSources(it, FeedDefaults.sources(), FeedDefaults::forExistingInstall)) }
+            c.sources?.let { store.saveSources(Backup.mergeSources(it, FeedDefaults.sources(store.edition.value), FeedDefaults::forExistingInstall)) }
             c.footballTeams?.let { prefs.smartspaceFootballTeams.set(GlanceFootballTeams.encode(it)) }
             store.importSaved(c.saved)
         }

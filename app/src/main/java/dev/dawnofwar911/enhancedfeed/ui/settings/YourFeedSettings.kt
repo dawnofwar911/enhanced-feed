@@ -114,6 +114,7 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
                 onClick = { navigator.open(SettingsRoute.MUTED_WORDS) },
             )
         }
+        EditionGroup(store)
         PreferenceGroup(
             heading = stringResource(R.string.settings_your_feed_saved),
             description = stringResource(R.string.settings_your_feed_note),
@@ -302,7 +303,7 @@ internal fun rememberTopicActions(): TopicActions {
             val q = text.trim()
             if (q.isNotEmpty()) {
                 val existing = TopicChips.find(store.sources.value, q)
-                if (existing != null) store.setEnabled(existing.id, true) else store.addSource(FeedSource.googleNews(q))
+                if (existing != null) store.setEnabled(existing.id, true) else store.addSource(FeedSource.googleNews(q, edition = store.edition.value))
             }
         },
         unfollow = { source ->
