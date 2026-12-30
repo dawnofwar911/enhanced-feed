@@ -8,7 +8,11 @@ AIDL Bridge).
 Samsung phone, open Enhanced Feed as an app instead.
 
 ## Using it as your -1 page
-1. Install the APK (Releases → feed-nightly, or a PR build's artifact).
+1. Install the APK: `EnhancedFeed-1.0.0.apk` from the
+   [v1.0.0 release](https://github.com/dawnofwar911/enhanced-feed/releases/tag/v1.0.0) (or the
+   [latest release](https://github.com/dawnofwar911/enhanced-feed/releases/latest)). Download it on the
+   phone, allow your browser or file manager to "Install unknown apps" when Android asks, and install
+   (Android 12 or later). It installs over any earlier Enhanced Feed build, nightlies included.
 2. In the launcher, turn the feed on and pick **Enhanced Feed** as the feed provider:
    - **Neo Launcher**: Settings → feed provider → Enhanced Feed.
    - **Lawnchair**: it only lists whitelisted providers. Type `/lawnchairdebug` in the app drawer search
@@ -38,12 +42,16 @@ not the home screen sliding behind the feed. With neither (for example a live wa
 foldable's inner screen without the capture), the feed keeps its glass with a plain, unblurred
 tint at your Background opacity, so it looks the same folded and unfolded.
 
-**Updates**: Settings › About › Updates checks the public `feed-nightly` release (no account or token
-needed), shows the installed and latest build, and **Download and install** fetches the APK, checks
-its SHA-256 and that it is signed with this app's key, then Android asks you to confirm the update.
-The first time, allow Enhanced Feed to "Install unknown apps" when Android asks. A daily check (on by
-default, switch in the same place) posts a notification when a new build is out. Direct link:
-https://github.com/dawnofwar911/enhanced-feed/releases/tag/feed-nightly
+**Updates**: Settings › About › Updates. **Update channel** picks where updates come from:
+**Stable** (the default; the latest `v*` release, like v1.0.0) or **Nightly** (the rolling
+[`feed-nightly`](https://github.com/dawnofwar911/enhanced-feed/releases/tag/feed-nightly) pre-release,
+a build of every change merged to main). Builds are compared by build number and a downgrade is never
+offered: on a nightly newer than the latest stable release, Stable says you're ahead of it and offers
+nothing until a later stable release is out. **Download and install** fetches the APK from GitHub (no
+account or token needed), checks its SHA-256 and that it is signed with this app's key, then Android
+asks you to confirm the update. The first time, allow Enhanced Feed to "Install unknown apps" when
+Android asks. A daily check (on by default, switch in the same place) posts a notification when a new
+build is out on your channel.
 
 ## Settings
 Customise in the feed (or ⋮ → Customise feed) opens settings at **Your feed**. The home page has
@@ -53,8 +61,8 @@ and how to set it up) and About & troubleshooting (debug report), plus search. T
 Origami's settings, with two panes on an unfolded Fold. Every setting and why it is where it is:
 [docs/SETTINGS.md](docs/SETTINGS.md).
 
-Status: reader (M1), launcher overlay (M2), glass and diagnostics (M3), feed learning v2 and the
-one-time Origami handover done. Enhanced Feed is the single source of truth for feed behaviour; what
+Status: **1.0.0**, the first stable release (30 Dec 2026): reader (M1), launcher overlay (M2), glass
+and diagnostics (M3) and feed learning v2. What changed: [CHANGELOG.md](CHANGELOG.md). Enhanced Feed is the single source of truth for feed behaviour; what
 it shares with launchers is in [docs/CONTRACT.md](docs/CONTRACT.md). See [docs/PLAN.md](docs/PLAN.md)
 for the launcher compatibility table.
 

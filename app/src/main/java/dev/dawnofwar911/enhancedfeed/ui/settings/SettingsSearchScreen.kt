@@ -169,6 +169,7 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.DEBUG_LOGS -> R.string.feed_share_debug_logs to R.string.feed_share_debug_logs_description
     SettingsOption.MOTION_LOG -> R.string.settings_motion_log to R.string.settings_motion_log_description
     SettingsOption.COPY_DIAGNOSTICS -> R.string.feed_copy_diagnostics to R.string.settings_copy_diagnostics_description
+    SettingsOption.UPDATE_CHANNEL -> R.string.update_source to R.string.update_source_description
     SettingsOption.CHECK_FOR_UPDATES -> R.string.update_check to R.string.settings_check_updates_search
     SettingsOption.WHATS_NEW -> R.string.whats_new_title to R.string.whats_new_switch_description
     SettingsOption.WHATS_NEW_AFTER_UPDATE -> R.string.whats_new_switch to R.string.whats_new_switch_description

@@ -217,14 +217,24 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
 | Undo snackbar timeout | Fixed | `showSnackbar` with an action defaults to `Indefinite` in Material 3; now `Long` (10 s) for Undo and `Short` (4 s) for "more like this", and dismissed when the feed closes |
 | Not possible | — | Reading another launcher's wallpaper offset/zoom (no API); the launcher's depth blur; `FeedBridge` whitelist (host-side) |
 
+- [x] **1.0.0** (30 Dec 2026, `release-1.0.0`): versionName `1.0.0-<sha>` (versionCode stays the CI
+  run number plus `BUILD_NUMBER_OFFSET`), CHANGELOG.md, an **Update channel** in About › Updates
+  (Stable, the default, reads the latest `v*` release; Nightly the rolling `feed-nightly`; compared
+  by versionCode, never a downgrade, "ahead of the latest stable release" on a newer nightly;
+  SETTINGS.md "Update channel"). The v1.0.0 tag and release carry the signed APK built by main's CI
+  for the merge commit (`EnhancedFeed-1.0.0.apk`, the same build as that nightly); the release
+  workflow is unchanged and `feed-nightly` stays a pre-release.
+
 ## Install / sideload
-1. On the phone, open **Releases → feed-nightly** and download the APK (or use Obtainium; the repo is
-   public, no token needed).
+1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
+   `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use
+   Obtainium; the repo is public, no token needed).
 2. Install it. Open "Enhanced Feed" to read on its own.
 3. In a supporting launcher, pick Enhanced Feed as the feed provider (see the table above; in
    Lawnchair-style launchers: Settings → Home screen → Feed provider, with Home screen → Feed on).
-4. Later builds: Settings › About › Updates (in-app updater: GitHub's public releases API for
-   `feed-nightly`, compares the run number in versionCode and the sha in versionName with the asset name
+4. Later builds: Settings › About › Updates (in-app updater: an Update channel, Stable by default
+   (the latest non-pre-release `v*` release, compared by the versionCode in its notes' build line,
+   never a downgrade) or Nightly (GitHub's public releases API for `feed-nightly`); Nightly compares the run number in versionCode and the sha in versionName with the asset name
    `EnhancedFeed-main-<run>-<sha>.apk`, downloads, verifies the SHA-256 digest and the signing
    certificate (`hasSigningCertificate`, or the pinned release cert), installs with a PackageInstaller
    session; daily JobScheduler check with a notification, switchable). Allow "Install unknown apps"
