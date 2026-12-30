@@ -63,6 +63,7 @@ fun AboutSettings(navigator: SettingsNavigator) {
                 },
             )
         }
+        UpdatesGroup()
         PreferenceGroup(
             heading = stringResource(R.string.settings_troubleshooting),
             description = stringResource(R.string.settings_troubleshooting_note),
