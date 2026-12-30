@@ -262,13 +262,19 @@ private fun TopicsStep() {
     val context = LocalContext.current
     val store = remember { FeedStore.get(context.applicationContext) }
     val sources by store.sources.collectAsState()
+    val newIds by store.newBuiltIns.collectAsState()
     StepHeader(Icons.Rounded.Tune, stringResource(R.string.setup_topics_title), stringResource(R.string.setup_topics_description))
     PreferenceGroup(heading = stringResource(R.string.fold_feed_topics_heading)) {
         TopicChipsCard()
     }
     PreferenceGroup(heading = stringResource(R.string.settings_publications), description = stringResource(R.string.setup_topics_more)) {
         sources.filter { it.kind == FeedSource.Kind.RSS }.forEach { source ->
-            SourceRow(source = source, onToggle = { store.setEnabled(source.id, it) }, onRemove = { store.removeSource(source.id) })
+            SourceRow(
+                source = source,
+                onToggle = { store.setEnabled(source.id, it) },
+                onRemove = { store.removeSource(source.id) },
+                isNew = source.id in newIds,
+            )
         }
     }
 }
