@@ -142,6 +142,18 @@ parts were replaced:
   apps), a tab result within 1 s isn't counted as the reader closing it, dwell under 1 s is ignored,
   and strip-pill links no longer report a close that a waiting story could be credited with.
 
+- [x] **"New stories" pill, Discover style** (December 2026, `PendingStories`, `PendingStoriesTest`):
+  the pill shows only when a refresh fetched stories the feed didn't have (new id, and not the same
+  headline from the same outlet under another link) and the held-back ranking leads a card with one
+  the list doesn't show. Before, any re-rank of the held list (learning nudges from scrolling past
+  cards, hides, a background refresh of the same set) could raise it, because the ranker's 150-card
+  cut churned and old stories counted as new; tapping it then showed the ranker's order with the
+  same top. A tap now puts the new cards at the top (ranked among themselves, then the rest as
+  ranked), scrolls to the top and flashes an accent rim on them (2.2 s). The jump forgets what was
+  on screen without counting it as scrolled past (`ImpressionTracker.forgetVisible`). Same code for
+  the overlay and FeedActivity (both host FeedScreen); the reset-to-top after a long time away still
+  shows the plain ranking.
+
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.
 Historical: Origami no longer has a feed, so none of this is kept in step.
