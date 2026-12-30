@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 package dev.dawnofwar911.enhancedfeed.ui.settings
-package dev.dawnofwar911.enhancedfeed.ui.settings
 
 import android.content.Intent
 import android.net.Uri
