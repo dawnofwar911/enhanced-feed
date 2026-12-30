@@ -31,6 +31,7 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     ADD_PUBLICATION(SettingsRoute.PUBLICATIONS, "add link url rss atom source"),
     OPML_IMPORT(SettingsRoute.PUBLICATIONS, "opml import feeds reader feedly inoreader move file"),
     OPML_EXPORT(SettingsRoute.PUBLICATIONS, "opml export feeds file share reader"),
+    EDITION(SettingsRoute.YOUR_FEED, "edition region country language local news google news united kingdom us deutschland france", listOf("edition")),
     SAVED_STORIES(SettingsRoute.SAVED, "bookmarks read later saved stories offline", listOf("saved_stories")),
     MUTED_WORDS(SettingsRoute.MUTED_WORDS, "mute muted words phrases spoilers hide block filter keywords", listOf("muted_words")),
 
