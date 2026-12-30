@@ -143,6 +143,14 @@ change: the layout never depends on how settings were opened.)
 | **Launcher** | Adapts to the phone's home app (re-read on resume; `LauncherHosts`, JVM-tested). Status: when the home app is the launcher that last bound the feed, which launcher shows it as its -1 page (and whether it is showing now); otherwise "<Home app> isn't using Enhanced Feed" with what to do for that launcher: One UI Home, Pixel Launcher and other launchers without third-party -1 pages can't show it (open Enhanced Feed from your apps or use Origami); Origami, Lawnchair-based and Neo get their own steps; others the AIDL Bridge. Home app row. Set up: only the home app's steps (Origami / feed provider picker / AIDL Bridge), the rest under "Other launchers". Permissions: display over other apps (for launchers that block activity starts). |
 | **About & troubleshooting** | Version, source code; Updates (installed build, Check for updates, Download and install with progress then Android's install prompt, What's new (the installed build's release notes in a sheet), Show what's new after updates (`whats_new_enabled`), daily check with a notification, Allow notifications when needed); Help (Run setup again, Health check switch `health_card`); Share debug logs, Copy feed diagnostics. |
 
+## Colours
+
+Default: **System**. The system's Material You tonal palettes (`android:color/system_{accent1,accent2,accent3,neutral1,neutral2}_*`), read through the Context the screen is drawn in and re-read on every configuration change, mapped to Material roles exactly like Origami's `toComposeColorScheme` (`SystemColorScheme.kt`). Origami's accent option "System" does the same, so on System all three apps show identical colours.
+
+Opt-in: **Use launcher's colours** (`pref_colourSource` = `launcher`). The Colours choice appears only while Origami is the default home app (checked on every resume and when Origami broadcasts `COLORS_CHANGED`); otherwise it is hidden and System is used. The stored choice is kept, so it comes back by itself when Origami is home again. Origami publishes its scheme through origami-core `LauncherColors` (provider `dev.dawnofwar911.foldlauncher.colors`, `getScheme`); an Origami that doesn't publish one leaves the app on System and the setting says so. Code: `LauncherColorsPayload.kt` (pure decision + payload decoding, JVM tests), `LauncherColorScheme.kt` (reader, Compose scheme).
+
+Where: Look › Colours (first group). It colours the feed (standalone and as the -1 page) and the settings.
+
 ## Audit (December 2026)
 
 Every setting the old single page had, and what happened to it. Pref keys of settings that stay are

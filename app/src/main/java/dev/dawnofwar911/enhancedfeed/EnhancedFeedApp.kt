@@ -17,6 +17,7 @@ package dev.dawnofwar911.enhancedfeed
 
 import android.app.Application
 import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
+import dev.dawnofwar911.enhancedfeed.ui.theme.LauncherColorsReader
 import dev.dawnofwar911.enhancedfeed.update.UpdateCheckJob
 
 /**
@@ -26,6 +27,7 @@ import dev.dawnofwar911.enhancedfeed.update.UpdateCheckJob
 class EnhancedFeedApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        LauncherColorsReader.install(this)
         SetupPrefs.init(this)
         UpdateCheckJob.sync(this)
     }
