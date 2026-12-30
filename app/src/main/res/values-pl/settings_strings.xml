@@ -209,6 +209,14 @@
     <string name="settings_topics_summary">Obserwowane: %1$d · proponowane: %2$d</string>
     <string name="settings_topics_note">Kliknij temat, aby przestać go obserwować. Wbudowane tematy wracają do Proponowanych; wpisany przez Ciebie temat zostaje usunięty.</string>
     <string name="settings_publications_summary">Włączone: %1$d · dodaj dowolny kanał RSS lub Atom</string>
+    <string name="settings_new_badge">Nowe</string>
+    <string name="settings_new_count">nowe: %1$d</string>
+    <plurals name="settings_publications_new_note">
+        <item quantity="one">%1$d publikacja oznaczona jako Nowa przyszła z tą aktualizacją; pozostaje wyłączona, dopóki jej nie włączysz.</item>
+        <item quantity="few">%1$d publikacje oznaczone jako Nowe przyszły z tą aktualizacją; pozostają wyłączone, dopóki ich nie włączysz.</item>
+        <item quantity="many">%1$d publikacji oznaczonych jako Nowe przyszło z tą aktualizacją; pozostają wyłączone, dopóki ich nie włączysz.</item>
+        <item quantity="other">%1$d publikacji oznaczonych jako Nowe przyszło z tą aktualizacją; pozostają wyłączone, dopóki ich nie włączysz.</item>
+    </plurals>
     <string name="settings_publications_add">Dodaj przez link (RSS lub Atom)</string>
     <string name="settings_publications_added">Dodane przez Ciebie</string>
     <string name="settings_publications_built_in">Wbudowane</string>

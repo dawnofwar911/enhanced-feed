@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -48,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +75,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedSource
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.MuteWords
+import dev.dawnofwar911.enhancedfeed.feed.NewBuiltIns
 import dev.dawnofwar911.enhancedfeed.feed.TopicChips
 import dev.dawnofwar911.enhancedfeed.ui.rememberFeedHaptics
 import kotlinx.coroutines.CancellationException
@@ -92,18 +95,23 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
     val mutedNow = remember(muted) { MuteWords.active(muted, System.currentTimeMillis()).size }
     val chips = remember(sources) { TopicChips.split(sources, FeedDefaults.PRESET_TOPICS) }
     val feedsOn = sources.count { it.kind == FeedSource.Kind.RSS && it.enabled }
+    val newIds by store.newBuiltIns.collectAsState()
+    val newTopics = NewBuiltIns.count(sources, newIds, FeedSource.Kind.GOOGLE_NEWS)
+    val newFeeds = NewBuiltIns.count(sources, newIds, FeedSource.Kind.RSS)
+    val topicsNew = if (newTopics > 0) " · " + stringResource(R.string.settings_new_count, newTopics) else ""
+    val feedsNew = if (newFeeds > 0) " · " + stringResource(R.string.settings_new_count, newFeeds) else ""
 
     PreferenceLayout(label = stringResource(R.string.settings_your_feed), onBack = navigator.back) {
         PreferenceGroup(heading = stringResource(R.string.settings_your_feed_following)) {
             PagePreference(
                 label = stringResource(R.string.fold_feed_topics_heading),
-                summary = stringResource(R.string.settings_topics_summary, chips.following.size, chips.suggested.size),
+                summary = stringResource(R.string.settings_topics_summary, chips.following.size, chips.suggested.size) + topicsNew,
                 icon = Icons.Rounded.Sell,
                 onClick = { navigator.open(SettingsRoute.TOPICS) },
             )
             PagePreference(
                 label = stringResource(R.string.settings_publications),
-                summary = stringResource(R.string.settings_publications_summary, feedsOn),
+                summary = stringResource(R.string.settings_publications_summary, feedsOn) + feedsNew,
                 icon = Icons.Rounded.RssFeed,
                 onClick = { navigator.open(SettingsRoute.PUBLICATIONS) },
             )
@@ -142,6 +150,7 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
 @Composable
 fun TopicsSettings(navigator: SettingsNavigator) {
     val topics = rememberTopicActions()
+    MarkNewSeenOnLeave(FeedSource.Kind.GOOGLE_NEWS)
     PreferenceLayout(label = stringResource(R.string.fold_feed_topics_heading), onBack = navigator.back) {
         PreferenceGroup(heading = stringResource(R.string.settings_topics_following)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.TOPICS)) {
@@ -175,7 +184,10 @@ fun PublicationsSettings(navigator: SettingsNavigator) {
     val sources by store.sources.collectAsState()
     val feeds = sources.filter { it.kind == FeedSource.Kind.RSS }
     val added = feeds.filterNot { it.builtIn }
-    val builtIn = feeds.filter { it.builtIn }
+    // New stays marked while the page is open; leaving it clears the marks.
+    val newIds = MarkNewSeenOnLeave(FeedSource.Kind.RSS)
+    val builtIn = NewBuiltIns.order(feeds.filter { it.builtIn }, newIds)
+    val newCount = builtIn.count { it.id in newIds }
 
     PreferenceLayout(label = stringResource(R.string.settings_publications), onBack = navigator.back) {
         PreferenceGroup {
@@ -195,11 +207,17 @@ fun PublicationsSettings(navigator: SettingsNavigator) {
         }
         PreferenceGroup(
             heading = stringResource(R.string.settings_publications_built_in),
-            description = stringResource(R.string.settings_publications_note),
+            description = if (newCount > 0) {
+                pluralStringResource(R.plurals.settings_publications_new_note, newCount, newCount) + " " +
+                    stringResource(R.string.settings_publications_note)
+            } else {
+                stringResource(R.string.settings_publications_note)
+            },
         ) {
             builtIn.forEachIndexed { index, source ->
                 SourceRow(
                     source = source,
+                    isNew = source.id in newIds,
                     onToggle = { store.setEnabled(source.id, it) },
                     onRemove = { store.removeSource(source.id) },
                     modifier = if (index == 0 && added.isEmpty()) Modifier.searchTarget(SettingsOption.PUBLICATIONS) else Modifier,
@@ -287,6 +305,8 @@ private fun AddFeedField(modifier: Modifier = Modifier) {
 /** The topic chips and what tapping one does; shared by Topics and the first-run setup's card. */
 internal class TopicActions(
     val chips: TopicChips.Chips,
+    /** New built-in topics (ids) an update added, marked New among the suggestions. */
+    val newIds: Set<String>,
     val follow: (String) -> Unit,
     val unfollow: (FeedSource) -> Unit,
 )
@@ -297,8 +317,10 @@ internal fun rememberTopicActions(): TopicActions {
     val store = remember { FeedStore.get(context.applicationContext) }
     val sources by store.sources.collectAsState()
     val chips = remember(sources) { TopicChips.split(sources, FeedDefaults.PRESET_TOPICS) }
+    val newIds by store.newBuiltIns.collectAsState()
     return TopicActions(
         chips = chips,
+        newIds = newIds,
         follow = { text ->
             val q = text.trim()
             if (q.isNotEmpty()) {
@@ -368,7 +390,12 @@ internal fun SuggestedChips(topics: TopicActions) {
                     haptics.tap()
                     topics.follow(name)
                 },
-                label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (NewBuiltIns.isNewTopic(name, topics.newIds)) NewBadge(Modifier.padding(start = 6.dp))
+                    }
+                },
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
         }
@@ -422,11 +449,22 @@ internal fun TopicChipsCard() {
 }
 
 @Composable
-internal fun SourceRow(source: FeedSource, onToggle: (Boolean) -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SourceRow(
+    source: FeedSource,
+    onToggle: (Boolean) -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+    isNew: Boolean = false,
+) {
     val favicon = remember(source.siteUrl, source.url) { FeedParser.faviconUrl(source.siteUrl ?: source.url) }
     PreferenceTemplate(
         modifier = modifier,
-        title = { Text(source.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(source.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (isNew) NewBadge(Modifier.padding(start = 8.dp))
+            }
+        },
         description = { Text(FeedParser.host(source.url) ?: source.url, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         startWidget = {
             if (favicon != null) {
@@ -445,4 +483,37 @@ internal fun SourceRow(source: FeedSource, onToggle: (Boolean) -> Unit, onRemove
         },
         onClick = { onToggle(!source.enabled) },
     )
+}
+
+/** A small "New" label beside a built-in an update added (Topics and Publications). */
+@Composable
+internal fun NewBadge(modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = RoundedCornerShape(6.dp),
+        modifier = modifier,
+    ) {
+        Text(
+            stringResource(R.string.settings_new_badge),
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/**
+ * The new built-ins (ids) as this page opened, kept while it is open; leaving it clears New from
+ * the ones of [kind] ([FeedStore.markBuiltInsSeen]), so the next visit shows them like any other.
+ */
+@Composable
+internal fun MarkNewSeenOnLeave(kind: FeedSource.Kind): Set<String> {
+    val context = LocalContext.current
+    val store = remember { FeedStore.get(context.applicationContext) }
+    val atOpen = remember { store.newBuiltIns.value }
+    DisposableEffect(Unit) {
+        onDispose { store.markBuiltInsSeen(NewBuiltIns.idsOf(store.sources.value, atOpen, kind)) }
+    }
+    return atOpen
 }

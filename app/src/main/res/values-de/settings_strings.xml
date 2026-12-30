@@ -197,6 +197,12 @@
     <string name="settings_topics_summary">%1$d gefolgt · %2$d vorgeschlagen</string>
     <string name="settings_topics_note">Tippe auf ein Thema, um ihm nicht mehr zu folgen. Integrierte Themen kehren zu den Vorschlägen zurück; ein selbst eingegebenes Thema wird entfernt.</string>
     <string name="settings_publications_summary">%1$d aktiv · beliebigen RSS- oder Atom-Feed hinzufügen</string>
+    <string name="settings_new_badge">Neu</string>
+    <string name="settings_new_count">%1$d neu</string>
+    <plurals name="settings_publications_new_note">
+        <item quantity="one">%1$d Publikation mit „Neu“ kam mit diesem Update; sie bleibt aus, bis du sie einschaltest.</item>
+        <item quantity="other">%1$d Publikationen mit „Neu“ kamen mit diesem Update; sie bleiben aus, bis du sie einschaltest.</item>
+    </plurals>
     <string name="settings_publications_add">Per Link hinzufügen (RSS oder Atom)</string>
     <string name="settings_publications_added">Von dir hinzugefügt</string>
     <string name="settings_publications_built_in">Integriert</string>

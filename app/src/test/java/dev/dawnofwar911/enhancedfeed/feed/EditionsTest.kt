@@ -44,13 +44,75 @@ class EditionsTest {
 
     @Test
     fun legacyEditionKeepsTheExistingList() {
-        // The UK list is exactly what installs from before editions have (ids and Google News URLs).
+        // The UK list is what installs from before editions have (ids and Google News URLs), plus the
+        // Film & TV and Gaming built-ins, which ship switched off.
         val uk = FeedDefaults.sources(Edition.UK)
         assertEquals(FeedDefaults.sources(), uk)
         assertTrue(uk.first { it.id == "gnews:formula 1" }.url.endsWith("&hl=en-GB&gl=GB&ceid=GB:en"))
         assertTrue(uk.any { it.title == "BBC News" })
         assertFalse(uk.any { it.title == "NPR News" || it.title == "tagesschau" })
-        assertEquals(18, uk.size)
+        assertEquals(34, uk.size)
+        assertEquals(18, uk.count { it.id !in FILM_GAMING_IDS })
+    }
+
+    @Test
+    fun filmTvAndGamingBuiltInsShipOffWithTheirRegionTags() {
+        val uk = FeedDefaults.sources(Edition.UK)
+        val us = FeedDefaults.sources(Edition.US)
+        val de = FeedDefaults.sources(Edition.DE)
+        // Google News topics in every edition, searched in it, switched off (suggestions).
+        for ((e, list) in listOf(Edition.UK to uk, Edition.US to us, Edition.DE to de)) {
+            for (name in listOf("Film & TV", "Gaming")) {
+                val t = list.first { it.id == "gnews:" + name.lowercase() }
+                assertEquals(FeedSource.Kind.GOOGLE_NEWS, t.kind)
+                assertTrue(t.builtIn)
+                assertFalse("$name off in $e", t.enabled)
+                assertTrue(t.url.endsWith(e.googleNewsParams))
+            }
+        }
+        assertTrue(uk.first { it.id == "gnews:film & tv" }.url.contains("q=Film+%26+TV&"))
+        // Every Film & TV and Gaming publication is off, counts towards its topic.
+        val filmTv = uk.filter { it.kind == FeedSource.Kind.RSS && it.topic == FeedDefaults.FILM_TV }
+        val gaming = uk.filter { it.kind == FeedSource.Kind.RSS && it.topic == FeedDefaults.GAMING }
+        assertEquals(
+            listOf("Collider", "IGN · Movies", "Empire", "Deadline", "Variety", "The Hollywood Reporter", "Screen Rant", "/Film",
+                "BBC News · Entertainment & Arts", "BBC Culture", "The Guardian · Film"),
+            filmTv.map { it.title },
+        )
+        assertEquals(listOf("IGN · Games", "Eurogamer", "VGC"), gaming.map { it.title })
+        (filmTv + gaming).forEach {
+            assertFalse("${it.title} ships off", it.enabled)
+            assertTrue(it.builtIn)
+            assertTrue(it.url.startsWith("https://"))
+        }
+        // UK-only: Empire, the BBC and the Guardian, Eurogamer; the rest are international.
+        val ukOnly = setOf("Empire", "BBC News · Entertainment & Arts", "BBC Culture", "The Guardian · Film", "Eurogamer")
+        (filmTv + gaming).forEach {
+            if (it.title in ukOnly) {
+                assertEquals(setOf(Edition.UK), FeedDefaults.regionsOf(it.id))
+                assertFalse("${it.title} not in US", us.any { s -> s.id == it.id })
+            } else {
+                assertNull(FeedDefaults.regionsOf(it.id))
+                assertTrue("${it.title} in DE", de.any { s -> s.id == it.id })
+            }
+        }
+    }
+
+    @Test
+    fun filmTvAndGamingArePresetSuggestions() {
+        assertTrue("Film & TV" in FeedDefaults.PRESET_TOPICS)
+        assertTrue("Gaming" in FeedDefaults.PRESET_TOPICS)
+        val chips = TopicChips.split(FeedDefaults.sources(Edition.UK), FeedDefaults.PRESET_TOPICS)
+        assertTrue(chips.suggested.containsAll(listOf("Film & TV", "Gaming")))
+        assertFalse(chips.following.any { it.query == "Film & TV" || it.query == "Gaming" })
+    }
+
+    private companion object {
+        val FILM_GAMING_IDS: Set<String> by lazy {
+            FeedDefaults.sources(Edition.UK)
+                .filter { it.topic == FeedDefaults.FILM_TV || it.topic == FeedDefaults.GAMING }
+                .mapTo(HashSet()) { it.id }
+        }
     }
 
     @Test
