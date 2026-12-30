@@ -115,4 +115,29 @@ class SettingsNavigationTest {
         assertEquals(listOf("Football teams"), SettingsSearch.filter(entries, "  SPURS ").map { it.title })
         assertEquals(emptyList<SettingsSearch.Entry>(), SettingsSearch.filter(entries, " "))
     }
+
+    @Test
+    fun predictiveBackDrawsThePageBackGoesTo() {
+        // One pane: the page below; nothing to draw when back leaves settings.
+        assertEquals(SettingsRoute.HOME, SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP), twoPane = false))
+        assertEquals(
+            SettingsRoute.TOP_STRIP,
+            SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP, SettingsRoute.FOOTBALL_TEAMS), twoPane = false),
+        )
+        assertNull(SettingsStack.previous(listOf(SettingsRoute.HOME), twoPane = false))
+        assertNull(SettingsStack.previous(SettingsStack.opening(SettingsRoute.SAVED), twoPane = false))
+        // Two panes: only inside a category (home stays on the left).
+        assertNull(SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP), twoPane = true))
+        assertEquals(
+            SettingsRoute.TOP_STRIP,
+            SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP, SettingsRoute.FOOTBALL_TEAMS), twoPane = true),
+        )
+    }
+
+    @Test
+    fun savedIsInsideYourFeed() {
+        assertEquals(SettingsRoute.YOUR_FEED, SettingsRoute.SAVED.category)
+        assertEquals(listOf(SettingsRoute.HOME, SettingsRoute.YOUR_FEED, SettingsRoute.SAVED), SettingsStack.initial(SettingsRoute.SAVED))
+        assertEquals(listOf(SettingsRoute.SAVED), SettingsStack.opening(SettingsRoute.SAVED))
+    }
 }

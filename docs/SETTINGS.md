@@ -5,7 +5,7 @@ Enhanced Feed's settings follow Origami's settings design (its Compose preferenc
 screens), rows joined into rounded cards with Material's segmented gap, a primary-coloured heading
 above each card and an optional description below it, a home page of categories with a 24 dp icon
 and a summary of current values, list choices in a bottom sheet of radio rows, the pill search bar,
-shared-axis X transitions and predictive back. On an expanded screen (the unfolded inner screen of a
+shared-axis X transitions and predictive back with the previous page drawn behind (see Motion). On an expanded screen (the unfolded inner screen of a
 Fold: 840 dp wide and 480 dp tall or more) the home page stays on the left at 420 dp, as Origami's
 two panes do, with the open category highlighted and shown on the right. Enhanced Glance's settings
 use the same components, so the two apps look alike.
@@ -25,6 +25,31 @@ Opened from the launcher's -1 page, settings run in the translucent `OverlaySett
 feed stays where it was underneath and back uncovers it with no wallpaper flash; from the app they
 run in `FeedSettingsActivity`. The page itself always paints an opaque background, including behind
 a page shrinking under a predictive back swipe.
+
+## Motion
+
+The same spec as Enhanced Glance's settings, so the two apps move alike (`ui/settings/SettingsApp.kt`).
+
+- **Between pages**: Material's shared axis X (Origami's `materialSharedAxisXIn/Out`). Both pages
+  slide 30 dp over 300 ms (fast-out-slow-in); the old page fades out in the first 90 ms and the new
+  one fades in over the remaining 210 ms (linear-out-slow-in), so their text never overlaps.
+- **Predictive back** (`PredictiveBackHandler`): as soon as the gesture starts, the page back will
+  return to (`SettingsStack.previous`: the page below; in two panes the right pane's previous page)
+  is drawn behind the current one. While you drag, the current page scales to 90% at full
+  progress, its corners round to 28 dp and it moves 24 dp toward the edge the swipe started from,
+  uncovering the previous page around it.
+- **Commit**: the page carries on 48 dp further and fades out over 200 ms (Material's emphasized
+  accelerate, 0.3, 0, 0.8, 0.15), then the stack pops with no second transition: the page that was
+  behind is the same composition (each page is keyed by its route and moves between roles), so it
+  simply stays, scroll position and collapsed title included. The pop and the end of the gesture
+  are written in one frame, so nothing flashes in between.
+- **Cancel**: the page springs back to full size and the page behind is removed.
+- **State**: each page keeps its scroll position and title while a page is open on top of it
+  (`rememberSaveableStateHolder`, keyed by route) and starts at the top when opened again after
+  back left it. On the settings home (and from a category in two panes) back is the system's own
+  back-to-the-feed animation, since the settings close.
+- Every page paints its own opaque background over an opaque `surfaceContainer` floor, so nothing
+  but the previous page shows around a shrinking page.
 
 ## Opening and back
 
