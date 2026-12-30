@@ -93,6 +93,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.SpeakerNotesOff
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Cloud
@@ -124,6 +125,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -167,6 +170,8 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.FeedStrip
 import dev.dawnofwar911.enhancedfeed.feed.ReadingFont
 import dev.dawnofwar911.enhancedfeed.feed.ReadingStyle
+import dev.dawnofwar911.enhancedfeed.feed.StoryLanguage
+import dev.dawnofwar911.enhancedfeed.feed.StoryTranslator
 import dev.dawnofwar911.enhancedfeed.ui.theme.AtkinsonHyperlegible
 import dev.dawnofwar911.enhancedfeed.feed.FeedViewMemory
 import dev.dawnofwar911.enhancedfeed.feed.StripItem
@@ -468,6 +473,9 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         val stripSettings by store.strip.collectAsState()
         val reading by store.reading.collectAsState()
         val light by store.lighterFeed.collectAsState()
+        // Translate: each card's translation (by cluster) for this session, in the app's language.
+        val translations = remember { mutableStateMapOf<String, StoryLanguage.State>() }
+        val appLocale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
         val haptics = rememberFeedHaptics()
         // The strip row also carries the "Saved" pill, so it shows when only that pill does.
         val savedPill = stripSettings.savedPill && saved.isNotEmpty()
@@ -605,6 +613,43 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                 }
                 return@react
             }
+            if (reaction == Reaction.SHOW_ORIGINAL) {
+                // Translate: flip between the translation and the story's own words.
+                val now = translations[cluster.id]
+                if (now is StoryLanguage.State.Done) translations[cluster.id] = now.copy(showingOriginal = !now.showingOriginal)
+                return@react
+            }
+            if (reaction == Reaction.TRANSLATE) {
+                // On-device ML Kit (StoryTranslator): the card shows the translation in place.
+                scope.launch {
+                    val from = StoryTranslator.identify(item.id, item.title, item.summary) ?: return@launch
+                    val fromName = Locale.forLanguageTag(from).getDisplayLanguage(appLocale).replaceFirstChar { it.titlecase(appLocale) }
+                    translations[cluster.id] = StoryLanguage.State.Working(from)
+                    try {
+                        val out = StoryTranslator.translate(context, listOfNotNull(item.title, item.summary), from, appLocale.toLanguageTag(), store.translateMobileData.value)
+                        translations[cluster.id] = StoryLanguage.State.Done(
+                            StoryLanguage.Translated(out[0], out.getOrNull(1)?.takeIf { item.summary != null }, from, appLocale.toLanguageTag()),
+                        )
+                    } catch (e: StoryTranslator.Failure) {
+                        translations.remove(cluster.id)
+                        val message = when (e.reason) {
+                            StoryTranslator.Reason.NEEDS_WIFI -> context.getString(R.string.translate_needs_wifi, fromName)
+                            StoryTranslator.Reason.DOWNLOAD_FAILED -> context.getString(R.string.translate_download_failed, fromName)
+                            StoryTranslator.Reason.UNSUPPORTED -> context.getString(R.string.translate_unsupported, fromName)
+                            StoryTranslator.Reason.FAILED -> context.getString(R.string.translate_failed)
+                        }
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar(
+                            message,
+                            actionLabel = if (e.reason == StoryTranslator.Reason.NEEDS_WIFI) context.getString(R.string.translate_settings_action) else null,
+                            withDismissAction = true,
+                            duration = SnackbarDuration.Long,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) host.openSettingsHome()
+                    }
+                }
+                return@react
+            }
             if (reaction == Reaction.MUTE_WORDS) {
                 // Settings › Your feed › Muted words, with this story's names offered as chips.
                 host.openMuteWords(item.title)
@@ -644,7 +689,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                     FeedLearning.hide(store, cluster)
                     context.getString(R.string.fold_feed_done_hidden)
                 }
-                Reaction.WHY, Reaction.SAVE, Reaction.MUTE_WORDS -> return@react
+                Reaction.WHY, Reaction.SAVE, Reaction.MUTE_WORDS, Reaction.TRANSLATE, Reaction.SHOW_ORIGINAL -> return@react
             }
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
@@ -821,6 +866,8 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                         shareStory(host, cluster.lead)
                                     },
                                     onReact = { react(cluster, it) },
+                                    translation = translations[cluster.id],
+                                    appLanguage = appLocale.toLanguageTag(),
                                 )
                             }
                             if (gated) {
@@ -897,7 +944,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
     }
 }
 
-enum class Reaction { MORE, LESS, MUTE, HIDE, WHY, SAVE, MUTE_WORDS }
+enum class Reaction { MORE, LESS, MUTE, HIDE, WHY, SAVE, MUTE_WORDS, TRANSLATE, SHOW_ORIGINAL }
 
 /** Story cards shown at once when the feed opens; later ones wait for their picture. */
 private const val FIRST_SCREEN = 6
@@ -1296,6 +1343,8 @@ private fun StoryCard(
     onLike: () -> Unit,
     onShare: () -> Unit,
     onReact: (Reaction) -> Unit,
+    translation: StoryLanguage.State? = null,
+    appLanguage: String? = null,
 ) {
     val item = cluster.lead
     val palette = LocalFeedPalette.current
@@ -1398,8 +1447,9 @@ private fun StoryCard(
                 lead && wide -> 28f
                 else -> 26f
             }
+            val (shownTitle, shownSummary) = StoryLanguage.shown(item.title, item.summary, translation)
             Text(
-                text = item.title,
+                text = shownTitle,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontSize = reading.fontSize(titleSize).sp,
                     lineHeight = reading.lineHeight(titleSize, titleLine).sp,
@@ -1413,7 +1463,7 @@ private fun StoryCard(
                     .semantics { heading() },
             )
             if (!light) {
-                item.summary?.let { summary ->
+                shownSummary?.let { summary ->
                     val body = MaterialTheme.typography.bodyMedium
                     val bodySize = if (body.fontSize.isSpecified) body.fontSize.value else 14f
                     val bodyLine = if (body.lineHeight.isSpecified) body.lineHeight.value else 20f
@@ -1428,7 +1478,8 @@ private fun StoryCard(
                     )
                 }
             }
-            StoryFooter(item, cluster.otherSources.ifEmpty { cluster.others.distinctBy { it.publisher.lowercase() } }, expanded, { expanded = !expanded }, liked, saved, onLike, onShare, onReact, compact = light)
+            if (translation != null) TranslationLine(translation, appLanguage, pad) { onReact(Reaction.SHOW_ORIGINAL) }
+            StoryFooter(item, cluster.otherSources.ifEmpty { cluster.others.distinctBy { it.publisher.lowercase() } }, expanded, { expanded = !expanded }, liked, saved, onLike, onShare, onReact, compact = light, translation = translation, appLanguage = appLanguage)
         }
         if (expanded && cluster.others.isNotEmpty()) {
             OtherCoverage(cluster.others, onOpen)
@@ -1612,6 +1663,8 @@ private fun StoryFooter(
     onShare: () -> Unit,
     onReact: (Reaction) -> Unit,
     compact: Boolean = false,
+    translation: StoryLanguage.State? = null,
+    appLanguage: String? = null,
 ) {
     val palette = LocalFeedPalette.current
     Row(
@@ -1667,7 +1720,49 @@ private fun StoryFooter(
         IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.fold_feed_share), tint = palette.icon, modifier = Modifier.size(24.dp))
         }
-        StoryMenu(item, saved, onReact)
+        StoryMenu(item, saved, onReact, translation, appLanguage)
+    }
+}
+
+/**
+ * Under a translated card's summary: "Translating from French…" while it works, then "Translated
+ * from French · Show original" (a tap flips back and forth).
+ */
+@Composable
+private fun TranslationLine(state: StoryLanguage.State, appLanguage: String?, pad: Dp, onToggle: () -> Unit) {
+    val palette = LocalFeedPalette.current
+    val appLocale = remember(appLanguage) { appLanguage?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault() }
+    val from = when (state) {
+        is StoryLanguage.State.Working -> state.from
+        is StoryLanguage.State.Done -> state.translated.from
+    }
+    val fromName = remember(from, appLocale) { Locale.forLanguageTag(from).getDisplayLanguage(appLocale).replaceFirstChar { it.titlecase(appLocale) } }
+    val style = MaterialTheme.typography.labelMedium
+    when (state) {
+        is StoryLanguage.State.Working -> Text(
+            text = stringResource(R.string.translate_working, fromName),
+            style = style,
+            color = palette.textSecondary,
+            modifier = Modifier.padding(start = pad, end = pad, top = 6.dp),
+        )
+        is StoryLanguage.State.Done -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = pad, end = pad, top = 6.dp),
+        ) {
+            Icon(Icons.Rounded.Translate, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(14.dp))
+            Text(
+                text = stringResource(R.string.translate_from, fromName) + " \u00B7 ",
+                style = style,
+                color = palette.textSecondary,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+            Text(
+                text = stringResource(if (state.showingOriginal) R.string.translate_show_translation else R.string.translate_show_original),
+                style = style,
+                color = palette.accent,
+                modifier = Modifier.clickable(onClick = onToggle).padding(vertical = 4.dp),
+            )
+        }
     }
 }
 
@@ -1682,12 +1777,18 @@ private fun shareStory(host: FeedHost, item: FeedItem) {
 }
 
 @Composable
-private fun StoryMenu(item: FeedItem, saved: Boolean, onReact: (Reaction) -> Unit) {
+private fun StoryMenu(item: FeedItem, saved: Boolean, onReact: (Reaction) -> Unit, translation: StoryLanguage.State? = null, appLanguage: String? = null) {
     val context = LocalContext.current
     val palette = LocalFeedPalette.current
     var open by remember { mutableStateOf(false) }
     val shown = LocalFeedShown.current
     LaunchedEffect(shown) { if (!shown) open = false }
+    // Translate is offered once the story's language is known (identified on first open, on the
+    // phone) and isn't the app's.
+    var storyLanguage by remember(item.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(open, item.id) {
+        if (open && storyLanguage == null) storyLanguage = StoryTranslator.identify(item.id, item.title, item.summary)
+    }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.fold_feed_more_options), tint = palette.icon, modifier = Modifier.size(24.dp))
@@ -1700,12 +1801,22 @@ private fun StoryMenu(item: FeedItem, saved: Boolean, onReact: (Reaction) -> Uni
                 } else {
                     Triple(Reaction.SAVE, Icons.Rounded.BookmarkAdd, stringResource(R.string.feed_save_story))
                 },
+                when {
+                    translation is StoryLanguage.State.Done -> Triple(
+                        Reaction.SHOW_ORIGINAL,
+                        Icons.Rounded.Translate,
+                        stringResource(if (translation.showingOriginal) R.string.translate_show_translation else R.string.translate_show_original),
+                    )
+                    translation == null && StoryLanguage.offer(storyLanguage, appLanguage) ->
+                        Triple(Reaction.TRANSLATE, Icons.Rounded.Translate, stringResource(R.string.translate_story_menu))
+                    else -> null
+                },
                 Triple(Reaction.WHY, Icons.Rounded.Info, stringResource(R.string.feed_why_this_story)),
                 Triple(Reaction.LESS, Icons.Rounded.ThumbDown, stringResource(R.string.fold_feed_less_like_this)),
                 Triple(Reaction.MUTE, Icons.Rounded.Block, stringResource(R.string.fold_feed_not_interested, label)),
                 Triple(Reaction.MUTE_WORDS, Icons.Rounded.SpeakerNotesOff, stringResource(R.string.mute_story_menu)),
                 Triple(Reaction.HIDE, Icons.Rounded.VisibilityOff, stringResource(R.string.fold_feed_hide_story)),
-            ).forEach { (reaction, icon, text) ->
+            ).filterNotNull().forEach { (reaction, icon, text) ->
                 DropdownMenuItem(
                     text = { Text(text) },
                     leadingIcon = { Icon(icon, null) },
