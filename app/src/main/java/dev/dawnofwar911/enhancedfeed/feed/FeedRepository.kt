@@ -60,10 +60,13 @@ class FeedRepository private constructor(private val context: Context) {
         /** True once the cache (or a first fetch) has been read. */
         val loaded: Boolean = false,
         /**
-         * A refresh or re-rank arrived while the list was held (see [isHeld]) and brought stories
-         * the list doesn't show yet: the feed offers a "New stories" pill instead of reordering.
+         * A refresh arrived while the list was held (see [isHeld]) and fetched stories the feed
+         * didn't have before ([PendingStories]): the feed offers a "New stories" pill instead of
+         * reordering. A re-rank of the same stories (learning, hides) never sets it.
          */
         val newStories: Boolean = false,
+        /** The cards the last tap on the pill put at the top, for a brief highlight; cleared by [clearFresh]. */
+        val freshIds: Set<String> = emptySet(),
     )
 
     private val store = FeedStore.get(context)
@@ -77,6 +80,9 @@ class FeedRepository private constructor(private val context: Context) {
 
     /** The ranking held back while the list is held, applied by [applyPending]. */
     private var pending: List<FeedCluster>? = null
+
+    /** Stories fetched while the list was held that the feed didn't have before ([PendingStories.newStories]). */
+    private var pendingNew: Set<String> = emptySet()
 
     /** Set by the feed while the list is scrolled away from the top. */
     @Volatile var scrolledDown = false
@@ -109,20 +115,27 @@ class FeedRepository private constructor(private val context: Context) {
      * Shows [ranked]: straight away when the list is free to change (or empty), else keeps the
      * current order, drops only what was hidden, muted or switched off, and holds [ranked] back.
      */
-    private fun publish(ranked: List<FeedCluster>, base: State = _state.value, force: Boolean = false): State {
+    private fun publish(
+        ranked: List<FeedCluster>,
+        base: State = _state.value,
+        force: Boolean = false,
+        newIds: Set<String> = emptySet(),
+    ): State {
         val current = base.items
         if (force || current.isEmpty() || !isHeld()) {
             pending = null
+            pendingNew = emptySet()
             heldOrder = null
             return base.copy(items = ranked, newStories = false)
         }
         pending = ranked
+        if (newIds.isNotEmpty()) pendingNew = pendingNew + newIds
         val order = heldOrder ?: current.also { heldOrder = it }
         val kept = order.filter { visible(it) }
-        val shown = kept.mapTo(HashSet()) { it.id }
-        val shownStories = kept.flatMapTo(HashSet()) { c -> c.items.map { it.id } }
-        val fresh = ranked.any { c -> c.id !in shown && c.items.none { it.id in shownStories } }
-        return base.copy(items = kept, newStories = base.newStories || fresh)
+        // Only stories new to the feed raise the pill (a re-rank of the same stories reshuffles which
+        // cards make the ranker's cut, and those are not new); re-checked on every publish, so a new
+        // story since hidden or muted takes the pill away again.
+        return base.copy(items = kept, newStories = PendingStories.hasFresh(ranked, pendingNew, kept))
     }
 
     /** Whether a card already on screen may stay: not hidden, its source on, its outlet not muted. */
@@ -133,16 +146,29 @@ class FeedRepository private constructor(private val context: Context) {
         return store.weight(FeedStore.publisherKey(lead.publisher)) > 0.0
     }
 
-    /** Shows the held-back ranking (the "New stories" pill, or the feed reset to the top). */
-    fun applyPending() {
+    /**
+     * Shows the held-back ranking. [promoteFresh] (a tap on the "New stories" pill): the cards led
+     * by stories fetched while the list was held go to the top and are flagged in
+     * [State.freshIds]; otherwise (the feed reset to the top after a long time away) the ranking
+     * shows as it is.
+     */
+    fun applyPending(promoteFresh: Boolean = false) {
         val next = pending
+        val newIds = pendingNew
         pending = null
+        pendingNew = emptySet()
         heldOrder = null
         if (next != null) {
-            _state.value = _state.value.copy(items = next, newStories = false)
+            val applied = if (promoteFresh) PendingStories.apply(next, newIds) else PendingStories.Applied(next, emptySet())
+            _state.value = _state.value.copy(items = applied.items, newStories = false, freshIds = applied.freshIds)
         } else if (_state.value.newStories) {
             _state.value = _state.value.copy(newStories = false)
         }
+    }
+
+    /** The highlight on the cards a tap on the pill brought to the top has played. */
+    fun clearFresh() {
+        if (_state.value.freshIds.isNotEmpty()) _state.value = _state.value.copy(freshIds = emptySet())
     }
 
     private var stripJob: Job? = null
@@ -232,13 +258,15 @@ class FeedRepository private constructor(private val context: Context) {
             val fetched = fetchAll(enabledSources, failures)
             val strip = stripLoad.await()?.let { acceptStrip(it) }
             noteRefresh(enabledSources.size, fetched.size, failures, userInitiated)
+            val newIds = if (fetched.isNotEmpty()) PendingStories.newStories(raw, fetched) else emptySet()
             if (fetched.isNotEmpty()) {
                 raw = fetched
                 withContext(Dispatchers.IO) { store.writeCache(fetched) }
             }
             val ranked = withContext(Dispatchers.Default) { rerank(raw) }
             FeedDiagnostics.cardsCount = ranked.size
-            _state.value = publish(ranked, force = userInitiated).copy(
+            if (newIds.isNotEmpty()) Log.i(FEED_TAG, "refresh: ${newIds.size} stories new to the feed")
+            _state.value = publish(ranked, force = userInitiated, newIds = newIds).copy(
                 strip = strip ?: _state.value.strip,
                 refreshing = false,
                 error = fetched.isEmpty() && store.sources.value.any { it.enabled },

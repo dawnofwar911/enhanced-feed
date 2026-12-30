@@ -74,6 +74,15 @@ class ImpressionTracker(
         return fresh
     }
 
+    /**
+     * The list was swapped under the user (a tap on "New stories" jumps to the top with a new
+     * order): what was on screen didn't scroll past, so it is forgotten without counting. Stories
+     * already counted this session stay counted.
+     */
+    fun forgetVisible() {
+        visibleSince.clear()
+    }
+
     /** The feed closed: what was on screen isn't "scrolled past", and the next session starts clean. */
     fun endSession() {
         visibleSince.clear()
