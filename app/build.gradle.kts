@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// CI writes keystore.properties (committed CI key, or repository secrets when set). Local builds
+// CI writes keystore.properties (keystore decoded from GitHub Actions secrets, signing/README.md). Local builds
 // without it fall back to the debug key.
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
