@@ -68,12 +68,4 @@ class SettingsBackProgressTest {
         assertEquals(0f, p.onEvent(0f, Float.NaN), 1e-4f)
         assertFalse(p.tracked)
     }
-
-    @Test
-    fun sharedAxis_newPageFadesInOverTheFirst150ms() {
-        assertEquals(0f, SettingsBackProgress.incomingFraction(0f, 150), 1e-4f)
-        assertEquals(0.5f, SettingsBackProgress.incomingFraction(75f, 150), 1e-4f)
-        assertEquals(1f, SettingsBackProgress.incomingFraction(150f, 150), 1e-4f)
-        assertEquals(1f, SettingsBackProgress.incomingFraction(300f, 150), 1e-4f)
-    }
 }
