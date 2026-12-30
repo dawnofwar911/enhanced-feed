@@ -80,7 +80,7 @@
     <string name="feed_back">Back</string>
     <string name="feed_glass_follows_launcher">Glass follows your launcher. Its Glass &amp; blur settings are used while the feed shows on its -1 page; these apply when they aren\'t sent.</string>
     <string name="feed_share_debug_logs">Share debug logs</string>
-    <string name="feed_share_debug_logs_description">Feed diagnostics and this app\'s recent log, as text</string>
+    <string name="feed_share_debug_logs_description">Diagnostics, your settings (no secrets or locations) and this app\'s recent log, as one file</string>
     <string name="feed_wallpaper_heading">Wallpaper</string>
     <string name="glass_wallpaper_access_label">Allow wallpaper access</string>
     <string name="glass_wallpaper_access_required_description">This device can\'t blur behind the feed, so Enhanced Feed blurs a copy of your wallpaper itself. Glass needs this access to blur. Live wallpapers need live wallpaper capture</string>

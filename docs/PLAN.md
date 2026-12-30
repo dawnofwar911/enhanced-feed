@@ -228,6 +228,20 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   (creating a draft when there is none) and adds the hidden build line to the notes when missing;
   it needs no secrets and leaves build.yml and `feed-nightly` (still a pre-release) as they were.
 
+- [x] **1.0.1 fixes** (nightly only, `fix-1.0.1`): **Baseline profile**: a hand-written
+  `app/src/main/baseline-prof.txt` (process start, the reader, the -1 overlay, feed data, learning,
+  strip; settings post-startup) that AGP compiles into the APK (`assets/dexopt/baseline.prof`,
+  rewritten through R8's mapping), installed by `androidx.profileinstaller` on first launch, which
+  sideloaded installs need since no store installs it. The `androidx.baselineprofile` plugin was
+  not used: generating a profile needs a macrobenchmark module and an emulator or device in CI (a
+  workflow change); a generated profile can replace this file later with no other change.
+  **Share debug logs** (About › Troubleshooting): the file now has the diagnostics (version,
+  device, Android version, feed state), a settings dump (every SharedPreferences file and the
+  `feed_prefs` DataStore by key; `feed/DebugRedaction.kt` leaves out secret-named keys,
+  place-named keys, coordinates, emails and values over 160 characters; JVM-tested in
+  `DebugRedactionTest`) and this process's logcat with the same scrubbing, as one file through the
+  share sheet (FileProvider `.debugreport`).
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use

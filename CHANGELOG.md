@@ -3,6 +3,17 @@
 All notable changes to Enhanced Feed. Versions follow [Semantic Versioning](https://semver.org/);
 every build in between is on the rolling `feed-nightly` pre-release.
 
+## Unreleased
+
+On the rolling `feed-nightly` pre-release only; not in a stable release yet.
+
+### Fixes (1.0.1)
+- Faster start: a baseline profile for the reader and the -1 page, installed on first launch
+  (also for sideloaded builds), so their start-up code runs compiled ahead of time.
+- About › Troubleshooting › Share debug logs now also includes your settings (every stored option,
+  with secrets, locations and long lists left out) and strips emails and coordinates from the log;
+  still one text file through the share sheet, with the app version, phone and Android version.
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers
