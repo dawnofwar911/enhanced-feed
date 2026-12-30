@@ -38,6 +38,11 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   lists what's new and how many are already there or unusable before anything is added) and
   export your publications as OPML.
 
+### Reading accessibility
+- Look › Reading & touch: Font (Default or Atkinson Hyperlegible, which makes similar letters and
+  figures easier to tell apart), Line spacing (Default / Relaxed / Loose) and High contrast
+  (full-strength text on solid cards) for story cards. Included in backups and settings search.
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers

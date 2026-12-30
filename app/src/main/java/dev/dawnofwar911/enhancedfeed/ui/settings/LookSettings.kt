@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.FormatSize
@@ -66,6 +67,8 @@ import dev.dawnofwar911.enhancedfeed.blur.hasWallpaperAccess
 import dev.dawnofwar911.enhancedfeed.blur.isLiveWallpaper
 import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.feed.LineSpacing
+import dev.dawnofwar911.enhancedfeed.feed.ReadingFont
 import dev.dawnofwar911.enhancedfeed.feed.TemperatureUnit
 import dev.dawnofwar911.enhancedfeed.feed.TextSize
 import dev.dawnofwar911.enhancedfeed.feed.TimeFormat
@@ -248,12 +251,14 @@ fun GlassSettings(navigator: SettingsNavigator) {
 }
 
 /**
- * Reading & touch: the size of card titles and summaries, the lighter feed (no pictures, compact
+ * Reading & touch: the size, font and line spacing of card titles and summaries, high contrast
+ * (full-strength text on solid cards), the lighter feed (no pictures, compact
  * cards: less data and less to look at) and touch feedback on switches, pills and chips.
  */
 @Composable
 private fun ReadingTouchGroup(store: FeedStore) {
     val textSize by store.textSize.collectAsState()
+    val reading by store.reading.collectAsState()
     val light by store.lighterFeed.collectAsState()
     val haptics by store.haptics.collectAsState()
     PreferenceGroup(heading = stringResource(R.string.settings_reading_touch)) {
@@ -267,6 +272,36 @@ private fun ReadingTouchGroup(store: FeedStore) {
             value = textSize,
             onValueChange = { store.setTextSize(it) },
             modifier = Modifier.searchTarget(SettingsOption.TEXT_SIZE),
+        )
+        SegmentedPreference(
+            label = stringResource(R.string.settings_reading_font),
+            description = stringResource(R.string.settings_reading_font_description),
+            entries = listOf(
+                ListPreferenceEntry(ReadingFont.DEFAULT, stringResource(R.string.settings_reading_font_default)),
+                ListPreferenceEntry(ReadingFont.ATKINSON, stringResource(R.string.settings_reading_font_atkinson)),
+            ),
+            value = reading.font,
+            onValueChange = { store.setReadingFont(it) },
+            modifier = Modifier.searchTarget(SettingsOption.READING_FONT),
+        )
+        SegmentedPreference(
+            label = stringResource(R.string.settings_line_spacing),
+            entries = listOf(
+                ListPreferenceEntry(LineSpacing.DEFAULT, stringResource(R.string.settings_line_spacing_default)),
+                ListPreferenceEntry(LineSpacing.RELAXED, stringResource(R.string.settings_line_spacing_relaxed)),
+                ListPreferenceEntry(LineSpacing.LOOSE, stringResource(R.string.settings_line_spacing_loose)),
+            ),
+            value = reading.spacing,
+            onValueChange = { store.setLineSpacing(it) },
+            modifier = Modifier.searchTarget(SettingsOption.LINE_SPACING),
+        )
+        SwitchPreference(
+            checked = reading.highContrast,
+            onCheckedChange = { store.setHighContrast(it) },
+            label = stringResource(R.string.settings_high_contrast),
+            description = stringResource(R.string.settings_high_contrast_description),
+            icon = Icons.Rounded.Contrast,
+            modifier = Modifier.searchTarget(SettingsOption.HIGH_CONTRAST),
         )
         SwitchPreference(
             checked = light,
