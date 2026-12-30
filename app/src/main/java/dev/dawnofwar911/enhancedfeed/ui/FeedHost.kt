@@ -71,6 +71,9 @@ interface FeedHost {
     /** The three-dot menu's "Settings": the settings home (categories); back returns to the feed. */
     fun openSettingsHome() = openSettings()
 
+    /** Saved stories (the strip's "Saved" pill, the snackbar's View): back returns to the feed. */
+    fun openSaved() = openSettings()
+
     /** "Your interests" (feed learning v2), from "Why this story?"; settings when the host can't. */
     fun openInterests() = openSettings()
 

@@ -128,4 +128,29 @@
     <string name="feed_interest_unfollow">Unfollow</string>
     <string name="feed_interest_mute">Mute</string>
     <string name="feed_interest_reset">Reset</string>
+
+    <!-- Saved stories -->
+    <string name="feed_save_story">Save story</string>
+    <string name="feed_unsave_story">Remove from saved</string>
+    <string name="feed_saved_done">Saved</string>
+    <string name="feed_saved_already">Already saved</string>
+    <string name="feed_saved_view">View</string>
+    <string name="feed_saved_removed">Removed from saved</string>
+    <string name="feed_saved_title">Saved stories</string>
+    <string name="feed_saved_pill">Saved</string>
+    <string name="feed_saved_open">open saved stories</string>
+    <plurals name="feed_saved_pill_description">
+        <item quantity="one">Saved stories, %1$d story</item>
+        <item quantity="other">Saved stories, %1$d stories</item>
+    </plurals>
+    <plurals name="feed_saved_count">
+        <item quantity="one">%1$d story</item>
+        <item quantity="other">%1$d stories</item>
+    </plurals>
+    <string name="feed_saved_empty">Nothing saved yet</string>
+    <string name="feed_saved_empty_description">Save a story from its card\'s menu (⋮) or from the menu of the page it opens in, to read it later.</string>
+    <string name="feed_saved_note">Kept on this phone until you remove them, so the list is there offline. Saving a story also tells the feed you want more like it.</string>
+    <string name="feed_saved_row">%1$s · saved %2$s</string>
+    <string name="feed_saved_remove_story">Remove %1$s from saved</string>
+    <string name="feed_open_story">open story</string>
 </resources>

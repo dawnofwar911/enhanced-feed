@@ -121,4 +121,18 @@
     <string name="settings_troubleshooting">Troubleshooting</string>
     <string name="settings_troubleshooting_note">The report holds the feed\'s state and this app\'s recent log, no stories or accounts. Share it when something isn\'t right.</string>
     <string name="settings_copy_diagnostics_description">The feed\'s state only, as text, for a quick paste</string>
+
+    <!-- Look › Reading comfort, Top strip › Saved -->
+    <string name="settings_reading_comfort">Reading comfort</string>
+    <string name="settings_text_size">Text size</string>
+    <string name="settings_text_size_small">Small</string>
+    <string name="settings_text_size_default">Default</string>
+    <string name="settings_text_size_large">Large</string>
+    <string name="settings_text_size_search">Size of story titles and summaries</string>
+    <string name="settings_lighter_feed">Lighter feed</string>
+    <string name="settings_lighter_feed_description">No pictures and compact cards: quicker to scan and uses less data</string>
+    <string name="settings_haptics">Vibrate on taps</string>
+    <string name="settings_haptics_description">A light vibration on switches, pills and chips</string>
+    <string name="settings_strip_saved">Saved</string>
+    <string name="settings_strip_saved_description">A pill that opens your saved stories, shown while you have some</string>
 </resources>

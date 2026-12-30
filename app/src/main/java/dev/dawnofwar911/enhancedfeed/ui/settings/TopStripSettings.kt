@@ -106,6 +106,12 @@ fun TopStripSettings(navigator: SettingsNavigator) {
                 label = stringResource(R.string.settings_strip_weather),
                 description = stringResource(if (location) R.string.settings_strip_weather_description else R.string.settings_strip_weather_needs_location),
             )
+            SwitchPreference(
+                checked = strip.savedPill,
+                onCheckedChange = { store.saveStrip(strip.copy(savedPill = it)) },
+                label = stringResource(R.string.settings_strip_saved),
+                description = stringResource(R.string.settings_strip_saved_description),
+            )
         }
 
         PreferenceGroup(

@@ -138,6 +138,10 @@
             android:exported="true"
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <!-- "Save story" in a story's Custom Tab menu (SaveStoryReceiver). -->
+        <receiver
+            android:name=".feed.SaveStoryReceiver"
+            android:exported="false" />
         <!-- In-app updater (Settings › About › Updates): the install session's status, and the daily check. -->
         <receiver
             android:name=".update.UpdateInstallReceiver"

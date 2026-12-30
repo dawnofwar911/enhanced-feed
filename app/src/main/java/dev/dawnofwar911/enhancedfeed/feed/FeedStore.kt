@@ -64,6 +64,41 @@ class FeedStore private constructor(private val context: Context) {
     private val _strip = MutableStateFlow(loadStrip())
     val strip: StateFlow<StripSettings> = _strip.asStateFlow()
 
+    private val _saved = MutableStateFlow(SavedStories.decode(prefs.getString(KEY_SAVED, null)))
+
+    /** Saved stories, newest first ([SavedStories]); kept offline until removed. */
+    val saved: StateFlow<List<SavedStory>> = _saved.asStateFlow()
+
+    private val _textSize = MutableStateFlow(TextSize.fromKey(prefs.getString(KEY_TEXT_SIZE, null)))
+
+    /** Settings › Look › Text size: card titles and summaries. */
+    val textSize: StateFlow<TextSize> = _textSize.asStateFlow()
+
+    private val _lighterFeed = MutableStateFlow(prefs.getBoolean(KEY_LIGHTER_FEED, false))
+
+    /** Settings › Look › Lighter feed: no pictures, compact cards. */
+    val lighterFeed: StateFlow<Boolean> = _lighterFeed.asStateFlow()
+
+    private val _haptics = MutableStateFlow(prefs.getBoolean(KEY_HAPTICS, true))
+
+    /** Settings › Look › Vibrate on taps: haptics on switches, pills and chips. */
+    val haptics: StateFlow<Boolean> = _haptics.asStateFlow()
+
+    fun setTextSize(size: TextSize) {
+        prefs.edit { putString(KEY_TEXT_SIZE, size.key) }
+        _textSize.value = size
+    }
+
+    fun setLighterFeed(on: Boolean) {
+        prefs.edit { putBoolean(KEY_LIGHTER_FEED, on) }
+        _lighterFeed.value = on
+    }
+
+    fun setHaptics(on: Boolean) {
+        prefs.edit { putBoolean(KEY_HAPTICS, on) }
+        _haptics.value = on
+    }
+
     private val _backgroundOpacity = MutableStateFlow(prefs.getInt(KEY_BACKGROUND_OPACITY, -1))
 
     /**
@@ -92,6 +127,8 @@ class FeedStore private constructor(private val context: Context) {
         val f1: Boolean = true,
         val weather: Boolean = true,
         val order: List<StripKind>? = null,
+        /** The "Saved" pill (only while something is saved). */
+        val savedPill: Boolean = true,
     ) {
         fun isOn(kind: StripKind) = when (kind) {
             StripKind.FOOTBALL -> football
@@ -260,6 +297,7 @@ class FeedStore private constructor(private val context: Context) {
         f1 = prefs.getBoolean(KEY_STRIP_F1, true),
         weather = prefs.getBoolean(KEY_STRIP_WEATHER, true),
         order = StripOrder.decode(prefs.getString(KEY_STRIP_ORDER, null)),
+        savedPill = prefs.getBoolean(KEY_STRIP_SAVED, true),
     )
 
     fun saveStrip(settings: StripSettings) {
@@ -267,9 +305,39 @@ class FeedStore private constructor(private val context: Context) {
             putBoolean(KEY_STRIP_FOOTBALL, settings.football)
             putBoolean(KEY_STRIP_F1, settings.f1)
             putBoolean(KEY_STRIP_WEATHER, settings.weather)
+            putBoolean(KEY_STRIP_SAVED, settings.savedPill)
             if (settings.order == null) remove(KEY_STRIP_ORDER) else putString(KEY_STRIP_ORDER, StripOrder.encode(settings.order))
         }
         _strip.value = settings
+    }
+
+    // ---- Saved stories ----
+
+    private fun saveSaved(list: List<SavedStory>) {
+        synchronized(this) {
+            prefs.edit { putString(KEY_SAVED, SavedStories.encode(list)) }
+            _saved.value = list
+        }
+    }
+
+    fun isSaved(item: FeedItem): Boolean = SavedStories.contains(_saved.value, item.id, item.link)
+
+    /** Saves [item] (or moves it to the top); returns false when it was already saved. */
+    fun save(item: FeedItem): Boolean {
+        synchronized(this) {
+            val was = isSaved(item)
+            saveSaved(SavedStories.add(_saved.value, SavedStory.of(item, System.currentTimeMillis())))
+            return !was
+        }
+    }
+
+    fun unsave(id: String, link: String = id) {
+        synchronized(this) { saveSaved(SavedStories.remove(_saved.value, id, link)) }
+    }
+
+    /** Undo of [unsave]: the story goes back where it was. */
+    fun restoreSaved(story: SavedStory) {
+        synchronized(this) { saveSaved(SavedStories.restore(_saved.value, story)) }
     }
 
     // ---- Launcher (Settings > Launcher) ----
@@ -338,6 +406,11 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_STRIP_F1 = "strip_f1"
         private const val KEY_STRIP_WEATHER = "strip_weather"
         private const val KEY_STRIP_ORDER = "strip_order"
+        private const val KEY_STRIP_SAVED = "strip_saved"
+        private const val KEY_SAVED = "saved_stories"
+        private const val KEY_TEXT_SIZE = "text_size"
+        private const val KEY_LIGHTER_FEED = "lighter_feed"
+        private const val KEY_HAPTICS = "haptics"
         private const val KEY_LAST_LAUNCHER = "last_launcher"
         private const val KEY_LAST_LAUNCHER_AT = "last_launcher_at"
         internal const val MAX_HIDDEN = 500

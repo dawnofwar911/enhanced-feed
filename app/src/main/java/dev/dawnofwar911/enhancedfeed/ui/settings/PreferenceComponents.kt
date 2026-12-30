@@ -92,6 +92,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.R
+import dev.dawnofwar911.enhancedfeed.ui.rememberFeedHaptics
 import kotlin.math.roundToInt
 
 /*
@@ -148,7 +149,7 @@ fun PreferenceScaffold(
         topBar = {
             if (expanded) {
                 TopAppBar(
-                    title = { Text(label, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    title = { Text(label, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                     navigationIcon = { if (backArrowVisible) back() },
                     actions = { Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { actions() } },
                     scrollBehavior = scroll,
@@ -156,7 +157,7 @@ fun PreferenceScaffold(
                 )
             } else {
                 LargeTopAppBar(
-                    title = { Text(label, fontWeight = FontWeight.Medium) },
+                    title = { Text(label, fontWeight = FontWeight.Medium, modifier = Modifier.semantics { heading() }) },
                     navigationIcon = { if (backArrowVisible) back() },
                     actions = { Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { actions() } },
                     scrollBehavior = scroll,
@@ -342,6 +343,7 @@ fun SwitchPreference(
     onClick: (() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val haptics = rememberFeedHaptics()
     PreferenceTemplate(
         title = { Text(text = label) },
         modifier = modifier,
@@ -359,7 +361,14 @@ fun SwitchPreference(
                 )
             }
         },
-        onClick = { if (onClick != null) onClick() else onCheckedChange(!checked) },
+        onClick = {
+            if (onClick != null) {
+                onClick()
+            } else {
+                haptics.toggle(!checked)
+                onCheckedChange(!checked)
+            }
+        },
         interactionSource = interactionSource,
     )
 }
@@ -373,10 +382,14 @@ fun PreferenceSwitch(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    val haptics = rememberFeedHaptics()
     Switch(
         modifier = modifier.height(24.dp),
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        onCheckedChange = {
+            haptics.toggle(it)
+            onCheckedChange(it)
+        },
         enabled = enabled,
         interactionSource = interactionSource,
         thumbContent = {
