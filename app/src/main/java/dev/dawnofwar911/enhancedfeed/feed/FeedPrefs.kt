@@ -75,6 +75,9 @@ class FeedPrefs private constructor(context: Context) {
     val smartspaceFootballLeague = Pref(store, stringPreferencesKey("smartspace_football_league"), "all")
     val smartspaceFootballTeams = Pref(store, stringPreferencesKey("smartspace_football_teams"), "")
 
+    /** Every stored value by key name (the debug report's settings dump, [DebugRedaction]). */
+    suspend fun snapshot(): Map<String, Any?> = store.data.first().asMap().mapKeys { it.key.name }
+
     companion object {
         const val GLASS_STYLE_STANDARD = "standard"
         const val GLASS_STYLE_LIQUID = "liquid_glass"

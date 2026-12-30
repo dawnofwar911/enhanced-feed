@@ -1,0 +1,45 @@
+# Enhanced Feed baseline profile (1.0.1), hand-written: a generated one needs an emulator or a device
+# in CI. AGP compiles this file into the APK (assets/dexopt/baseline.prof, rewritten through R8's
+# mapping) and androidx.profileinstaller installs it on first launch of a sideloaded build, so the
+# feed's and the -1 page's start-up paths run ahead-of-time compiled instead of interpreted / JIT-warmed.
+# The Compose, Coil and coroutines libraries ship their own profiles, which AGP merges with this one.
+# Syntax: H(ot) S(tartup) P(ost-startup) method flags, L class lines, ** wildcards.
+# See docs/PLAN.md "Baseline profile".
+
+# Process start: the application, first-run state, colours, the update job's scheduling.
+HSPLdev/dawnofwar911/enhancedfeed/EnhancedFeedApp;->**(**)**
+Ldev/dawnofwar911/enhancedfeed/EnhancedFeedApp;
+HSPLdev/dawnofwar911/enhancedfeed/setup/SetupPrefs**;->**(**)**
+HSPLdev/dawnofwar911/enhancedfeed/setup/FirstRun**;->**(**)**
+HSPLdev/dawnofwar911/enhancedfeed/update/UpdateCheckJob**;->**(**)**
+
+# The reader: activity, host, theme, the feed screen and its strip.
+HSPLdev/dawnofwar911/enhancedfeed/FeedActivity**;->**(**)**
+Ldev/dawnofwar911/enhancedfeed/FeedActivity**;
+HSPLdev/dawnofwar911/enhancedfeed/ui/**;->**(**)**
+Ldev/dawnofwar911/enhancedfeed/ui/*;
+Ldev/dawnofwar911/enhancedfeed/ui/theme/**;
+
+# The -1 page: the overlay service the launcher binds, its window, panel, host glass and tabs.
+HSPLdev/dawnofwar911/enhancedfeed/overlay/**;->**(**)**
+Ldev/dawnofwar911/enhancedfeed/overlay/**;
+HSPLdev/dawnofwar911/enhancedfeed/blur/EffectiveGlass**;->**(**)**
+HSPLdev/dawnofwar911/enhancedfeed/blur/GlassBlur**;->**(**)**
+HSPLdev/dawnofwar911/enhancedfeed/blur/WallpaperBackdrop**;->**(**)**
+Ldev/dawnofwar911/enhancedfeed/blur/**;
+
+# Feed data on the first frame: store, prefs, cache, ranking, clustering, parsing, images, strip.
+HSPLdev/dawnofwar911/enhancedfeed/feed/**;->**(**)**
+Ldev/dawnofwar911/enhancedfeed/feed/**;
+HSPLdev/dawnofwar911/enhancedfeed/learning/**;->**(**)**
+Ldev/dawnofwar911/enhancedfeed/learning/**;
+HSPLdev/dawnofwar911/enhancedfeed/glance/**;->**(**)**
+Ldev/dawnofwar911/enhancedfeed/glance/**;
+
+# Shared protocol constants read at bind time (origami-core).
+HSPLdev/dawnofwar911/core/protocol/**;->**(**)**
+Ldev/dawnofwar911/core/protocol/**;
+
+# Settings are opened less often; only their entry and navigation are post-startup.
+PLdev/dawnofwar911/enhancedfeed/FeedSettingsActivity**;->**(**)**
+PLdev/dawnofwar911/enhancedfeed/OverlaySettingsActivity**;->**(**)**
