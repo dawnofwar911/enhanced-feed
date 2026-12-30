@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings › Your feed › Publications › OPML. -->
+<resources>
+    <string name="opml_heading">OPML</string>
+    <string name="opml_note">OPML is the file other news readers use to move their feeds. Topics aren\'t included: they\'re Google News searches.</string>
+    <string name="opml_import">Import OPML</string>
+    <string name="opml_import_description">Add publications from another reader; shows what\'s new first</string>
+    <string name="opml_export">Export OPML</string>
+    <string name="opml_export_description">Save the publications you have on as a file</string>
+    <string name="opml_file_title">Enhanced Feed publications</string>
+    <string name="opml_export_failed">Couldn\'t save the file</string>
+    <string name="opml_not_opml">No feeds found in that file</string>
+    <string name="opml_preview_more">and %1$d more</string>
+    <string name="opml_preview_add">Add</string>
+    <string name="opml_search">Import or export publications as an OPML file</string>
+    <plurals name="opml_exported">
+        <item quantity="one">Saved %d publication</item>
+        <item quantity="other">Saved %d publications</item>
+    </plurals>
+    <plurals name="opml_preview_title">
+        <item quantity="one">Add %d publication?</item>
+        <item quantity="other">Add %d publications?</item>
+    </plurals>
+    <plurals name="opml_preview_duplicates">
+        <item quantity="one">%d is already in your publications</item>
+        <item quantity="other">%d are already in your publications</item>
+    </plurals>
+    <plurals name="opml_preview_invalid">
+        <item quantity="one">%d has no feed link and is skipped</item>
+        <item quantity="other">%d have no feed link and are skipped</item>
+    </plurals>
+    <plurals name="opml_imported">
+        <item quantity="one">Added %d publication</item>
+        <item quantity="other">Added %d publications</item>
+    </plurals>
+</resources>

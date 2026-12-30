@@ -135,6 +135,8 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.ADD_TOPIC -> R.string.fold_feed_add_topic to R.string.fold_feed_topics_description
     SettingsOption.PUBLICATIONS -> R.string.settings_publications to R.string.settings_publications_note
     SettingsOption.ADD_PUBLICATION -> R.string.settings_publications_add to R.string.settings_publications_note
+    SettingsOption.OPML_IMPORT -> R.string.opml_import to R.string.opml_search
+    SettingsOption.OPML_EXPORT -> R.string.opml_export to R.string.opml_search
     SettingsOption.SAVED_STORIES -> R.string.feed_saved_title to R.string.feed_saved_empty_description
     SettingsOption.MUTED_WORDS -> R.string.mute_heading to R.string.mute_search
     SettingsOption.YOUR_INTERESTS -> R.string.feed_your_interests to R.string.feed_your_interests_description

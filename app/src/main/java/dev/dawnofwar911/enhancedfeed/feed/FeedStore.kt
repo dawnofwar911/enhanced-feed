@@ -277,6 +277,16 @@ class FeedStore private constructor(private val context: Context) {
         return true
     }
 
+    /** Adds several sources at once (OPML import), skipping any already there by id or URL; returns how many were added. */
+    fun addSources(list: List<FeedSource>): Int {
+        synchronized(this) {
+            val current = _sources.value
+            val fresh = list.filter { s -> current.none { it.id == s.id || it.url == s.url } }.distinctBy { it.id }
+            if (fresh.isNotEmpty()) saveSources(current + fresh)
+            return fresh.size
+        }
+    }
+
     fun removeSource(id: String) = saveSources(_sources.value.filterNot { it.id == id && !it.builtIn })
 
     // ---- Learning ----
