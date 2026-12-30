@@ -165,6 +165,11 @@ parts were replaced:
   fixes; release notes after an update, from the PR titles CI writes into the feed-nightly release.
   See [SETTINGS.md](SETTINGS.md).
 
+- [x] **No personal defaults** (December 2026, as Enhanced Glance #9): the old single football team
+  setting no longer defaults to a club, so with no team picked the football pill shows nothing; a
+  team someone actually stored still carries over. Setup's Football teams row and the health check
+  ("Football has no teams", Pick teams) prompt to pick one while the pill is on.
+
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.
 Historical: Origami no longer has a feed, so none of this is kept in step.

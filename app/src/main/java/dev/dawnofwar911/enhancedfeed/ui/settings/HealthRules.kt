@@ -27,6 +27,9 @@ object HealthRules {
         /** Glass is on over a live wallpaper, which needs the live wallpaper capture (Shizuku), and it is off. */
         LIVE_CAPTURE_OFF,
 
+        /** The football pill is on with no team picked, so it shows nothing. */
+        FOOTBALL_NO_TEAMS,
+
         /** The weather pill is on without location access. */
         LOCATION_MISSING,
 
@@ -41,6 +44,8 @@ object HealthRules {
         /** A live wallpaper on this screen or the other one (a Fold's cover and inner screens). */
         val liveWallpaper: Boolean,
         val captureOn: Boolean,
+        val footballOn: Boolean,
+        val footballTeams: Int,
         val weatherOn: Boolean,
         val locationGranted: Boolean,
         val failingSources: List<String>,
@@ -51,6 +56,7 @@ object HealthRules {
     fun evaluate(input: Input): List<Issue> = buildList {
         if (input.homeKind in CAPABLE && input.launcherState == LauncherHosts.State.HOME_NOT_USING) add(Issue.LAUNCHER_NOT_CONNECTED)
         if (input.glassOn && input.liveWallpaper && !input.captureOn) add(Issue.LIVE_CAPTURE_OFF)
+        if (input.footballOn && input.footballTeams == 0) add(Issue.FOOTBALL_NO_TEAMS)
         if (input.weatherOn && !input.locationGranted) add(Issue.LOCATION_MISSING)
         if (input.failingSources.isNotEmpty()) add(Issue.SOURCES_FAILING)
     }

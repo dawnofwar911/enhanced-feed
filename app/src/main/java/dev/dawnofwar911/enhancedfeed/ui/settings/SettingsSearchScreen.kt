@@ -102,7 +102,7 @@ private fun settingsIndex(): List<SettingsSearch.Entry> {
         e(R.string.feed_fresh_start, R.string.feed_fresh_start_description, SettingsRoute.INTERESTS, "learning forget week"),
         e(R.string.feed_reset_all_learning, R.string.settings_reset_all_description, SettingsRoute.INTERESTS, "learning forget clear hidden stories"),
         e(R.string.settings_strip_football, R.string.fold_feed_strip_football, SettingsRoute.TOP_STRIP, "soccer scores live pill"),
-        e(R.string.fold_feed_football_teams, R.string.settings_football_teams_description, SettingsRoute.FOOTBALL_TEAMS, "soccer club team spurs espn"),
+        e(R.string.fold_feed_football_teams, R.string.settings_football_teams_description, SettingsRoute.FOOTBALL_TEAMS, "soccer club team fixtures scores espn"),
         e(R.string.settings_strip_f1, R.string.fold_feed_strip_f1, SettingsRoute.TOP_STRIP, "formula 1 race motorsport pill"),
         e(R.string.settings_strip_weather, R.string.settings_strip_weather_description, SettingsRoute.TOP_STRIP, "rain temperature location pill"),
         e(R.string.settings_strip_order, R.string.settings_strip_order_note, SettingsRoute.TOP_STRIP, "pills arrange sort move"),
