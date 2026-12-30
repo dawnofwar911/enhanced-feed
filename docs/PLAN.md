@@ -309,6 +309,17 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   (`FeedStore.addSources`). Feeds aren't fetched at import; one that never loads shows in the
   health check's "Sources keep failing".
 
+- [x] **Reading accessibility** (nightly only, `reading-a11y`): Look › Reading & touch gains Font
+  (`reading_font`: Default / Atkinson Hyperlegible, regular and bold TTFs from the Braille Institute's
+  release at github.com/googlefonts/atkinson-hyperlegible, unmodified, SIL OFL 1.1, licence in
+  `licenses/OFL-AtkinsonHyperlegible.txt` and NOTICE), Line spacing (`line_spacing`: ×1 / ×1.2 /
+  ×1.4) and High contrast (`high_contrast`). `feed/ReadingComfort.kt` `ReadingStyle` (size, font,
+  spacing, contrast; pure, `ReadingStyleTest`) is one flow in `FeedStore.reading`; `StoryCard` takes
+  it for the title and summary (line height never below the font size), and `rememberFeedPalette`
+  takes high contrast (pure white/black text, secondary text and icons at full strength, opaque
+  black/white cards and pills, 50% rim). All three keys are in `Backup.SETTINGS` and the settings
+  search catalogue.
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use

@@ -153,6 +153,9 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.COLOURS -> R.string.settings_colours to R.string.settings_colours_search
     SettingsOption.THEME -> R.string.settings_theme to R.string.settings_theme_search
     SettingsOption.TEXT_SIZE -> R.string.settings_text_size to R.string.settings_text_size_search
+    SettingsOption.READING_FONT -> R.string.settings_reading_font to R.string.settings_reading_font_description
+    SettingsOption.LINE_SPACING -> R.string.settings_line_spacing to R.string.settings_line_spacing_search
+    SettingsOption.HIGH_CONTRAST -> R.string.settings_high_contrast to R.string.settings_high_contrast_description
     SettingsOption.LIGHTER_FEED -> R.string.settings_lighter_feed to R.string.settings_lighter_feed_description
     SettingsOption.HAPTICS -> R.string.settings_haptics to R.string.settings_haptics_description
     SettingsOption.TIME_FORMAT -> R.string.settings_time_format to R.string.settings_time_format_search

@@ -84,9 +84,37 @@ class FeedStore private constructor(private val context: Context) {
     /** Settings › Look › Vibrate on taps: haptics on switches, pills and chips. */
     val haptics: StateFlow<Boolean> = _haptics.asStateFlow()
 
+    private fun loadReading() = ReadingStyle(
+        size = TextSize.fromKey(prefs.getString(KEY_TEXT_SIZE, null)),
+        font = ReadingFont.fromKey(prefs.getString(KEY_READING_FONT, null)),
+        spacing = LineSpacing.fromKey(prefs.getString(KEY_LINE_SPACING, null)),
+        highContrast = prefs.getBoolean(KEY_HIGH_CONTRAST, false),
+    )
+
+    private val _reading = MutableStateFlow(loadReading())
+
+    /** Settings › Look › Reading & touch: text size, font, line spacing and high contrast ([ReadingStyle]). */
+    val reading: StateFlow<ReadingStyle> = _reading.asStateFlow()
+
+    fun setReadingFont(font: ReadingFont) {
+        prefs.edit { putString(KEY_READING_FONT, font.key) }
+        _reading.value = _reading.value.copy(font = font)
+    }
+
+    fun setLineSpacing(spacing: LineSpacing) {
+        prefs.edit { putString(KEY_LINE_SPACING, spacing.key) }
+        _reading.value = _reading.value.copy(spacing = spacing)
+    }
+
+    fun setHighContrast(on: Boolean) {
+        prefs.edit { putBoolean(KEY_HIGH_CONTRAST, on) }
+        _reading.value = _reading.value.copy(highContrast = on)
+    }
+
     fun setTextSize(size: TextSize) {
         prefs.edit { putString(KEY_TEXT_SIZE, size.key) }
         _textSize.value = size
+        _reading.value = _reading.value.copy(size = size)
     }
 
     fun setLighterFeed(on: Boolean) {
@@ -170,6 +198,7 @@ class FeedStore private constructor(private val context: Context) {
         }
         _strip.value = loadStrip()
         _textSize.value = TextSize.fromKey(prefs.getString(KEY_TEXT_SIZE, null))
+        _reading.value = loadReading()
         _lighterFeed.value = prefs.getBoolean(KEY_LIGHTER_FEED, false)
         _haptics.value = prefs.getBoolean(KEY_HAPTICS, true)
         _backgroundOpacity.value = prefs.getInt(KEY_BACKGROUND_OPACITY, -1)
@@ -534,6 +563,9 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_SAVED = "saved_stories"
         private const val KEY_SOURCE_FAILURES = "source_failures"
         private const val KEY_TEXT_SIZE = "text_size"
+        private const val KEY_READING_FONT = "reading_font"
+        private const val KEY_LINE_SPACING = "line_spacing"
+        private const val KEY_HIGH_CONTRAST = "high_contrast"
         private const val KEY_LIGHTER_FEED = "lighter_feed"
         private const val KEY_HAPTICS = "haptics"
         private const val KEY_TIME_FORMAT = "time_format"
