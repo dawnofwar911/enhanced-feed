@@ -170,6 +170,14 @@ parts were replaced:
   team someone actually stored still carries over. Setup's Football teams row and the health check
   ("Football has no teams", Pick teams) prompt to pick one while the pill is on.
 
+- [x] **Launcher icon and label** (December 2026): the icon is now a newspaper boat in Origami's
+  folded-paper style (cream sail and hull, coral masthead and story lines on the hull) on Origami's
+  deep indigo `#1D2B53`, with a matching monochrome layer for themed icons. The home-screen label
+  is the short "Feed" (`launcher_label`, set on the launcher activity `FeedActivity` only); the app
+  stays "Enhanced Feed" (`app_name`, the application label) in App info, settings, notifications,
+  the launchers' feed (-1 page) picker and the README. Pairs with Enhanced Glance's origami owl and
+  "Glance" label.
+
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.
 Historical: Origami no longer has a feed, so none of this is kept in step.
