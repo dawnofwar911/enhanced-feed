@@ -454,6 +454,14 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         // picture question is settled (decoded, or none) or after REVEAL_TIMEOUT_MS, so a card
         // never appears and then changes shape. Appending at the end never moves what is above.
         val allStories = state.items
+        // The cards a tap on "New stories" brought to the top flash once, then the flag clears.
+        val freshIds = state.freshIds
+        LaunchedEffect(freshIds) {
+            if (freshIds.isNotEmpty()) {
+                delay(FRESH_HIGHLIGHT_MS)
+                repo.clearFresh()
+            }
+        }
         val revealedCount = FeedViewMemory.revealed.value.coerceAtLeast(FIRST_SCREEN)
         val stories = if (allStories.size > revealedCount) allStories.take(revealedCount) else allStories
         val gated = stories.size < allStories.size
@@ -718,6 +726,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                     look = look,
                                     allowPendingSlot = remember(cluster.id) { stories.indexOfFirst { it.id == cluster.id } in 0 until FIRST_SCREEN },
                                     lead = cluster.id == stories.first().id,
+                                    fresh = cluster.id in freshIds,
                                     wide = wide,
                                     liked = cluster.items.any { it.id in liked },
                                     onOpen = { host.openStory(it) },
@@ -784,8 +793,12 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                     scope.launch {
                         FeedImages.forgetLayouts()
                         FeedViewMemory.revealed.value = 0
-                        repo.applyPending()
+                        // The jump isn't the user scrolling past what was on screen.
+                        FeedLearning.impressions.forgetVisible()
+                        // The new stories go to the top (PendingStories.apply), then a brief highlight.
+                        repo.applyPending(promoteFresh = true)
                         gridState.scrollToItem(0)
+                        FeedLearning.impressions.forgetVisible()
                     }
                 })
             }
@@ -806,6 +819,9 @@ private const val FIRST_SCREEN = 6
 
 /** How many cards beyond the last visible one get their pictures ready (and may be revealed). */
 private const val REVEAL_AHEAD = 6
+
+/** How long the cards a tap on "New stories" brought to the top keep their highlight. */
+private const val FRESH_HIGHLIGHT_MS = 2200L
 
 /** The longest a card waits for its picture before it is shown without one. */
 private const val REVEAL_TIMEOUT_MS = 1500L
@@ -1138,6 +1154,7 @@ private fun StoryCard(
     allowPendingSlot: Boolean,
     lead: Boolean,
     wide: Boolean,
+    fresh: Boolean = false,
     liked: Boolean,
     onOpen: (FeedItem) -> Unit,
     onLike: () -> Unit,
@@ -1163,10 +1180,17 @@ private fun StoryCard(
         image.url?.let { ImageRequest.Builder(context).data(it).crossfade(150).build() }
     }
 
+    // A card the "New stories" pill just brought to the top: an accent rim that fades out.
+    val flash by animateFloatAsState(
+        targetValue = if (fresh) 1f else 0f,
+        animationSpec = tween(durationMillis = if (fresh) 250 else 1200),
+        label = "freshFlash",
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .feedSurface(look, CardShape),
+            .feedSurface(look, CardShape)
+            .then(if (flash > 0f) Modifier.border(2.dp, palette.accent.copy(alpha = flash), CardShape) else Modifier),
     ) {
         Column(Modifier.fillMaxWidth().clickable { onOpen(item) }) {
             if (showImage) {
