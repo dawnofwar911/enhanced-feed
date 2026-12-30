@@ -167,7 +167,7 @@ Enhanced Feed                          [search]
   Launcher                             Status, Home app; Set up: the home app's steps, Other launchers ▸; Permissions
     Other launchers                    the other launchers' steps; One UI Home / Pixel Launcher (can't)
   About & troubleshooting              Enhanced Feed: Version, Source code; Updates ▸; Help; Troubleshooting
-    Updates                            Check for updates (download / install), What's new;
+    Updates                            Update channel (Stable / Nightly), Check for updates (download / install), What's new;
                                        Automatic: What's new after updates, Check daily, Allow notifications
 ```
 
@@ -187,7 +187,7 @@ Enhanced Feed                          [search]
 | **Launcher** | Adapts to the phone's home app (re-read on resume; `LauncherHosts`, JVM-tested). Status: when the home app is the launcher that last bound the feed, which launcher shows it as its -1 page (and whether it is showing now); otherwise "<Home app> isn't using Enhanced Feed" with what to do for that launcher: One UI Home, Pixel Launcher and other launchers without third-party -1 pages can't show it (open Enhanced Feed from your apps or use Origami); Origami, Lawnchair-based and Neo get their own steps; others the AIDL Bridge. Home app row. Set up: only the home app's steps (Origami / feed provider picker / AIDL Bridge), then Other launchers (a page, summary lists them). Permissions: display over other apps (for launchers that block activity starts). |
 | **Launcher › Other launchers** | The steps for the launchers that aren't the home app, and One UI Home / Pixel Launcher, which can't show a third-party -1 page. |
 | **About & troubleshooting** | Enhanced Feed: Version, Source code. Updates (its summary: the update state and whether it checks daily). Help: Run setup again, Health check switch (`health_card`). Troubleshooting: Share debug logs, Motion log, Copy feed diagnostics. |
-| **About › Updates** | Check for updates (installed build), Download and install with progress then Android's install prompt, What's new (the installed build's release notes in a sheet). Automatic: Show what's new after updates (`whats_new_enabled`), daily check with a notification (`auto_check`), Allow notifications when needed. The update notification opens this page. |
+| **About › Updates** | Update channel (`update_channel`: Stable / Nightly as segmented buttons; see "Update channel" below). Check for updates (installed build), Download and install with progress then Android's install prompt, What's new (the installed build's release notes in a sheet). Automatic: Show what's new after updates (`whats_new_enabled`), daily check with a notification (`auto_check`), Allow notifications when needed. The update notification opens this page. |
 
 ### Old → new
 
@@ -298,6 +298,28 @@ once, in `Application.onCreate` before the feed store exists (`FirstRun`, JVM-te
 the device (`sources`, `learning_v2`, `last_launcher`) or an install updated in place means an
 existing user, who never sees it automatically. Finishing, Skip or back all mark it done. About ›
 Help › Run setup again opens it any time.
+
+## Update channel
+
+About › Updates › **Update channel** (segmented buttons; in search as "Update channel", keywords
+stable, nightly, release, beta) picks where the in-app updater (`update/`) looks:
+
+| Channel | Source | Asset |
+| --- | --- | --- |
+| **Stable** (default) | GitHub's latest release that is not a pre-release or draft, tag `v*` (`/releases/latest`) | `EnhancedFeed-<version>.apk`; its build number (versionCode) and commit are in a hidden `<!-- build: N sha: abc1234 -->` line in the release notes |
+| **Nightly** | the rolling `feed-nightly` pre-release (every merge to main) | `EnhancedFeed-main-<build>-<sha>.apk` |
+
+Stored as `update_channel` (`stable` / `nightly`) in the `app_updates` preferences; no stored value
+(a fresh install, or an install from before channels) means Stable. Switching drops what the old
+channel found (and a downloaded but uninstalled APK) and checks again at once. Builds are compared
+by build number (versionCode), never offering a downgrade: on Stable, a later build is offered, the
+same build is up to date, and an installed build later than the stable release (a newer nightly)
+shows "You're ahead of the latest stable release" and offers nothing until a stable release with a
+higher build number is out. Nightly keeps the nightly rule (a later build of a different commit).
+The installer also refuses a downloaded APK whose versionCode isn't above the installed one. A stable
+release without the build line is never offered. What's new strips the build line from the notes.
+Logic in `UpdateVersion` (`Channel`, `verdict`, `parseStable`, `installAllowed`), JVM-tested in
+`UpdateVersionTest`.
 
 ## What's new
 

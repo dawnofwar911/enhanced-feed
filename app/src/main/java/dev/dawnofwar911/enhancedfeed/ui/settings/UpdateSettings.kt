@@ -62,6 +62,7 @@ fun UpdateSettings(navigator: SettingsNavigator) {
     val resumes by FeedSettingsActivity.resumes.collectAsState()
     LaunchedEffect(resumes) { updater.onResumed() }
     var auto by remember { mutableStateOf(UpdatePrefs.autoCheck(context)) }
+    var channel by remember { mutableStateOf(UpdatePrefs.channel(context)) }
     var notificationsAllowed by remember(resumes) {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
@@ -75,6 +76,21 @@ fun UpdateSettings(navigator: SettingsNavigator) {
 
     PreferenceLayout(label = stringResource(R.string.update_heading), onBack = navigator.back) {
         PreferenceGroup(description = stringResource(R.string.update_unknown_apps_note, stringResource(R.string.app_name))) {
+            // Stable (v* releases) or Nightly (the rolling feed-nightly); switching checks again.
+            SegmentedPreference(
+                label = stringResource(R.string.update_source),
+                entries = listOf(
+                    ListPreferenceEntry(UpdateVersion.Channel.STABLE, stringResource(R.string.update_source_stable)),
+                    ListPreferenceEntry(UpdateVersion.Channel.NIGHTLY, stringResource(R.string.update_source_nightly)),
+                ),
+                value = channel,
+                onValueChange = {
+                    channel = it
+                    updater.setChannel(it)
+                },
+                description = stringResource(R.string.update_source_description),
+                modifier = Modifier.searchTarget(SettingsOption.UPDATE_CHANNEL),
+            )
             ClickablePreference(
                 label = stringResource(R.string.update_check),
                 icon = Icons.Rounded.SystemUpdate,
@@ -102,7 +118,11 @@ fun UpdateSettings(navigator: SettingsNavigator) {
                     onClick = {},
                 )
                 is UpdateState.ReadyToInstall -> ClickablePreference(
-                    label = stringResource(R.string.update_ready, s.latest.build),
+                    label = if (s.latest.version.isNotEmpty()) {
+                        stringResource(R.string.update_ready_version, s.latest.version)
+                    } else {
+                        stringResource(R.string.update_ready, s.latest.build)
+                    },
                     icon = Icons.Rounded.InstallMobile,
                     subtitle = stringResource(R.string.update_ready_description),
                     onClick = { updater.downloadAndInstall() },
@@ -158,9 +178,10 @@ private fun updateStateText(state: UpdateState, installed: String): String = whe
     UpdateState.Idle -> stringResource(R.string.update_installed, installed)
     UpdateState.Checking -> stringResource(R.string.update_checking)
     is UpdateState.UpToDate -> stringResource(R.string.update_up_to_date, installed)
-    is UpdateState.Available -> stringResource(R.string.update_available, state.latest.build)
-    is UpdateState.Downloading -> stringResource(R.string.update_available, state.latest.build)
-    is UpdateState.ReadyToInstall -> stringResource(R.string.update_available, state.latest.build)
+    is UpdateState.AheadOfStable -> stringResource(R.string.update_ahead_of_stable, state.latest.label)
+    is UpdateState.Available -> availableText(state.latest)
+    is UpdateState.Downloading -> availableText(state.latest)
+    is UpdateState.ReadyToInstall -> availableText(state.latest)
     is UpdateState.Failed -> stringResource(R.string.update_failed, state.reason)
 }
 
@@ -175,3 +196,12 @@ fun updatesSummary(): String {
     return updateStateText(state, updater.installed.label) + " · " +
         stringResource(if (auto) R.string.settings_updates_checks_daily else R.string.settings_updates_no_daily_check)
 }
+
+/** "Version 1.0.0 is available" for a stable release, "Build 146 is available" for a nightly. */
+@Composable
+private fun availableText(latest: UpdateVersion.BuildId): String =
+    if (latest.version.isNotEmpty()) {
+        stringResource(R.string.update_available_version, latest.version)
+    } else {
+        stringResource(R.string.update_available, latest.build)
+    }
