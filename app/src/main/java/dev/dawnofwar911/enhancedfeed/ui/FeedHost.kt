@@ -23,10 +23,15 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
 import dev.dawnofwar911.enhancedfeed.feed.FeedItem
 import dev.dawnofwar911.enhancedfeed.ui.theme.FeedShapes
 import dev.dawnofwar911.enhancedfeed.ui.theme.FeedTypography
-import dev.dawnofwar911.enhancedfeed.ui.theme.rememberSystemColorScheme
+import dev.dawnofwar911.enhancedfeed.ui.theme.rememberAppColorScheme
 
 /**
  * What the feed UI needs from whatever shows it. In Origami this was the launcher's overlay
@@ -107,13 +112,14 @@ interface FeedHost {
 /**
  * Origami's LawnchairTheme for the feed: Material 3 Expressive with Origami's Google Sans Flex
  * typography and shapes, so headlines, pills and buttons have Origami's font, weights and corners.
- * Colours are Origami's own scheme (ui/theme/SystemColorScheme.kt): the system tonal palettes
- * mapped like Origami's default "System" accent, read from this window's context and recomputed
- * on configuration change, so they match Origami on the screen the feed is on.
+ * Colours: System by default (ui/theme/SystemColorScheme.kt): the system tonal palettes mapped like
+ * Origami's default "System" accent, read from this window's context and recomputed on configuration
+ * change. Look › Colours › Use launcher's colours switches to Origami's published scheme while Origami
+ * is the home app (ui/theme/LauncherColorScheme.kt).
  */
 @Composable
 fun FeedTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val scheme = rememberSystemColorScheme(dark)
+    val scheme = rememberAppColorScheme(dark, rememberColourPref())
     MaterialExpressiveTheme(
         colorScheme = scheme,
         typography = FeedTypography,
@@ -121,4 +127,14 @@ fun FeedTheme(dark: Boolean, content: @Composable () -> Unit) {
         motionScheme = MotionScheme.expressive(),
         content = content,
     )
+}
+
+/** The stored colour setting (FeedPrefs.colourSource), read before the first frame. */
+@Composable
+internal fun rememberColourPref(): String {
+    val context = LocalContext.current
+    val pref = remember { FeedPrefs.get(context).colourSource }
+    val initial = remember { pref.getBlocking() }
+    val value by pref.flow.collectAsState(initial = initial)
+    return value
 }

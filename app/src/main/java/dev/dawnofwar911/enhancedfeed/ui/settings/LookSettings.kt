@@ -63,6 +63,10 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.TextSize
 import dev.dawnofwar911.enhancedfeed.overlay.HostGlass
 import dev.dawnofwar911.enhancedfeed.ui.FeedDarkness
+import dev.dawnofwar911.enhancedfeed.ui.rememberColourPref
+import dev.dawnofwar911.enhancedfeed.ui.theme.ColourChoice
+import dev.dawnofwar911.enhancedfeed.ui.theme.ColourSource
+import dev.dawnofwar911.enhancedfeed.ui.theme.rememberColourState
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -107,6 +111,8 @@ fun LookSettings(navigator: SettingsNavigator) {
                 modifier = Modifier.padding(horizontal = 16.dp).clip(MaterialTheme.shapes.large),
             )
         }
+
+        ColoursGroup()
 
         PreferenceGroup(heading = stringResource(R.string.settings_look_background)) {
             SwitchPreference(
@@ -332,4 +338,38 @@ private fun FrameRateRow(value: Int, onChange: (Int) -> Unit) {
         },
         onClick = { open = true },
     )
+}
+
+/**
+ * Look › Colours: System (the default) or the launcher's. Shown only while Origami is the default home
+ * app (re-checked on every resume and on Origami's colour broadcast); otherwise hidden and System is
+ * used, with the stored choice kept so it comes back with Origami.
+ */
+@Composable
+private fun ColoursGroup() {
+    val context = LocalContext.current
+    val prefs = remember { FeedPrefs.get(context) }
+    val scope = rememberCoroutineScope()
+    val pref = rememberColourPref()
+    val state = rememberColourState(pref)
+    if (state.choice == ColourChoice.SYSTEM_HIDDEN) return
+    PreferenceGroup(heading = stringResource(R.string.settings_group_colours)) {
+        ListPreference(
+            entries = listOf(
+                ListPreferenceEntry(ColourSource.SYSTEM, stringResource(R.string.settings_colours_system)),
+                ListPreferenceEntry(ColourSource.LAUNCHER, stringResource(R.string.settings_colours_launcher)),
+            ),
+            value = if (pref == ColourSource.LAUNCHER) ColourSource.LAUNCHER else ColourSource.SYSTEM,
+            onValueChange = { v -> scope.launch { prefs.colourSource.set(v) } },
+            label = stringResource(R.string.settings_colours),
+            description = when (state.choice) {
+                ColourChoice.LAUNCHER -> stringResource(R.string.settings_colours_launcher) + "\n" +
+                    stringResource(R.string.settings_colours_launcher_on)
+                ColourChoice.LAUNCHER_UNAVAILABLE -> stringResource(R.string.settings_colours_launcher) + "\n" +
+                    stringResource(R.string.settings_colours_launcher_unavailable)
+                else -> stringResource(R.string.settings_colours_system) + "\n" +
+                    stringResource(R.string.settings_colours_system_on)
+            },
+        )
+    }
 }
