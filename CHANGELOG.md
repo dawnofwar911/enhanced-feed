@@ -8,6 +8,8 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### Fixes (1.0.1)
+- Settings: segmented choices (Update channel, Text size, Glass style, Units) wrap their labels
+  to two lines at large font sizes instead of cutting them off on the cover screen.
 - Faster start: a baseline profile for the reader and the -1 page, installed on first launch
   (also for sideloaded builds), so their start-up code runs compiled ahead of time.
 - About › Troubleshooting › Share debug logs now also includes your settings (every stored option,

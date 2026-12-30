@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.ui.rememberFeedHaptics
@@ -137,9 +138,10 @@ fun <T> SegmentedPreference(
         modifier = modifier,
         enabled = enabled,
         description = {
-            Column {
+            // Title, then the summary (any number of lines), then the buttons at full width below it.
+            Column(Modifier.fillMaxWidth()) {
                 if (description != null) Text(text = description)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
                     entries.forEachIndexed { index, entry ->
                         SegmentedButton(
                             selected = entry.value == value,
@@ -149,7 +151,10 @@ fun <T> SegmentedPreference(
                             },
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = entries.size),
                             enabled = enabled && entry.enabled,
-                            label = { Text(text = entry.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            // Up to two lines at large font sizes on the narrow cover screen (Phone / 12-hour / 24-hour).
+                            label = {
+                                Text(text = entry.label, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                            },
                         )
                     }
                 }
