@@ -75,6 +75,7 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     DEBUG_LOGS(SettingsRoute.ABOUT, "bug report diagnostics troubleshooting logs share"),
     MOTION_LOG(SettingsRoute.ABOUT, "animation transition jitter frame debug motion", listOf("settings_motion_debug")),
     COPY_DIAGNOSTICS(SettingsRoute.ABOUT, "debug report clipboard diagnostics"),
+    UPDATE_CHANNEL(SettingsRoute.UPDATES, "update channel stable nightly release beta", listOf("update_channel")),
     CHECK_FOR_UPDATES(SettingsRoute.UPDATES, "update download install new build version"),
     WHATS_NEW(SettingsRoute.UPDATES, "release notes changelog changes update"),
     WHATS_NEW_AFTER_UPDATE(SettingsRoute.UPDATES, "release notes changelog after update automatic", listOf("whats_new_enabled")),

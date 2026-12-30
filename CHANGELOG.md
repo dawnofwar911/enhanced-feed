@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to Enhanced Feed. Versions follow [Semantic Versioning](https://semver.org/);
+every build in between is on the rolling `feed-nightly` pre-release.
+
+## 1.0.0 (30 December 2026)
+
+The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers
+that accept third-party feeds.
+
+### Reading
+- A Discover-style reader with story cards, a top strip (football, F1, weather and saved-story
+  pills, in your order), a new-stories pill and full-screen stories.
+- Topics and publications you choose, and feed learning that ranks what you actually read.
+- Saved stories, kept offline.
+- Reading comfort: text size, Lighter feed, accessibility and haptics.
+
+### -1 page
+- A launcher overlay provider for Origami, Neo Launcher, Lawnchair-style launchers and bridges such
+  as AIDL Bridge; the settings' Launcher page adapts to your home app with its own setup steps.
+- Glass & wallpaper: standard or liquid glass and background opacity, matching the launcher's glass
+  when it sends it; on phones without compositor blur, a blurred copy of the wallpaper (a live
+  wallpaper through Shizuku).
+- Colours: the system palette by default, or the launcher's colours while Origami is the home app.
+
+### Settings
+- First-run setup and a health check on the settings home with one-tap fixes.
+- Settings reorganised: Topics, Publications, Saved stories, Glass & wallpaper, Football and Updates
+  have their own pages; search finds every option; two panes on an unfolded Fold; predictive back.
+- In-app updates (About › Updates) with an **Update channel**: Stable (the default; `v*` releases)
+  or Nightly (`feed-nightly`), compared by build number and never offering a downgrade; a daily
+  check with a notification, and What's new after each update.
+
+### Install
+- Sideload `EnhancedFeed-1.0.0.apk` from the v1.0.0 release (Android 12 or later; allow "Install
+  unknown apps" once). It is signed with APK Signature Scheme v3 key rotation to the `feed-release`
+  key and installs over earlier builds, nightlies included.
+
+### Known limitations
+- Samsung One UI Home and the Pixel Launcher can't show a third-party -1 page; open Enhanced Feed
+  as an app there.
+- Lawnchair lists only whitelisted feed providers: switch on its "Ignore feed whitelist" debug
+  option first.
+- On Android 14 and later, a launcher must bind the feed with `BIND_ALLOW_ACTIVITY_STARTS`, or
+  opening a story, Share or Settings from the -1 page is blocked (Enhanced Feed offers the
+  display-over-other-apps permission as a workaround).

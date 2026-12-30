@@ -50,6 +50,9 @@ sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
     data class UpToDate(val latest: UpdateVersion.BuildId) : UpdateState
+
+    /** Stable channel, and the installed build (a nightly) is later than the latest stable release. */
+    data class AheadOfStable(val latest: UpdateVersion.BuildId) : UpdateState
     data class Available(
         val latest: UpdateVersion.BuildId,
         val assetName: String,
@@ -96,38 +99,34 @@ class AppUpdater private constructor(private val context: Context) {
         val before = _state.value
         if (before is UpdateState.Downloading || before is UpdateState.ReadyToInstall) return before
         _state.value = UpdateState.Checking
+        val channel = UpdatePrefs.channel(context)
         val result = try {
-            val release = JSONObject(httpGetText(RELEASE_API))
-            val assets = release.optJSONArray("assets")
-            val byName = buildMap {
-                for (i in 0 until (assets?.length() ?: 0)) {
-                    val a = assets!!.optJSONObject(i) ?: continue
-                    put(a.optString("name"), a)
-                }
-            }
-            val name = UpdateVersion.pickAsset(byName.keys.toList())
-            val latest = name?.let(UpdateVersion::parseAsset)
-            if (name == null || latest == null) {
-                Log.w(TAG, "$TAG_NAME has no APK: ${byName.keys}")
-                UpdateState.Failed("no APK in the latest release")
+            val found = fetchLatest(channel)
+            if (found == null) {
+                UpdateState.Failed(if (channel == UpdateVersion.Channel.STABLE) "no APK in the latest stable release" else "no APK in the latest release")
             } else {
-                val a = byName.getValue(name)
+                val (latest, a, body) = found
                 // What's new reads these after the update installs (SetupPrefs.cachedNotes).
-                SetupPrefs.cacheNotes(context, latest.build, release.optString("body"))
-                val newer = UpdateVersion.isNewer(latest, installed)
-                Log.i(TAG, "check: installed ${installed.label}, latest ${latest.label} -> ${if (newer) "update" else "up to date"}")
-                if (newer) {
-                    UpdateState.Available(
+                SetupPrefs.cacheNotes(context, latest.build, UpdateVersion.stripBuildMarker(body))
+                val verdict = UpdateVersion.verdict(channel, latest, installed)
+                Log.i(TAG, "check ($channel): installed ${installed.label}, latest ${latest.label} -> $verdict")
+                when (verdict) {
+                    UpdateVersion.Verdict.NEWER -> UpdateState.Available(
                         latest = latest,
-                        assetName = name,
+                        assetName = a.optString("name"),
                         url = a.optString("browser_download_url"),
                         size = a.optLong("size"),
                         sha256 = UpdateVersion.sha256FromDigest(a.optString("digest").takeIf { it.isNotEmpty() }),
                     )
-                } else {
-                    UpdateState.UpToDate(latest)
+                    UpdateVersion.Verdict.AHEAD_OF_STABLE -> UpdateState.AheadOfStable(latest)
+                    UpdateVersion.Verdict.UP_TO_DATE -> UpdateState.UpToDate(latest)
                 }
             }
+        } catch (e: HttpStatusException) {
+            Log.w(TAG, "check failed: HTTP ${e.code}")
+            UpdateState.Failed(
+                if (e.code == 404 && channel == UpdateVersion.Channel.STABLE) "no stable release yet" else "GitHub answered HTTP ${e.code}",
+            )
         } catch (e: IOException) {
             Log.w(TAG, "check failed: ${e.javaClass.simpleName}: ${e.message}")
             UpdateState.Failed("offline or GitHub unreachable")
@@ -147,16 +146,80 @@ class AppUpdater private constructor(private val context: Context) {
     suspend fun notesFor(build: Int): String? = withContext(Dispatchers.IO) {
         SetupPrefs.cachedNotes(context, build)?.let { return@withContext it }
         try {
-            val release = JSONObject(httpGetText(RELEASE_API))
-            val assets = release.optJSONArray("assets")
-            val names = (0 until (assets?.length() ?: 0)).mapNotNull { assets?.optJSONObject(it)?.optString("name") }
-            val latest = UpdateVersion.pickAsset(names)?.let(UpdateVersion::parseAsset) ?: return@withContext null
-            val body = release.optString("body")
-            SetupPrefs.cacheNotes(context, latest.build, body)
-            if (latest.build == build) body else null
+            // The release of either channel can be this build (a stable release is a main build too).
+            for (channel in listOf(UpdatePrefs.channel(context), *UpdateVersion.Channel.entries.toTypedArray()).distinct()) {
+                val (latest, _, body) = runCatching { fetchLatest(channel) }.getOrNull() ?: continue
+                val notes = UpdateVersion.stripBuildMarker(body)
+                SetupPrefs.cacheNotes(context, latest.build, notes)
+                if (latest.build == build) return@withContext notes
+            }
+            null
         } catch (e: Exception) {
             Log.w(TAG, "release notes: ${e.javaClass.simpleName}: ${e.message}")
             null
+        }
+    }
+
+
+    /**
+     * The latest build of [channel] with its APK asset and release notes, or null when the release
+     * has no APK of ours (or, for Stable, no build marker to compare it by). Throws on network errors.
+     */
+    private fun fetchLatest(channel: UpdateVersion.Channel): Triple<UpdateVersion.BuildId, JSONObject, String>? {
+        val release = JSONObject(httpGetText(if (channel == UpdateVersion.Channel.STABLE) STABLE_API else RELEASE_API))
+        val assets = release.optJSONArray("assets")
+        val byName = buildMap {
+            for (i in 0 until (assets?.length() ?: 0)) {
+                val a = assets!!.optJSONObject(i) ?: continue
+                put(a.optString("name"), a)
+            }
+        }
+        val body = release.optString("body")
+        return when (channel) {
+            UpdateVersion.Channel.NIGHTLY -> {
+                val name = UpdateVersion.pickAsset(byName.keys.toList())
+                val latest = name?.let(UpdateVersion::parseAsset)
+                if (name == null || latest == null) {
+                    Log.w(TAG, "$TAG_NAME has no APK: ${byName.keys}")
+                    null
+                } else {
+                    Triple(latest, byName.getValue(name), body)
+                }
+            }
+            UpdateVersion.Channel.STABLE -> {
+                val tag = release.optString("tag_name")
+                if (!UpdateVersion.isStableRelease(tag, release.optBoolean("prerelease"), release.optBoolean("draft"))) {
+                    Log.w(TAG, "latest release $tag is not a stable release")
+                    return null
+                }
+                val name = UpdateVersion.pickStableAsset(byName.keys.toList())
+                val latest = name?.let { UpdateVersion.parseStable(tag, it, body) }
+                if (name == null || latest == null) {
+                    Log.w(TAG, "stable $tag has no APK or build marker: ${byName.keys}")
+                    null
+                } else {
+                    Triple(latest, byName.getValue(name), body)
+                }
+            }
+        }
+    }
+
+    /** Settings' Update channel: saves the choice, drops what the old channel found and checks again. */
+    fun setChannel(channel: UpdateVersion.Channel) {
+        if (UpdatePrefs.channel(context) == channel) return
+        UpdatePrefs.setChannel(context, channel)
+        scope.launch {
+            mutex.withLock {
+                when (val s = _state.value) {
+                    is UpdateState.Downloading -> Unit // finishes; the install still refuses a downgrade
+                    is UpdateState.ReadyToInstall -> {
+                        s.file.delete()
+                        _state.value = UpdateState.Idle
+                    }
+                    else -> _state.value = UpdateState.Idle
+                }
+            }
+            runCheck()
         }
     }
 
@@ -254,6 +317,9 @@ class AppUpdater private constructor(private val context: Context) {
         val pm = context.packageManager
         val info: PackageInfo = archiveInfo(pm, file) ?: return "not a readable APK"
         if (info.packageName != context.packageName) return "APK is for ${info.packageName}"
+        if (!UpdateVersion.installAllowed(info.longVersionCode, installed)) {
+            return "build ${info.longVersionCode} is not newer than the installed build"
+        }
         val signing = info.signingInfo ?: return "APK is not signed"
         val signers = signing.apkContentsSigners
         if (signers.isNullOrEmpty()) return "APK is not signed"
@@ -342,7 +408,7 @@ class AppUpdater private constructor(private val context: Context) {
         try {
             conn.setRequestProperty("Accept", "application/vnd.github+json")
             val code = conn.responseCode
-            if (code !in 200..299) throw IOException("HTTP $code")
+            if (code !in 200..299) throw HttpStatusException(code)
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
@@ -363,6 +429,8 @@ class AppUpdater private constructor(private val context: Context) {
         const val REPO = "enhanced-feed"
         const val TAG_NAME = "feed-nightly"
         const val RELEASE_API = "https://api.github.com/repos/$OWNER/$REPO/releases/tags/$TAG_NAME"
+        /** GitHub's latest release that is neither a draft nor a pre-release (the Stable channel). */
+        const val STABLE_API = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
         const val RELEASE_PAGE = "https://github.com/$OWNER/$REPO/releases/tag/$TAG_NAME"
 
         /** SHA-256 of the release signing certificate (signing/README.md), accepted even before an install has rotated to it. */
@@ -375,3 +443,6 @@ class AppUpdater private constructor(private val context: Context) {
         }
     }
 }
+
+/** GitHub answered with an HTTP error status (404: no such release). */
+class HttpStatusException(val code: Int) : IOException("HTTP $code")
