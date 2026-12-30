@@ -55,8 +55,17 @@ enum class SettingsRoute(val parent: SettingsRoute?) {
 object SettingsStack {
 
     /**
-     * The stack a start opens with. Normally home and the pages down to [start], so back walks up to
-     * home; [direct] (Why this story > Your interests) only [start], so back returns to the feed.
+     * The stack settings open with from outside (the feed, the launcher, the system). The settings
+     * home (three-dot menu > Settings, the launcher's app preferences) opens home with normal back
+     * inside it. Any other page is a deep link (Customise and the footer's Customise feed open Your
+     * feed; Why this story > Your interests): that page is the root of the stack, so back, predictive
+     * back included, closes settings and returns to the feed instead of going to the settings home.
+     */
+    fun opening(start: SettingsRoute): List<SettingsRoute> = initial(start, direct = start != SettingsRoute.HOME)
+
+    /**
+     * The stack for [start]: home and the pages down to [start], so back walks up to home; with
+     * [direct] only [start] (a deep link, see [opening]), so back leaves settings.
      */
     fun initial(start: SettingsRoute, direct: Boolean = false): List<SettingsRoute> {
         if (direct) return listOf(start)
@@ -75,6 +84,9 @@ object SettingsStack {
     /**
      * The stack after back, or null when back leaves settings. With [twoPane] home is always on
      * screen, so back from a category leaves rather than "returning" to the home page beside it.
+     * A deep-linked stack ([opening]) has its page at the root, so back from it leaves in both
+     * layouts; on an expanded screen it keeps the two panes (home beside the page) like any other
+     * open, and back from there closes settings as it does from any category.
      */
     fun pop(stack: List<SettingsRoute>, twoPane: Boolean): List<SettingsRoute>? {
         if (stack.size <= 1) return null

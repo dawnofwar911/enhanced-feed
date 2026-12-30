@@ -15,12 +15,28 @@ feed stays where it was underneath and back uncovers it with no wallpaper flash;
 run in `FeedSettingsActivity`. The page itself always paints an opaque background, including behind
 a page shrinking under a predictive back swipe.
 
+## Opening and back
+
+Opened from the feed on a page other than home (Customise and the footer's "Customise feed" open
+Your feed; "Why this story? › Your interests" opens Your interests), settings are **deep-linked**:
+that page is the root of the back stack, so back, predictive back included, closes settings and
+returns straight to the feed, in both the -1 page's translucent `OverlaySettingsActivity` and the
+standalone reader's `FeedSettingsActivity`. Pages opened from it (if any) walk back to it first. The
+three-dot menu's "Settings" (and the launcher's app-preferences entry) opens the settings home,
+with normal back inside it (a category returns to home, home returns to the feed).
+
+On an expanded screen a deep-linked open keeps the two panes (home on the left, the page on the
+right) like any other open: back from a category already leaves settings in two panes, so back
+from the deep-linked page closes settings too. Picking another category on the left then behaves
+as it does in two panes from the menu. (Chosen over a full-width page as the smaller, consistent
+change: the layout never depends on how settings were opened.)
+
 ## Structure
 
 | Page | What is on it |
 | --- | --- |
 | **Home** | The categories below, each with its current values (topics and publications followed, interests learned, pills on, glass and background opacity, which launcher has the feed, version). Search button: finds any setting by name or keyword and opens its page. |
-| **Your feed** ("What you follow") | Topics as chips: Following (tap to stop), Suggested (presets and topics switched off; tap to follow), add any topic. Publications (RSS/Atom) with on/off, remove your own, add by URL. **Customise** in the feed opens this page (home behind it). |
+| **Your feed** ("What you follow") | Topics as chips: Following (tap to stop), Suggested (presets and topics switched off; tap to follow), add any topic. Publications (RSS/Atom) with on/off, remove your own, add by URL. **Customise** (and the footer's "Customise feed") in the feed opens this page on its own, so back returns to the feed. |
 | **Interests & learning** | Your interests (opens the list: followed, people/teams/companies/places, topics, outlets, muted; follow, mute or reset any), what "Why this story?" shows, Start over: Fresh start, Reset all learning. "Why this story? › Your interests" in the feed opens Your interests on its own, so back returns to the feed. |
 | **Top strip** | Pills: Football (switch, and the row opens Football teams), Formula 1, Weather (asks for approximate location when switched on). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
 | **Look** | Glass background, Glass style (Standard / Liquid glass), Background opacity (shows the launcher's value when it sends one). Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku, frame rate). Theme & greeting: light and dark (follows the launcher's theme on its -1 page, else the system's; shows which now) and greet you by name (contacts). A note says when the launcher's glass overrides these. |
@@ -66,8 +82,9 @@ the -1 page, the normal activity in the standalone reader; back from it returns 
 ## Code
 
 - `FeedSettingsActivity` / `OverlaySettingsActivity`: hosts; `intent(context, overlay, route)` (default
-  `YOUR_FEED`), `interestsIntent` (Your interests on its own).
-- `ui/settings/SettingsRoute.kt`: routes, `SettingsStack` (back stack, two panes), `SettingsSearch`.
+  `YOUR_FEED`; any route but `HOME` opens deep-linked), `interestsIntent` (Your interests).
+- `ui/settings/SettingsRoute.kt`: routes, `SettingsStack` (back stack: `opening(start)` makes a deep-linked
+  page the root, two panes), `SettingsSearch`.
   Pure, tested in `SettingsNavigationTest`.
 - `ui/settings/SettingsApp.kt`: navigation, transitions, predictive back, two panes.
 - `ui/settings/PreferenceComponents.kt`, `PreferenceControls.kt`: Origami's components.

@@ -23,6 +23,37 @@ class SettingsNavigationTest {
     }
 
     @Test
+    fun deepLinkedPageIsTheRootSoBackReturnsToTheFeed() {
+        // Customise / footer's Customise feed -> Your feed; Why this story -> Your interests.
+        for (start in listOf(YOUR_FEED, YOUR_INTERESTS, LOOK, FOOTBALL_TEAMS)) {
+            val stack = SettingsStack.opening(start)
+            assertEquals(listOf(start), stack)
+            assertNull(SettingsStack.pop(stack, twoPane = false))
+            assertNull(SettingsStack.pop(stack, twoPane = true))
+        }
+    }
+
+    @Test
+    fun menuSettingsOpensHomeWithNormalBackInside() {
+        val home = SettingsStack.opening(HOME)
+        assertEquals(listOf(HOME), home)
+        val look = SettingsStack.push(home, LOOK)
+        assertEquals(listOf(HOME, LOOK), look)
+        assertEquals(listOf(HOME), SettingsStack.pop(look, twoPane = false))
+        val teams = SettingsStack.push(SettingsStack.push(home, TOP_STRIP), FOOTBALL_TEAMS)
+        assertEquals(listOf(HOME, TOP_STRIP), SettingsStack.pop(teams, twoPane = false))
+        assertNull(SettingsStack.pop(home, twoPane = false))
+    }
+
+    @Test
+    fun deepLinkedPageWalksBackToItselfThenLeaves() {
+        val stack = SettingsStack.push(SettingsStack.opening(TOP_STRIP), FOOTBALL_TEAMS)
+        assertEquals(listOf(TOP_STRIP, FOOTBALL_TEAMS), stack)
+        assertEquals(listOf(TOP_STRIP), SettingsStack.pop(stack, twoPane = false))
+        assertNull(SettingsStack.pop(listOf(TOP_STRIP), twoPane = false))
+    }
+
+    @Test
     fun nestedStartWalksUpThroughItsCategory() {
         assertEquals(listOf(HOME, INTERESTS, YOUR_INTERESTS), SettingsStack.initial(YOUR_INTERESTS))
         assertEquals(listOf(HOME, TOP_STRIP, FOOTBALL_TEAMS), SettingsStack.initial(FOOTBALL_TEAMS))
