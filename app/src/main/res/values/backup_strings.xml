@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings › Look › Units & formats and Settings › About › Backup & restore. -->
+<resources>
+    <string name="settings_units">Units &amp; formats</string>
+    <string name="settings_units_phone">Phone</string>
+    <string name="settings_units_phone_now">Phone follows your phone\'s setting (now %1$s)</string>
+    <string name="settings_time_format">Time</string>
+    <string name="settings_time_12">12-hour</string>
+    <string name="settings_time_24">24-hour</string>
+    <string name="settings_time_format_search">Kick-off, session and rain times in 12-hour or 24-hour</string>
+    <string name="settings_temperature">Temperature</string>
+    <string name="settings_temperature_c">°C</string>
+    <string name="settings_temperature_f">°F</string>
+    <string name="settings_temperature_search">The weather pill and greeting in Celsius or Fahrenheit</string>
+
+    <string name="backup_heading">Backup &amp; restore</string>
+    <string name="backup_summary">Export or import your settings and saved stories</string>
+    <string name="backup_export_heading">Back up</string>
+    <string name="backup_export_note">The file holds your settings, topics, publications, football teams and saved stories. Never passwords, keys, your location or what the feed has learned.</string>
+    <string name="backup_saved_content">Saved stories in the backup</string>
+    <string name="backup_saved_full">Full details</string>
+    <string name="backup_saved_links">Links only</string>
+    <string name="backup_saved_full_description">Title, publication, picture and when you saved each one</string>
+    <string name="backup_saved_links_description">Just each story\'s link and when you saved it</string>
+    <string name="backup_export">Export to a file</string>
+    <string name="backup_export_description">Choose where to save a JSON file</string>
+    <string name="backup_exported">Backup saved</string>
+    <string name="backup_export_failed">Couldn\'t save the backup</string>
+    <string name="backup_import_heading">Restore</string>
+    <string name="backup_import_note">Restoring replaces your settings, topics, publications and football teams with the backup\'s, and adds its saved stories to yours.</string>
+    <string name="backup_import">Import from a file</string>
+    <string name="backup_import_description">Shows what\'s in it before anything changes</string>
+    <string name="backup_import_not_backup">That file isn\'t an Enhanced Feed backup</string>
+    <string name="backup_import_newer">That backup was made by a newer Enhanced Feed. Update the app, then try again.</string>
+    <string name="backup_import_failed">Couldn\'t restore the backup</string>
+    <string name="backup_imported">Backup restored</string>
+    <string name="backup_preview_title">Restore this backup?</string>
+    <string name="backup_preview_made">Made %1$s by Enhanced Feed %2$s</string>
+    <plurals name="backup_preview_settings">
+        <item quantity="one">%d setting</item>
+        <item quantity="other">%d settings</item>
+    </plurals>
+    <plurals name="backup_preview_topics">
+        <item quantity="one">%d topic</item>
+        <item quantity="other">%d topics</item>
+    </plurals>
+    <plurals name="backup_preview_publications">
+        <item quantity="one">%d publication</item>
+        <item quantity="other">%d publications</item>
+    </plurals>
+    <plurals name="backup_preview_teams">
+        <item quantity="one">%d football team</item>
+        <item quantity="other">%d football teams</item>
+    </plurals>
+    <plurals name="backup_preview_saved">
+        <item quantity="one">%d saved story</item>
+        <item quantity="other">%d saved stories</item>
+    </plurals>
+    <plurals name="backup_preview_saved_links">
+        <item quantity="one">%d saved story (link only)</item>
+        <item quantity="other">%d saved stories (links only)</item>
+    </plurals>
+    <string name="backup_preview_what_changes">\nYour settings, topics, publications and teams will be replaced; the saved stories are added to yours.</string>
+    <string name="backup_preview_restore">Restore</string>
+    <string name="backup_search">Export or import a JSON file of your settings</string>
+</resources>

@@ -62,6 +62,10 @@ import kotlin.math.max
 import kotlin.math.min
 import android.provider.ContactsContract
 import android.text.format.DateFormat
+import androidx.core.text.util.LocalePreferences
+import dev.dawnofwar911.enhancedfeed.feed.TemperatureUnit
+import dev.dawnofwar911.enhancedfeed.feed.Units
+import dev.dawnofwar911.enhancedfeed.feed.UnitsSettings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -248,6 +252,9 @@ private val LocalFeedPalette = staticCompositionLocalOf<FeedPalette> { error("Fe
  */
 private val LocalFeedShown = compositionLocalOf { true }
 
+/** Settings › Look › Units & formats, for the strip's times and the temperatures. */
+private val LocalFeedUnits = compositionLocalOf { UnitsSettings() }
+
 private val ScrimDark = Color(0xFF0E0F12)
 private val ScrimLight = Color(0xFFD8DBE1)
 private val InkLight = Color(0xFF15161A)
@@ -411,6 +418,7 @@ fun FeedScreen(host: FeedHost) {
 
     val store = remember { FeedStore.get(context) }
     val opacitySetting by store.backgroundOpacity.collectAsState()
+    val units by store.units.collectAsState()
     // A launcher's host glass (opacity, tint, dark) overrides ours for its overlay session.
     val hostOpacity = host.glassOpacity
     val hostTintArgb = host.glassTint
@@ -426,6 +434,7 @@ fun FeedScreen(host: FeedHost) {
                 LocalFeedPalette provides palette,
                 LocalContentColor provides palette.text,
                 LocalFeedShown provides host.shown.value,
+                LocalFeedUnits provides units,
             ) {
                 FeedContent(host, look)
             }
@@ -955,7 +964,8 @@ private fun FeedHeader(look: FeedLook, weather: StripItem.Weather?, onRefresh: (
                 maxLines = 2,
                 modifier = Modifier.semantics { heading() },
             )
-            val weatherText = weather?.let { "  ·  ${it.temperatureC}°  ${FeedStrip.describe(it.code)}" }.orEmpty()
+            val unit = temperatureUnit(LocalFeedUnits.current)
+            val weatherText = weather?.let { "  ·  ${Units.temperature(it.temperatureC, unit)}  ${FeedStrip.describe(it.code)}" }.orEmpty()
             Text(
                 text = date + weatherText,
                 style = MaterialTheme.typography.bodyLarge.withShadow(backdropShadow()),
@@ -1068,7 +1078,7 @@ private fun SavedPill(count: Int, look: FeedLook, onOpen: () -> Unit) {
 private fun Pill(item: StripItem, look: FeedLook, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     val now = rememberMatchMinuteNow(item)
-    val (title, detail, url) = pillText(context, item, now)
+    val (title, detail, url) = pillText(context, item, now, LocalFeedUnits.current)
     Row(
         modifier = Modifier
             .height(48.dp)
@@ -1145,14 +1155,22 @@ private fun weatherIcon(w: StripItem.Weather): ImageVector = when {
     else -> Icons.Rounded.Cloud
 }
 
-private fun timeText(context: Context, at: Long): String = DateFormat.getTimeFormat(context).format(java.util.Date(at))
+/** A time of day in the user's format (Settings › Look › Units & formats: the phone's, 12- or 24-hour). */
+private fun timeText(context: Context, at: Long, units: UnitsSettings): String {
+    val use24 = Units.use24Hour(units.time, DateFormat.is24HourFormat(context))
+    val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), Units.timeSkeleton(use24))
+    return java.text.SimpleDateFormat(pattern, Locale.getDefault()).format(java.util.Date(at))
+}
+
+/** The temperature unit to show (the setting, or the phone's regional preference). */
+private fun temperatureUnit(units: UnitsSettings): TemperatureUnit = Units.resolve(units.temperature, LocalePreferences.getTemperatureUnit())
 
 /** "Tue 19:30", "Today 19:30", "Tomorrow 19:30". */
-private fun dayAndTime(context: Context, at: Long): String {
+private fun dayAndTime(context: Context, at: Long, units: UnitsSettings): String {
     val zone = ZoneId.systemDefault()
     val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     val today = LocalDate.now(zone)
-    val time = timeText(context, at)
+    val time = timeText(context, at, units)
     return when (day) {
         today -> context.getString(R.string.fold_feed_today_at, time)
         today.plusDays(1) -> context.getString(R.string.fold_feed_tomorrow_at, time)
@@ -1161,7 +1179,7 @@ private fun dayAndTime(context: Context, at: Long): String {
 }
 
 /** Title, detail and link for a pill. */
-private fun pillText(context: Context, item: StripItem, now: Long = System.currentTimeMillis()): Triple<String, String, String> {
+private fun pillText(context: Context, item: StripItem, now: Long, units: UnitsSettings): Triple<String, String, String> {
     return when (item) {
         is StripItem.Football -> {
             val scored = item.homeScore != null && item.awayScore != null
@@ -1173,7 +1191,7 @@ private fun pillText(context: Context, item: StripItem, now: Long = System.curre
                 item.live -> item.status?.removePrefix("Live ")?.takeIf { it.isNotBlank() && it != "Live" }
                     ?: context.getString(R.string.fold_feed_live)
                 item.status != null -> item.status
-                else -> dayAndTime(context, item.kickOff)
+                else -> dayAndTime(context, item.kickOff, units)
             }
             Triple(title, detail, item.url)
         }
@@ -1184,17 +1202,18 @@ private fun pillText(context: Context, item: StripItem, now: Long = System.curre
                 start == null -> item.detail
                 item.live -> "${item.detail} \u00B7 " + context.getString(R.string.fold_feed_live)
                 start - now < 60 * 60_000L -> "${item.detail} " + context.getString(R.string.fold_feed_in_minutes, ((start - now) / 60_000L).toInt().coerceAtLeast(1))
-                start - now < 7 * 24 * 60 * 60_000L -> "${item.detail} \u00B7 ${dayAndTime(context, start)}"
+                start - now < 7 * 24 * 60 * 60_000L -> "${item.detail} \u00B7 ${dayAndTime(context, start, units)}"
                 else -> context.getString(R.string.fold_feed_in_days, ((start - now) / (24 * 60 * 60_000L)).toInt())
             }
             Triple(title, detail, if (item.live) GlanceF1.LIVE_TIMING_URL else item.url)
         }
         is StripItem.Weather -> {
             val rain = item.rainAt
-            val title = if (rain != null) context.getString(R.string.fold_feed_rain_at, timeText(context, rain)) else FeedStrip.describe(item.code)
+            val title = if (rain != null) context.getString(R.string.fold_feed_rain_at, timeText(context, rain, units)) else FeedStrip.describe(item.code)
+            val unit = temperatureUnit(units)
             val detail = buildString {
-                append("${item.temperatureC}\u00B0")
-                if (item.highC != null && item.lowC != null) append("  ${item.highC}\u00B0 / ${item.lowC}\u00B0")
+                append(Units.temperature(item.temperatureC, unit))
+                if (item.highC != null && item.lowC != null) append("  ${Units.temperature(item.highC, unit)} / ${Units.temperature(item.lowC, unit)}")
             }
             Triple(title, detail, item.url)
         }

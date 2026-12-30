@@ -17,6 +17,7 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
 
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.ABOUT
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.ADD_TEAM
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.BACKUP
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.FOOTBALL
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.GLASS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.HOME
@@ -53,7 +54,7 @@ class SettingsCatalogTest {
             FOOTBALL to listOf(ADD_TEAM),
             LOOK to listOf(GLASS),
             LAUNCHER to listOf(OTHER_LAUNCHERS),
-            ABOUT to listOf(UPDATES),
+            ABOUT to listOf(UPDATES, BACKUP),
         )
         for ((page, children) in tree) assertEquals("children of $page", children, page.children)
         // Every other page is a leaf, and every page is in the tree (search hangs off home).
@@ -101,10 +102,11 @@ class SettingsCatalogTest {
         val stored = setOf(
             "sources", "saved_stories", "learning_v2",
             "strip_football", "strip_f1", "strip_weather", "strip_saved", "strip_order", "smartspace_football_teams",
-            "pref_colourSource", "text_size", "lighter_feed", "haptics",
+            "pref_colourSource", "text_size", "lighter_feed", "haptics", "time_format", "temperature_unit",
             "pref_glassBlurEnabled", "pref_glassBlurStyle", "background_opacity",
             "pref_glassLiveWallpaperCapture", "pref_glassLiveWallpaperFps",
             "health_card", "settings_motion_debug", "whats_new_enabled", "auto_check", "update_channel",
+            "backup_saved_content",
         )
         val catalogued = SettingsOption.entries.flatMap { it.prefKeys }.toSet()
         assertEquals(stored, catalogued)
