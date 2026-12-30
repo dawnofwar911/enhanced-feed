@@ -178,12 +178,13 @@ Lawnchair's `FeedBridge` compares `android.content.pm.Signature.hashCode()` of t
 provider's signing certificate, which is `java.util.Arrays.hashCode(byte[])` of the certificate's DER
 encoding (start at 1, then `h = 31 * h + b` for each **signed** byte, in 32-bit arithmetic).
 
-For the committed CI key (`signing/ci.p12`, alias `feed`, password `enhancedfeed`;
+For the retired CI key (`ci.p12`, alias `feed`, password `enhancedfeed`; no longer in the repo since
+December 2026, it is the Actions secret `FEED_CI_P12_B64`;
 SHA-256 `53:43:1B:B1:CE:AC:F6:F2:89:47:B0:36:D0:DE:CF:AD:95:F7:4D:CD:8F:8D:8E:DD:9E:90:83:E9:EA:3B:99:25`):
 **`0xa5fc8e14`** (signed int -1510175212). Computed with:
 
 ```sh
-openssl pkcs12 -in signing/ci.p12 -passin pass:enhancedfeed -nokeys -clcerts | openssl x509 -outform DER -out ci.der
+openssl pkcs12 -in ci.p12 -passin pass:enhancedfeed -nokeys -clcerts | openssl x509 -outform DER -out ci.der
 python3 -c "import sys;h=1
 for b in open('ci.der','rb').read(): h=(31*h+(b-256 if b>127 else b))&0xffffffff
 print(hex(h))"
@@ -203,5 +204,6 @@ checks `signingCertificateHistory` on Android 9+, which still contains the old c
 `0xa5fc8e14` keeps matching, but the old key is public. Launchers should trust the new certificate,
 preferably with `PackageManager.hasSigningCertificate(pkg, sha256, CERT_INPUT_SHA256)`.
 
-Builds are signed by CI (`signing/`: v2 with the retired CI key, v3 with `feed-release`), so updates
+Builds are signed by CI (keystores from Actions secrets, see `signing/README.md`: v2 with the retired
+CI key, v3 with `feed-release`), so updates
 install over each other.

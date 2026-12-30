@@ -37,16 +37,45 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
 
-      # Gradle signs with the original (retired, public) CI key, so the v1/v2 signatures stay on it
-      # and existing installs keep accepting the APK. "Rotate signing key" adds the v3 rotation.
+      # Signing material is not in git: the keystores (base64) and their passwords are GitHub
+      # Actions secrets, decoded here into the runner's temp dir and deleted after signing
+      # (signing/README.md). Gradle signs with the original (retired) CI key, so the v2 signature
+      # stays on it and existing installs keep accepting the APK; "Rotate signing key" adds the v3
+      # rotation to feed-release. Without the secrets (pull requests from forks) the APK is signed
+      # with the runner's throwaway debug key instead of failing; a push to main never publishes one.
       - name: Write signing config
+        env:
+          CI_P12_B64: ${{ secrets.FEED_CI_P12_B64 }}
+          CI_KEY_PASSWORD: ${{ secrets.FEED_CI_KEY_PASSWORD }}
+          RELEASE_P12_B64: ${{ secrets.FEED_RELEASE_P12_B64 }}
+          LINEAGE_B64: ${{ secrets.FEED_LINEAGE_B64 }}
         run: |
+          set -euo pipefail
+          KEYS="$RUNNER_TEMP/signing"
+          mkdir -p "$KEYS"
+          chmod 700 "$KEYS"
+          echo "KEYS_DIR=$KEYS" >> "$GITHUB_ENV"
+          if [ -z "${CI_P12_B64:-}" ] || [ -z "${CI_KEY_PASSWORD:-}" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              echo "::error title=Signing secrets missing::FEED_CI_P12_B64 / FEED_CI_KEY_PASSWORD are not set; main must not publish a debug-signed nightly."
+              exit 1
+            fi
+            echo "::warning title=Debug-signed::Signing secrets are not available (fork PR?). This APK is signed with a throwaway debug key and will NOT install over Enhanced Feed."
+            echo "SIGNING=debug" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          printf '%s' "$CI_P12_B64" | base64 -d > "$KEYS/ci.p12"
+          if [ -n "${RELEASE_P12_B64:-}" ]; then printf '%s' "$RELEASE_P12_B64" | base64 -d > "$KEYS/feed-release.p12"; fi
+          if [ -n "${LINEAGE_B64:-}" ]; then printf '%s' "$LINEAGE_B64" | base64 -d > "$KEYS/lineage.bin"; fi
+          chmod 600 "$KEYS"/*
           {
-            echo "storePassword=enhancedfeed"
+            echo "storePassword=$CI_KEY_PASSWORD"
             echo "keyAlias=feed"
-            echo "keyPassword=enhancedfeed"
-            echo "storeFile=$GITHUB_WORKSPACE/signing/ci.p12"
+            echo "keyPassword=$CI_KEY_PASSWORD"
+            echo "storeFile=$KEYS/ci.p12"
           } > keystore.properties
+          chmod 600 keystore.properties
+          echo "SIGNING=ci" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: ./gradlew :app:assembleRelease
@@ -73,15 +102,15 @@ jobs:
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
 
       # APK Signature Scheme v3 key rotation (see signing/README.md).
-      # The committed ci.p12 is public, so it is retired: Gradle still signs v1/v2 with it (existing
-      # installs keep updating in place) and this step adds a v3 signature by the private
-      # feed-release key, carrying the committed proof-of-rotation lineage signing/lineage.bin
-      # (ci -> feed-release, rollback disabled on ci), so an APK signed only with ci.p12 can no
-      # longer update an install that has seen a rotated build.
+      # ci.p12 was committed with a public password, so it is retired: Gradle still signs v2 with it
+      # (existing installs keep updating in place) and this step adds a v3 signature by the private
+      # feed-release key, carrying the proof-of-rotation lineage (ci -> feed-release, rollback
+      # disabled on ci), so an APK signed only with ci.p12 can no longer update an install that has
+      # seen a rotated build. All three files come from secrets (Write signing config).
       - name: Rotate signing key (v3 lineage)
         env:
           NEW_KEY_PASSWORD: ${{ secrets.FEED_KEY_PASSWORD }}
-          OLD_KEY_PASSWORD: enhancedfeed
+          OLD_KEY_PASSWORD: ${{ secrets.FEED_CI_KEY_PASSWORD }}
           OLD_SHA256: 53431bb1ceacf6f28947b036d0decfad95f74dcd8f8d8edd9e9083e9ea3b9925
           NEW_SHA256: 51d5688b775c213a6ab4f8759c8015ff061b335d0a402d0ef39af74c3370a18c
         run: |
@@ -90,29 +119,43 @@ jobs:
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           echo "Using build-tools $(basename "$BT")"
           APKSIGNER="$BT/apksigner"
-          OLD=(--ks signing/ci.p12 --ks-type PKCS12 --ks-key-alias feed --ks-pass env:OLD_KEY_PASSWORD --key-pass env:OLD_KEY_PASSWORD)
-          NEW=(--ks signing/feed-release.p12 --ks-type PKCS12 --ks-key-alias feed-release --ks-pass env:NEW_KEY_PASSWORD --key-pass env:NEW_KEY_PASSWORD)
+          LINEAGE="$KEYS_DIR/lineage.bin"
+          OLD=(--ks "$KEYS_DIR/ci.p12" --ks-type PKCS12 --ks-key-alias feed --ks-pass env:OLD_KEY_PASSWORD --key-pass env:OLD_KEY_PASSWORD)
+          NEW=(--ks "$KEYS_DIR/feed-release.p12" --ks-type PKCS12 --ks-key-alias feed-release --ks-pass env:NEW_KEY_PASSWORD --key-pass env:NEW_KEY_PASSWORD)
           fmt() { echo "$1" | tr 'a-f' 'A-F' | sed 's/../&:/g;s/:$//'; }
 
-          if [ -z "${NEW_KEY_PASSWORD:-}" ]; then
-            echo "::warning title=Not rotated::FEED_KEY_PASSWORD is not available (fork PR?). This APK is signed with the retired ci.p12 key only and will NOT install over a rotated Enhanced Feed build."
+          if [ "${SIGNING:-}" != "ci" ]; then
+            echo "::warning title=Not rotated::No signing secrets: debug-signed APK, not rotated."
             "$APKSIGNER" verify -v --print-certs "$APK" | grep -E "Verified using|Signer.*SHA-256" || true
             {
-              echo "### Signing: NOT rotated (FEED_KEY_PASSWORD missing)"
+              echo "### Signing: debug key (no signing secrets)"
+              echo "- This APK will not install over Enhanced Feed."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ -z "${NEW_KEY_PASSWORD:-}" ] || [ ! -s "$KEYS_DIR/feed-release.p12" ] || [ ! -s "$LINEAGE" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              echo "::error title=Rotation secrets missing::FEED_KEY_PASSWORD / FEED_RELEASE_P12_B64 / FEED_LINEAGE_B64 missing; main must publish a rotated build."
+              exit 1
+            fi
+            echo "::warning title=Not rotated::FEED_KEY_PASSWORD, FEED_RELEASE_P12_B64 or FEED_LINEAGE_B64 is not available. This APK is signed with the retired ci.p12 key only and will NOT install over a rotated Enhanced Feed build."
+            "$APKSIGNER" verify -v --print-certs "$APK" | grep -E "Verified using|Signer.*SHA-256" || true
+            {
+              echo "### Signing: NOT rotated (rotation secrets missing)"
               echo "- v1/v2 (retired ci.p12): \`$(fmt "$OLD_SHA256")\`"
               echo "- This APK will not install over a rotated Enhanced Feed build."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          # The committed lineage must be ci -> feed-release with ci's rollback disabled
-          "$APKSIGNER" lineage --in signing/lineage.bin --print-certs -v > "$RUNNER_TEMP/lineage-committed.txt"
-          grep -qi "Signer #1 in lineage certificate SHA-256 digest: $OLD_SHA256" "$RUNNER_TEMP/lineage-committed.txt" || { echo "::error::signing/lineage.bin does not start from ci.p12"; exit 1; }
-          grep -qi "Signer #2 in lineage certificate SHA-256 digest: $NEW_SHA256" "$RUNNER_TEMP/lineage-committed.txt" || { echo "::error::signing/lineage.bin does not hand over to feed-release"; exit 1; }
+          # The lineage from secrets must be ci -> feed-release with ci's rollback disabled
+          "$APKSIGNER" lineage --in "$LINEAGE" --print-certs -v > "$RUNNER_TEMP/lineage-secret.txt"
+          grep -qi "Signer #1 in lineage certificate SHA-256 digest: $OLD_SHA256" "$RUNNER_TEMP/lineage-secret.txt" || { echo "::error::FEED_LINEAGE_B64 does not start from ci.p12"; exit 1; }
+          grep -qi "Signer #2 in lineage certificate SHA-256 digest: $NEW_SHA256" "$RUNNER_TEMP/lineage-secret.txt" || { echo "::error::FEED_LINEAGE_B64 does not hand over to feed-release"; exit 1; }
 
           "$APKSIGNER" sign "${OLD[@]}" \
             --next-signer "${NEW[@]}" \
-            --lineage signing/lineage.bin \
+            --lineage "$LINEAGE" \
             --rotation-min-sdk-version 28 \
             --out "$RUNNER_TEMP/rotated.apk" "$APK"
           mv "$RUNNER_TEMP/rotated.apk" "$APK"
@@ -146,9 +189,13 @@ jobs:
             echo "### Signing: v3 key rotation verified"
             echo "| Scheme | Key | Certificate SHA-256 |"
             echo "|---|---|---|"
-            echo "| v2 (and lineage signer #1) | ci.p12 (retired, public) | \`$(fmt "$OLD_SHA256")\` |"
+            echo "| v2 (and lineage signer #1) | ci.p12 (retired) | \`$(fmt "$OLD_SHA256")\` |"
             echo "| v3 (lineage signer #2) | feed-release | \`$(fmt "$NEW_SHA256")\` |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/signing" keystore.properties
 
       - uses: actions/upload-artifact@v7
         with:
