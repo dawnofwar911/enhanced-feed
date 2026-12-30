@@ -24,6 +24,7 @@ import android.os.Process
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import dev.dawnofwar911.enhancedfeed.R
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,7 +65,7 @@ object FeedDebugReport {
             }
         }.getOrElse { t ->
             Log.w(FeedDiagnostics.FEED_TAG, "debug report couldn't be written", t)
-            runCatching { Toast.makeText(context, "Couldn't write the debug report", Toast.LENGTH_SHORT).show() }
+            runCatching { Toast.makeText(context, R.string.debug_report_write_failed, Toast.LENGTH_SHORT).show() }
             return
         }
         try {
@@ -83,7 +84,7 @@ object FeedDebugReport {
             context.startActivity(chooser)
         } catch (t: Throwable) {
             Log.w(FeedDiagnostics.FEED_TAG, "debug report share failed", t)
-            runCatching { Toast.makeText(context, "Couldn't open the share sheet", Toast.LENGTH_SHORT).show() }
+            runCatching { Toast.makeText(context, R.string.debug_report_share_failed, Toast.LENGTH_SHORT).show() }
         }
     }
 

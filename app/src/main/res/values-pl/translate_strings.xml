@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/translate_strings.xml; corrections welcome -->
+<resources>
+    <string name="translate_story_menu">Przetłumacz</string>
+    <string name="translate_show_original">Pokaż oryginał</string>
+    <string name="translate_show_translation">Pokaż tłumaczenie</string>
+    <string name="translate_working">Tłumaczenie z języka: %1$s…</string>
+    <string name="translate_from">Przetłumaczono z języka: %1$s</string>
+    <string name="translate_needs_wifi">Połącz się z Wi-Fi, aby pobrać język %1$s do tłumaczenia (ok. 30 MB), lub zezwól na dane mobilne w Wygląd › Czytanie i dotyk</string>
+    <string name="translate_download_failed">Nie udało się pobrać języka %1$s do tłumaczenia. Spróbuj ponownie przez Wi-Fi.</string>
+    <string name="translate_failed">Nie udało się przetłumaczyć tego artykułu</string>
+    <string name="translate_unsupported">Języka %1$s nie można tłumaczyć na tym telefonie</string>
+    <string name="translate_settings_action">Ustawienia</string>
+    <string name="translate_mobile_data">Pobieraj języki przez dane mobilne</string>
+    <string name="translate_mobile_data_description">Tłumaczenie pobiera każdy język raz (ok. 30 MB) i tłumaczy na telefonie. Wyłączone: tylko Wi-Fi.</string>
+    <string name="translate_remove">Usuń pobrane języki</string>
+    <string name="translate_remove_search">Zwolnij miejsce zajmowane przez języki tłumaczenia</string>
+    <plurals name="translate_downloaded">
+        <item quantity="one">Pobrano %1$d język</item>
+        <item quantity="few">Pobrano %1$d języki</item>
+        <item quantity="many">Pobrano %1$d języków</item>
+        <item quantity="other">Pobrano %1$d języka</item>
+    </plurals>
+    <string name="translate_none_downloaded">Brak pobranych języków</string>
+</resources>

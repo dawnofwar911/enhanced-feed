@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/football_teams_strings.xml; corrections welcome -->
+<resources>
+    <string name="glance_football_teams">Drużyny piłkarskie</string>
+    <string name="glance_football_teams_none">Brak drużyn</string>
+    <string name="glance_football_no_teams">Brak drużyn. Wyszukaj poniżej lub przeglądaj ligę, aby dodać drużynę.</string>
+    <string name="glance_football_your_teams">Twoje drużyny (na górze = pokazywana jako pierwsza)</string>
+    <string name="glance_football_search">Szukaj klubów i reprezentacji</string>
+    <string name="glance_football_clear">Wyczyść wyszukiwanie</string>
+    <string name="glance_football_browse">Lub przeglądaj</string>
+    <string name="glance_football_error">Nie można połączyć się z ESPN. Sprawdź połączenie.</string>
+    <string name="glance_football_retry">Spróbuj ponownie</string>
+    <string name="glance_football_no_results">Nie znaleziono drużyn piłkarskich</string>
+    <string name="glance_football_add">Dodaj drużynę</string>
+    <string name="glance_football_added">Obserwowana</string>
+    <string name="glance_football_national">Reprezentacja</string>
+    <string name="glance_football_club">Klub</string>
+    <string name="glance_football_card_name">%1$s · %2$s</string>
+    <string name="glance_football_move_up">Przenieś wyżej</string>
+    <string name="glance_football_move_down">Przenieś niżej</string>
+    <string name="glance_football_edit_short_name">Edytuj krótką nazwę</string>
+    <string name="glance_football_remove">Usuń</string>
+    <string name="glance_football_short_name">Krótka nazwa na kartach</string>
+    <string name="smartspace_sample_football_away_national">Norwegia</string>
+    <string name="smartspace_sample_football_competition_national">Liga Narodów</string>
+</resources>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/backup_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_units">Einheiten &amp; Formate</string>
+    <string name="settings_units_phone">Telefon</string>
+    <string name="settings_units_phone_now">„Telefon“ folgt der Einstellung deines Telefons (aktuell %1$s)</string>
+    <string name="settings_time_format">Uhrzeit</string>
+    <string name="settings_time_12">12 Stunden</string>
+    <string name="settings_time_24">24 Stunden</string>
+    <string name="settings_time_format_search">Anstoß-, Session- und Regenzeiten im 12- oder 24-Stunden-Format</string>
+    <string name="settings_temperature">Temperatur</string>
+    <string name="settings_temperature_c">°C</string>
+    <string name="settings_temperature_f">°F</string>
+    <string name="settings_temperature_search">Wetteranzeige und Begrüßung in Celsius oder Fahrenheit</string>
+    <string name="backup_heading">Sichern &amp; wiederherstellen</string>
+    <string name="backup_summary">Einstellungen und gespeicherte Artikel exportieren oder importieren</string>
+    <string name="backup_export_heading">Sichern</string>
+    <string name="backup_export_note">Die Datei enthält deine Einstellungen, Themen, Publikationen, Fußballteams und gespeicherten Artikel. Niemals Passwörter, Schlüssel, deinen Standort oder das, was der Feed gelernt hat.</string>
+    <string name="backup_saved_content">Gespeicherte Artikel in der Sicherung</string>
+    <string name="backup_saved_full">Alle Details</string>
+    <string name="backup_saved_links">Nur Links</string>
+    <string name="backup_saved_full_description">Titel, Publikation, Bild und wann du jeden gespeichert hast</string>
+    <string name="backup_saved_links_description">Nur der Link jedes Artikels und wann du ihn gespeichert hast</string>
+    <string name="backup_export">In eine Datei exportieren</string>
+    <string name="backup_export_description">Speicherort für eine JSON-Datei wählen</string>
+    <string name="backup_exported">Sicherung gespeichert</string>
+    <string name="backup_export_failed">Sicherung konnte nicht gespeichert werden</string>
+    <string name="backup_import_heading">Wiederherstellen</string>
+    <string name="backup_import_note">Beim Wiederherstellen werden deine Einstellungen, Themen, Publikationen und Fußballteams durch die der Sicherung ersetzt; ihre gespeicherten Artikel kommen zu deinen hinzu.</string>
+    <string name="backup_import">Aus einer Datei importieren</string>
+    <string name="backup_import_description">Zeigt den Inhalt, bevor sich etwas ändert</string>
+    <string name="backup_import_not_backup">Diese Datei ist keine Enhanced-Feed-Sicherung</string>
+    <string name="backup_import_newer">Diese Sicherung stammt von einer neueren Enhanced-Feed-Version. Aktualisiere die App und versuche es dann erneut.</string>
+    <string name="backup_import_failed">Sicherung konnte nicht wiederhergestellt werden</string>
+    <string name="backup_imported">Sicherung wiederhergestellt</string>
+    <string name="backup_preview_title">Diese Sicherung wiederherstellen?</string>
+    <string name="backup_preview_made">Erstellt %1$s mit Enhanced Feed %2$s</string>
+    <plurals name="backup_preview_settings">
+        <item quantity="one">%d Einstellung</item>
+        <item quantity="other">%d Einstellungen</item>
+    </plurals>
+    <plurals name="backup_preview_topics">
+        <item quantity="one">%d Thema</item>
+        <item quantity="other">%d Themen</item>
+    </plurals>
+    <plurals name="backup_preview_publications">
+        <item quantity="one">%d Publikation</item>
+        <item quantity="other">%d Publikationen</item>
+    </plurals>
+    <plurals name="backup_preview_teams">
+        <item quantity="one">%d Fußballteam</item>
+        <item quantity="other">%d Fußballteams</item>
+    </plurals>
+    <plurals name="backup_preview_saved">
+        <item quantity="one">%d gespeicherter Artikel</item>
+        <item quantity="other">%d gespeicherte Artikel</item>
+    </plurals>
+    <plurals name="backup_preview_saved_links">
+        <item quantity="one">%d gespeicherter Artikel (nur Link)</item>
+        <item quantity="other">%d gespeicherte Artikel (nur Links)</item>
+    </plurals>
+    <string name="backup_preview_what_changes">\nDeine Einstellungen, Themen, Publikationen und Teams werden ersetzt; die gespeicherten Artikel kommen zu deinen hinzu.</string>
+    <string name="backup_preview_restore">Wiederherstellen</string>
+    <string name="backup_search">JSON-Datei deiner Einstellungen exportieren oder importieren</string>
+</resources>

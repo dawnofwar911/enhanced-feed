@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/opml_strings.xml; corrections welcome -->
+<resources>
+    <string name="opml_heading">OPML</string>
+    <string name="opml_note">OPML is het bestand dat andere nieuwslezers gebruiken om hun feeds te verhuizen. Onderwerpen zitten er niet in: dat zijn Google News-zoekopdrachten.</string>
+    <string name="opml_import">OPML importeren</string>
+    <string name="opml_import_description">Publicaties uit een andere lezer toevoegen; toont eerst wat nieuw is</string>
+    <string name="opml_export">OPML exporteren</string>
+    <string name="opml_export_description">De publicaties die aan staan opslaan als bestand</string>
+    <string name="opml_file_title">Enhanced Feed-publicaties</string>
+    <string name="opml_export_failed">Kan het bestand niet opslaan</string>
+    <string name="opml_not_opml">Geen feeds gevonden in dat bestand</string>
+    <string name="opml_preview_more">en nog %1$d</string>
+    <string name="opml_preview_add">Toevoegen</string>
+    <string name="opml_search">Publicaties importeren of exporteren als OPML-bestand</string>
+    <plurals name="opml_exported">
+        <item quantity="one">%d publicatie opgeslagen</item>
+        <item quantity="other">%d publicaties opgeslagen</item>
+    </plurals>
+    <plurals name="opml_preview_title">
+        <item quantity="one">%d publicatie toevoegen?</item>
+        <item quantity="other">%d publicaties toevoegen?</item>
+    </plurals>
+    <plurals name="opml_preview_duplicates">
+        <item quantity="one">%d staat al in je publicaties</item>
+        <item quantity="other">%d staan al in je publicaties</item>
+    </plurals>
+    <plurals name="opml_preview_invalid">
+        <item quantity="one">%d heeft geen feedlink en wordt overgeslagen</item>
+        <item quantity="other">%d hebben geen feedlink en worden overgeslagen</item>
+    </plurals>
+    <plurals name="opml_imported">
+        <item quantity="one">%d publicatie toegevoegd</item>
+        <item quantity="other">%d publicaties toegevoegd</item>
+    </plurals>
+</resources>

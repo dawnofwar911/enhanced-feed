@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/translate_strings.xml; corrections welcome -->
+<resources>
+    <string name="translate_story_menu">Übersetzen</string>
+    <string name="translate_show_original">Original anzeigen</string>
+    <string name="translate_show_translation">Übersetzung anzeigen</string>
+    <string name="translate_working">Wird übersetzt aus: %1$s…</string>
+    <string name="translate_from">Übersetzt aus: %1$s</string>
+    <string name="translate_needs_wifi">Verbinde dich mit WLAN, um %1$s für die Übersetzung herunterzuladen (etwa 30 MB), oder erlaube mobile Daten unter Aussehen › Lesen &amp; Bedienung</string>
+    <string name="translate_download_failed">%1$s konnte nicht für die Übersetzung heruntergeladen werden. Versuche es erneut im WLAN.</string>
+    <string name="translate_failed">Dieser Artikel konnte nicht übersetzt werden</string>
+    <string name="translate_unsupported">%1$s kann auf diesem Telefon nicht übersetzt werden</string>
+    <string name="translate_settings_action">Einstellungen</string>
+    <string name="translate_mobile_data">Sprachen über mobile Daten laden</string>
+    <string name="translate_mobile_data_description">Die Übersetzung lädt jede Sprache einmal herunter (etwa 30 MB) und übersetzt auf deinem Telefon. Aus: nur WLAN.</string>
+    <string name="translate_remove">Heruntergeladene Sprachen entfernen</string>
+    <string name="translate_remove_search">Den Speicher freigeben, den Übersetzungssprachen belegen</string>
+    <plurals name="translate_downloaded">
+        <item quantity="one">%1$d Sprache heruntergeladen</item>
+        <item quantity="other">%1$d Sprachen heruntergeladen</item>
+    </plurals>
+    <string name="translate_none_downloaded">Keine Sprachen heruntergeladen</string>
+</resources>

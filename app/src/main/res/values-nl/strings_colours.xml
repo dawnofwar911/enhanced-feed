@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/strings_colours.xml; corrections welcome -->
+<resources>
+    <string name="settings_group_colours">Kleuren</string>
+    <string name="settings_colours">Kleuren</string>
+    <string name="settings_colours_system">Systeem</string>
+    <string name="settings_colours_launcher">Kleuren van launcher gebruiken</string>
+</resources>

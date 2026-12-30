@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/mute_strings.xml; corrections welcome -->
+<resources>
+    <string name="mute_heading">Mots masqués</string>
+    <string name="mute_add_heading">Masquer un mot ou une expression</string>
+    <string name="mute_note">Les articles dont le titre ou le résumé le contient sont masqués. Sans tenir compte de la casse, mots entiers uniquement : « F1 » masque « F1 qualifications » mais pas « PF1000 ».</string>
+    <string name="mute_field">Mot ou expression</string>
+    <string name="mute_field_hint">ex. une série, une équipe ou un spoiler</string>
+    <string name="mute_add">Masquer</string>
+    <string name="mute_from_story">Depuis l’article</string>
+    <string name="mute_for">Durée</string>
+    <string name="mute_for_day">1 jour</string>
+    <string name="mute_for_week">1 semaine</string>
+    <string name="mute_for_ever">Pour toujours</string>
+    <string name="mute_list_heading">Masqués</string>
+    <string name="mute_none">Rien de masqué</string>
+    <string name="mute_until">Jusqu’au %1$s</string>
+    <string name="mute_until_forever">Définitivement</string>
+    <string name="mute_ended">Terminé</string>
+    <string name="mute_remove">Réafficher %1$s</string>
+    <string name="mute_story_menu">Masquer des mots…</string>
+    <string name="mute_search">Masquer les articles contenant un mot ou une expression, pour un jour, une semaine ou définitivement</string>
+    <plurals name="mute_summary">
+        <item quantity="one">%d mot ou expression masqué</item>
+        <item quantity="many">%d mots ou expressions masqués</item>
+        <item quantity="other">%d mots ou expressions masqués</item>
+    </plurals>
+    <string name="mute_summary_none">Masquer des articles par mot, y compris les spoilers</string>
+</resources>

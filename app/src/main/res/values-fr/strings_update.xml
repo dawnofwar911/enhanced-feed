@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/strings_update.xml; corrections welcome -->
+<resources>
+    <string name="update_heading">Mises à jour</string>
+    <string name="update_check">Rechercher des mises à jour</string>
+    <string name="update_installed">Installée : %1$s</string>
+    <string name="update_checking">Vérification…</string>
+    <string name="update_up_to_date">À jour (%1$s)</string>
+    <string name="update_available">La build %1$d est disponible</string>
+    <string name="update_failed">Échec de la vérification ou de la mise à jour : %1$s</string>
+    <string name="update_download_install">Télécharger et installer</string>
+    <string name="update_download_install_description">Télécharge %1$s. Android vous demande de confirmer la mise à jour.</string>
+    <string name="update_downloading">Téléchargement… %1$d %%</string>
+    <string name="update_ready">Installer la build %1$d</string>
+    <string name="update_ready_description">Téléchargée et vérifiée. Touchez à nouveau si l’invite d’installation d’Android ne s’est pas affichée.</string>
+    <string name="update_auto">Rechercher des mises à jour chaque jour</string>
+    <string name="update_auto_description">Vous avertit quand une nouvelle build est disponible</string>
+    <string name="update_unknown_apps_note">Les builds proviennent des versions GitHub de l’application et sont vérifiées avec la clé de signature de cette application. La première fois, Android vous demande d’autoriser l’installation d’applications inconnues depuis %1$s.</string>
+    <string name="update_release_page">Dernière build sur GitHub</string>
+    <string name="update_allow_notifications">Autoriser les notifications</string>
+    <string name="update_allow_notifications_description">Pour que la vérification quotidienne puisse vous signaler les nouvelles builds</string>
+    <string name="update_channel">Mises à jour de l’application</string>
+    <string name="update_notification_title">La build %1$d est disponible</string>
+    <string name="update_notification_text">Touchez pour la télécharger et l’installer</string>
+    <string name="whats_new_title">Nouveautés</string>
+    <string name="whats_new_title_build">Nouveautés de la build %1$d</string>
+    <string name="whats_new_title_version">Nouveautés de la version %1$s</string>
+    <string name="whats_new_row_description">Les changements de la version %1$s</string>
+    <string name="whats_new_switch">Afficher les nouveautés après les mises à jour</string>
+    <string name="whats_new_switch_description">Ouvre les notes de version une fois après chaque mise à jour</string>
+    <string name="whats_new_unavailable">Les notes de cette build ne peuvent pas être chargées pour le moment (hors ligne, ou une build plus récente est disponible). Elles se trouvent sur la page de la version.</string>
+    <string name="whats_new_none">Aucune note pour cette build.</string>
+    <string name="whats_new_release_page">Page de la version</string>
+    <string name="whats_new_ok">Compris</string>
+    <string name="update_source">Canal de mise à jour</string>
+    <string name="update_source_description">Stable reçoit les versions testées ; Nightly reçoit chaque nouvelle build dès qu’elle est fusionnée</string>
+    <string name="update_source_stable">Stable</string>
+    <string name="update_source_nightly">Nightly</string>
+    <string name="update_ahead_of_stable">Vous êtes en avance sur la dernière version stable (%1$s)</string>
+    <string name="update_available_version">La version %1$s est disponible</string>
+    <string name="update_ready_version">Installer la version %1$s</string>
+    <string name="update_latest_release">Dernière version</string>
+    <string name="update_latest_release_description">La version stable la plus récente sur GitHub</string>
+    <string name="update_latest_nightly">Dernière build nightly</string>
+    <string name="update_latest_nightly_description">La version continue feed-nightly sur GitHub</string>
+</resources>

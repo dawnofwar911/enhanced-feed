@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/mute_strings.xml; corrections welcome -->
+<resources>
+    <string name="mute_heading">Gedempte woorden</string>
+    <string name="mute_add_heading">Een woord of zin dempen</string>
+    <string name="mute_note">Artikelen met het woord in de titel of samenvatting worden verborgen. Hoofdletters maken niet uit, alleen hele woorden: \'F1\' verbergt \'F1 kwalificatie\' maar niet \'PF1000\'.</string>
+    <string name="mute_field">Woord of zin</string>
+    <string name="mute_field_hint">bijv. een serie, een team of een spoiler</string>
+    <string name="mute_add">Dempen</string>
+    <string name="mute_from_story">Uit het artikel</string>
+    <string name="mute_for">Voor</string>
+    <string name="mute_for_day">1 dag</string>
+    <string name="mute_for_week">1 week</string>
+    <string name="mute_for_ever">Altijd</string>
+    <string name="mute_list_heading">Gedempt</string>
+    <string name="mute_none">Niets gedempt</string>
+    <string name="mute_until">Tot %1$s</string>
+    <string name="mute_until_forever">Voorgoed</string>
+    <string name="mute_ended">Afgelopen</string>
+    <string name="mute_remove">Dempen opheffen voor %1$s</string>
+    <string name="mute_story_menu">Woorden dempen…</string>
+    <string name="mute_search">Artikelen met een woord of zin verbergen, voor een dag, een week of voorgoed</string>
+    <plurals name="mute_summary">
+        <item quantity="one">%d woord of zin gedempt</item>
+        <item quantity="other">%d woorden of zinnen gedempt</item>
+    </plurals>
+    <string name="mute_summary_none">Artikelen verbergen op woord, ook tegen spoilers</string>
+</resources>

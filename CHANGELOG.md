@@ -56,6 +56,11 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   news. A new install starts from your phone's region; existing installs stay on United Kingdom with
   their publications untouched until you change it. Included in backups and settings search.
 
+### Translations
+- The app in German, French, Spanish, Italian, Brazilian Portuguese, Dutch and Polish. It follows
+  the phone's language; on Android 13 and newer, Look › Language picks one for Enhanced Feed only.
+  The translations are AI-written: corrections are welcome as issues or pull requests.
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers

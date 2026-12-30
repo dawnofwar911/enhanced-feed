@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/share_strings.xml; corrections welcome -->
+<resources>
+    <string name="share_to_feed_label">Salva in Feed</string>
+    <string name="share_no_link">Non c’è nessun link da salvare in ciò che è stato condiviso</string>
+    <string name="share_save_story">Salva notizia</string>
+    <string name="share_save_story_description">Tienila con le notizie salvate, per leggerla più tardi</string>
+    <string name="share_saved">Salvata</string>
+    <string name="share_already_saved">Già tra le notizie salvate</string>
+    <string name="share_add_publication">Aggiungi pubblicazione</string>
+    <string name="share_looking_for_feed">Ricerca del feed del sito…</string>
+    <string name="share_no_feed">Questo sito non ha un feed RSS o Atom da seguire</string>
+    <string name="share_already_following">%1$s è già tra le tue pubblicazioni</string>
+</resources>

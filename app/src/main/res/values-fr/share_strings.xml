@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/share_strings.xml; corrections welcome -->
+<resources>
+    <string name="share_to_feed_label">Enregistrer dans Feed</string>
+    <string name="share_no_link">Aucun lien à enregistrer dans ce qui a été partagé</string>
+    <string name="share_save_story">Enregistrer l’article</string>
+    <string name="share_save_story_description">Le garder avec vos articles enregistrés, pour le lire plus tard</string>
+    <string name="share_saved">Enregistré</string>
+    <string name="share_already_saved">Déjà dans vos articles enregistrés</string>
+    <string name="share_add_publication">Ajouter la publication</string>
+    <string name="share_looking_for_feed">Recherche du flux du site…</string>
+    <string name="share_no_feed">Ce site n’a pas de flux RSS ou Atom à suivre</string>
+    <string name="share_already_following">%1$s est déjà dans vos publications</string>
+</resources>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/strings_update.xml; corrections welcome -->
+<resources>
+    <string name="update_heading">Aktualizacje</string>
+    <string name="update_check">Sprawdź aktualizacje</string>
+    <string name="update_installed">Zainstalowano: %1$s</string>
+    <string name="update_checking">Sprawdzanie…</string>
+    <string name="update_up_to_date">Aktualna (%1$s)</string>
+    <string name="update_available">Dostępna jest kompilacja %1$d</string>
+    <string name="update_failed">Nie udało się sprawdzić ani zaktualizować: %1$s</string>
+    <string name="update_download_install">Pobierz i zainstaluj</string>
+    <string name="update_download_install_description">Pobiera %1$s. Android poprosi o potwierdzenie aktualizacji.</string>
+    <string name="update_downloading">Pobieranie… %1$d%%</string>
+    <string name="update_ready">Zainstaluj kompilację %1$d</string>
+    <string name="update_ready_description">Pobrano i zweryfikowano. Kliknij ponownie, jeśli monit instalacji Androida się nie pojawił.</string>
+    <string name="update_auto">Sprawdzaj aktualizacje codziennie</string>
+    <string name="update_auto_description">Powiadamia, gdy pojawi się nowa kompilacja</string>
+    <string name="update_unknown_apps_note">Kompilacje pochodzą z wydań aplikacji na GitHubie i są weryfikowane kluczem podpisu tej aplikacji. Za pierwszym razem Android poprosi o zezwolenie na instalowanie nieznanych aplikacji z: %1$s.</string>
+    <string name="update_release_page">Najnowsza kompilacja na GitHubie</string>
+    <string name="update_allow_notifications">Zezwól na powiadomienia</string>
+    <string name="update_allow_notifications_description">Aby codzienne sprawdzanie mogło informować o nowych kompilacjach</string>
+    <string name="update_channel">Aktualizacje aplikacji</string>
+    <string name="update_notification_title">Dostępna jest kompilacja %1$d</string>
+    <string name="update_notification_text">Kliknij, aby pobrać i zainstalować</string>
+    <string name="whats_new_title">Co nowego</string>
+    <string name="whats_new_title_build">Co nowego w kompilacji %1$d</string>
+    <string name="whats_new_title_version">Co nowego w wersji %1$s</string>
+    <string name="whats_new_row_description">Zmiany w wersji %1$s</string>
+    <string name="whats_new_switch">Pokazuj nowości po aktualizacjach</string>
+    <string name="whats_new_switch_description">Otwiera informacje o wydaniu raz po każdej aktualizacji</string>
+    <string name="whats_new_unavailable">Nie można teraz wczytać informacji o tej kompilacji (brak połączenia lub dostępna jest nowsza kompilacja). Znajdziesz je na stronie wydania.</string>
+    <string name="whats_new_none">Brak informacji o tej kompilacji.</string>
+    <string name="whats_new_release_page">Strona wydania</string>
+    <string name="whats_new_ok">OK</string>
+    <string name="update_source">Kanał aktualizacji</string>
+    <string name="update_source_description">Stabilny otrzymuje przetestowane wydania; Nightly otrzymuje każdą nową kompilację zaraz po scaleniu</string>
+    <string name="update_source_stable">Stabilny</string>
+    <string name="update_source_nightly">Nightly</string>
+    <string name="update_ahead_of_stable">Masz wersję nowszą niż najnowsze wydanie stabilne (%1$s)</string>
+    <string name="update_available_version">Dostępna jest wersja %1$s</string>
+    <string name="update_ready_version">Zainstaluj wersję %1$s</string>
+    <string name="update_latest_release">Najnowsze wydanie</string>
+    <string name="update_latest_release_description">Najnowsze wydanie stabilne na GitHubie</string>
+    <string name="update_latest_nightly">Najnowsza kompilacja nightly</string>
+    <string name="update_latest_nightly_description">Stale aktualizowane wydanie feed-nightly na GitHubie</string>
+</resources>

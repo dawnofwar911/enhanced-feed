@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/translate_strings.xml; corrections welcome -->
+<resources>
+    <string name="translate_story_menu">Traduci</string>
+    <string name="translate_show_original">Mostra originale</string>
+    <string name="translate_show_translation">Mostra traduzione</string>
+    <string name="translate_working">Traduzione da: %1$s…</string>
+    <string name="translate_from">Tradotto da: %1$s</string>
+    <string name="translate_needs_wifi">Connettiti al Wi-Fi per scaricare %1$s per la traduzione (circa 30 MB), o consenti i dati mobili in Aspetto › Lettura e tocco</string>
+    <string name="translate_download_failed">Impossibile scaricare %1$s per la traduzione. Riprova con il Wi-Fi.</string>
+    <string name="translate_failed">Impossibile tradurre questa notizia</string>
+    <string name="translate_unsupported">%1$s non può essere tradotto su questo telefono</string>
+    <string name="translate_settings_action">Impostazioni</string>
+    <string name="translate_mobile_data">Scarica lingue con i dati mobili</string>
+    <string name="translate_mobile_data_description">La traduzione scarica ogni lingua una volta (circa 30 MB) e traduce sul telefono. Disattivato: solo Wi-Fi.</string>
+    <string name="translate_remove">Rimuovi lingue scaricate</string>
+    <string name="translate_remove_search">Libera lo spazio usato dalle lingue di traduzione</string>
+    <plurals name="translate_downloaded">
+        <item quantity="one">%1$d lingua scaricata</item>
+        <item quantity="many">%1$d lingue scaricate</item>
+        <item quantity="other">%1$d lingue scaricate</item>
+    </plurals>
+    <string name="translate_none_downloaded">Nessuna lingua scaricata</string>
+</resources>

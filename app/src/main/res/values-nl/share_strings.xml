@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/share_strings.xml; corrections welcome -->
+<resources>
+    <string name="share_to_feed_label">Opslaan in Feed</string>
+    <string name="share_no_link">Er staat geen link om op te slaan in wat is gedeeld</string>
+    <string name="share_save_story">Artikel opslaan</string>
+    <string name="share_save_story_description">Bewaar het bij je opgeslagen artikelen, om later te lezen</string>
+    <string name="share_saved">Opgeslagen</string>
+    <string name="share_already_saved">Staat al in je opgeslagen artikelen</string>
+    <string name="share_add_publication">Publicatie toevoegen</string>
+    <string name="share_looking_for_feed">Feed van de site zoeken…</string>
+    <string name="share_no_feed">Deze site heeft geen RSS- of Atom-feed om te volgen</string>
+    <string name="share_already_following">%1$s staat al in je publicaties</string>
+</resources>

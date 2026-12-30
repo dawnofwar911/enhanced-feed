@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/opml_strings.xml; corrections welcome -->
+<resources>
+    <string name="opml_heading">OPML</string>
+    <string name="opml_note">OPML ist das Dateiformat, mit dem andere Newsreader ihre Feeds umziehen. Themen sind nicht enthalten: Sie sind Google-News-Suchen.</string>
+    <string name="opml_import">OPML importieren</string>
+    <string name="opml_import_description">Publikationen aus einem anderen Reader hinzufügen; zeigt zuerst, was neu ist</string>
+    <string name="opml_export">OPML exportieren</string>
+    <string name="opml_export_description">Deine aktiven Publikationen als Datei speichern</string>
+    <string name="opml_file_title">Enhanced-Feed-Publikationen</string>
+    <string name="opml_export_failed">Datei konnte nicht gespeichert werden</string>
+    <string name="opml_not_opml">In dieser Datei wurden keine Feeds gefunden</string>
+    <string name="opml_preview_more">und %1$d weitere</string>
+    <string name="opml_preview_add">Hinzufügen</string>
+    <string name="opml_search">Publikationen als OPML-Datei importieren oder exportieren</string>
+    <plurals name="opml_exported">
+        <item quantity="one">%d Publikation gespeichert</item>
+        <item quantity="other">%d Publikationen gespeichert</item>
+    </plurals>
+    <plurals name="opml_preview_title">
+        <item quantity="one">%d Publikation hinzufügen?</item>
+        <item quantity="other">%d Publikationen hinzufügen?</item>
+    </plurals>
+    <plurals name="opml_preview_duplicates">
+        <item quantity="one">%d ist schon in deinen Publikationen</item>
+        <item quantity="other">%d sind schon in deinen Publikationen</item>
+    </plurals>
+    <plurals name="opml_preview_invalid">
+        <item quantity="one">%d hat keinen Feed-Link und wird übersprungen</item>
+        <item quantity="other">%d haben keinen Feed-Link und werden übersprungen</item>
+    </plurals>
+    <plurals name="opml_imported">
+        <item quantity="one">%d Publikation hinzugefügt</item>
+        <item quantity="other">%d Publikationen hinzugefügt</item>
+    </plurals>
+</resources>
