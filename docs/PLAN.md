@@ -159,6 +159,12 @@ parts were replaced:
   empty, switchable) opens Saved stories, kept offline; Text size and Lighter feed in Look; content
   descriptions, headings, 48 dp targets and haptics (switchable). See [SETTINGS.md](SETTINGS.md).
 
+- [x] **First-run setup, health check, What's new** (December 2026): swipeable setup on a fresh
+  install (topics and publications, top strip, -1 page for the current home app or just the app,
+  permissions; Run setup again in About); a health check card on the settings home with one-tap
+  fixes; release notes after an update, from the PR titles CI writes into the feed-nightly release.
+  See [SETTINGS.md](SETTINGS.md).
+
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.
 Historical: Origami no longer has a feed, so none of this is kept in step.

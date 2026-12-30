@@ -16,12 +16,17 @@
 package dev.dawnofwar911.enhancedfeed
 
 import android.app.Application
+import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
 import dev.dawnofwar911.enhancedfeed.update.UpdateCheckJob
 
-/** Schedules the daily update check (Settings › About › Updates) whenever the process starts. */
+/**
+ * Schedules the daily update check (Settings › About › Updates) whenever the process starts, and
+ * decides once whether this install gets the first-run setup (before anything opens the feed store).
+ */
 class EnhancedFeedApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        SetupPrefs.init(this)
         UpdateCheckJob.sync(this)
     }
 }

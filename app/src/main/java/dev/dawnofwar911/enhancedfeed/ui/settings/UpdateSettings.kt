@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.InstallMobile
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import dev.dawnofwar911.enhancedfeed.FeedSettingsActivity
 import dev.dawnofwar911.enhancedfeed.R
+import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
+import dev.dawnofwar911.enhancedfeed.setup.WhatsNewSheet
 import dev.dawnofwar911.enhancedfeed.update.AppUpdater
 import dev.dawnofwar911.enhancedfeed.update.UpdatePrefs
 import dev.dawnofwar911.enhancedfeed.update.UpdateState
@@ -65,6 +68,9 @@ fun UpdatesGroup() {
     }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsAllowed = it }
     val installed = updater.installed
+    var whatsNew by remember { mutableStateOf(false) }
+    var whatsNewAfterUpdate by remember { mutableStateOf(SetupPrefs.whatsNewEnabled(context)) }
+    if (whatsNew) WhatsNewSheet(onDismiss = { whatsNew = false })
 
     PreferenceGroup(
         heading = stringResource(R.string.update_heading),
@@ -111,6 +117,21 @@ fun UpdatesGroup() {
             )
             else -> Unit
         }
+        ClickablePreference(
+            label = stringResource(R.string.whats_new_title),
+            subtitle = stringResource(R.string.whats_new_row_description, installed.label),
+            icon = Icons.Rounded.NewReleases,
+            onClick = { whatsNew = true },
+        )
+        SwitchPreference(
+            checked = whatsNewAfterUpdate,
+            onCheckedChange = {
+                whatsNewAfterUpdate = it
+                SetupPrefs.setWhatsNewEnabled(context, it)
+            },
+            label = stringResource(R.string.whats_new_switch),
+            description = stringResource(R.string.whats_new_switch_description),
+        )
         SwitchPreference(
             checked = auto,
             onCheckedChange = {

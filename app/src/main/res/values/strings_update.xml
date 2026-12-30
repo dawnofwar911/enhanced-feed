@@ -22,4 +22,15 @@
     <string name="update_channel">App updates</string>
     <string name="update_notification_title">Build %1$d is available</string>
     <string name="update_notification_text">Tap to download and install it</string>
+
+    <!-- What's new -->
+    <string name="whats_new_title">What\'s new</string>
+    <string name="whats_new_title_build">What\'s new in build %1$d</string>
+    <string name="whats_new_row_description">The changes in build %1$s</string>
+    <string name="whats_new_switch">Show what\'s new after updates</string>
+    <string name="whats_new_switch_description">Opens the release notes once after each update</string>
+    <string name="whats_new_unavailable">The notes for this build can\'t be loaded right now (offline, or a newer build is out). They are on the release page.</string>
+    <string name="whats_new_none">No notes for this build.</string>
+    <string name="whats_new_release_page">Release page</string>
+    <string name="whats_new_ok">Got it</string>
 </resources>

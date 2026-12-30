@@ -214,17 +214,54 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history and tags: the notes list what was merged since the previous nightly.
+          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
           path: out
           merge-multiple: true
+      # Release notes (the app's What's new reads them): the titles of the pull requests merged
+      # since the commit the previous feed-nightly was built from, as "- " lines; commits pushed
+      # straight to main by their subject. Falls back to the newest merge when there is no
+      # previous nightly, or it isn't an ancestor (history rewritten).
+      - name: Write release notes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git fetch --force --tags origin >/dev/null 2>&1 || true
+          PREV=$(git rev-parse -q --verify "refs/tags/feed-nightly^{commit}" || true)
+          if [ -n "$PREV" ] && [ "$PREV" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$PREV" "$GITHUB_SHA"; then
+            RANGE="$PREV..$GITHUB_SHA"
+          else
+            RANGE="-1 $GITHUB_SHA"
+          fi
+          {
+            echo "Build $((GITHUB_RUN_NUMBER + BUILD_NUMBER_OFFSET)) from ${GITHUB_SHA::7}. Download the APK on your phone and install it over the previous build."
+            echo
+            echo "## What's new"
+            # shellcheck disable=SC2086
+            git log --first-parent --format='%H%x09%s' $RANGE | while IFS=$'\t' read -r SHA SUBJECT; do
+              if [[ "$SUBJECT" =~ ^Merge\ pull\ request\ \#([0-9]+) ]]; then
+                N="${BASH_REMATCH[1]}"
+                TITLE=$(gh pr view "$N" --json title --jq .title 2>/dev/null || git log -1 --format=%b "$SHA" | head -n1)
+                echo "- ${TITLE:-$SUBJECT} (#$N)"
+              else
+                echo "- $SUBJECT"
+              fi
+            done
+          } > release-notes.md
+          cat release-notes.md
       - name: Publish rolling feed-nightly release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view feed-nightly >/dev/null 2>&1 && gh release delete feed-nightly -y --cleanup-tag
           gh release create feed-nightly out/*.apk --prerelease \
+            --target "$GITHUB_SHA" \
             --title "Enhanced Feed (latest build)" \
-            --notes "Build $((GITHUB_RUN_NUMBER + BUILD_NUMBER_OFFSET)) from ${GITHUB_SHA::7}. Download the APK on your phone and install it over the previous build."
+            --notes-file release-notes.md

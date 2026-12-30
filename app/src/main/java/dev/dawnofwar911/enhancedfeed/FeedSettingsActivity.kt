@@ -26,6 +26,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import dev.dawnofwar911.enhancedfeed.setup.WhatsNewAfterUpdate
 import dev.dawnofwar911.enhancedfeed.ui.FeedTheme
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsApp
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute
@@ -52,6 +53,8 @@ open class FeedSettingsActivity : ComponentActivity() {
             FeedTheme(dark = isSystemInDarkTheme()) {
                 // A page other than home is a deep link: it is the root, so back returns to the feed.
                 SettingsApp(start = start, onExit = { finish() })
+                // Once after an update, if the reader didn't show it first.
+                WhatsNewAfterUpdate()
             }
         }
     }
