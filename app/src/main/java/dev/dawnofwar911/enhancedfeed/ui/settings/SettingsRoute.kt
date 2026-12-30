@@ -96,6 +96,15 @@ object SettingsStack {
         return next
     }
 
+    /**
+     * The page back goes to from [stack] (what predictive back draws behind the current page), or
+     * null when back leaves settings: the page below in one pane, the second pane's page in two.
+     */
+    fun previous(stack: List<SettingsRoute>, twoPane: Boolean): SettingsRoute? {
+        val next = pop(stack, twoPane) ?: return null
+        return if (twoPane) detail(next) else next.last()
+    }
+
     /** What the second pane shows: the open page, or the first category while only home is open. */
     fun detail(stack: List<SettingsRoute>): SettingsRoute =
         stack.lastOrNull()?.takeIf { it != SettingsRoute.HOME } ?: SettingsRoute.CATEGORIES.first()

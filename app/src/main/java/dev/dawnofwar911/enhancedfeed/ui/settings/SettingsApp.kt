@@ -17,15 +17,14 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
 
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,15 +36,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -59,14 +63,20 @@ class SettingsNavigator(val open: (SettingsRoute) -> Unit, val back: () -> Unit)
 
 /**
  * Enhanced Feed's settings, with Origami's navigation: the home page of categories, each category a
- * page, Material's shared-axis X transition between them and predictive back (the page shrinks
- * toward the swipe edge while you drag, and goes back when you let go). On an expanded screen (the
- * unfolded inner screen of a Fold) the home page stays on the left, 420 dp wide as in Origami, and
- * the open category fills the right.
+ * page, Material's shared-axis X transition between them and predictive back. On an expanded screen
+ * (the unfolded inner screen of a Fold) the home page stays on the left, 420 dp wide as in Origami,
+ * and the open category fills the right.
+ *
+ * Predictive back (Enhanced Glance's motion spec, docs/SETTINGS.md): while you drag, the page you
+ * are going back to is drawn behind, and the current page shrinks toward 90% with its corners
+ * rounding to 28 dp and moves toward the edge the swipe started from. Letting go finishes the
+ * exit (the page slides on and fades out) and the page behind simply stays: it is the same page,
+ * scroll position and all, so nothing slides in again. Cancelling springs back.
  *
  * [start] is where it opens ([SettingsStack.opening]): the settings home opens with normal back
- * inside it; any other page (Customise opens "Your feed", Why this story > Your interests) is a deep
- * link and the root of the back stack, so back returns straight to the feed.
+ * inside it; any other page (Customise opens "Your feed", Why this story > Your interests, the
+ * Saved pill opens Saved stories) is a deep link and the root of the back stack, so back returns
+ * straight to the feed.
  */
 @Composable
 fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
@@ -78,8 +88,8 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     }
     var forward by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
-    val backProgress = remember { Animatable(0f) }
-    var swipeEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
+    val motion = remember { BackMotion() }
+    val pageStates = rememberSaveableStateHolder()
 
     fun open(route: SettingsRoute) {
         forward = true
@@ -92,6 +102,8 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
             onExit()
         } else {
             forward = false
+            // The page left behind starts at the top when opened again (as in Enhanced Glance).
+            stack.lastOrNull()?.let { if (it !in next) pageStates.removeState(it.name) }
             stack = next
         }
     }
@@ -101,19 +113,32 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     // back-to-the-feed animation (the activity finishes).
     PredictiveBackHandler(enabled = SettingsStack.pop(stack, twoPane) != null) { events ->
         try {
+            motion.active = true
             events.collect { e ->
-                swipeEdge = e.swipeEdge
-                backProgress.snapTo(e.progress)
+                motion.edge = e.swipeEdge
+                motion.progress = e.progress
             }
+            // Committed: the page finishes leaving, then the stack pops with no second transition.
+            // Everything below the animation is plain state, written in one go, so the frame that
+            // shows the popped stack is the first without the gesture (no flash in between).
+            animate(0f, 1f, animationSpec = tween(BackMotion.EXIT_MS, easing = BackMotion.EmphasizedAccelerate)) { v, _ -> motion.exit = v }
+            motion.instant = true
             back()
-            backProgress.snapTo(0f)
+            motion.reset()
         } catch (e: CancellationException) {
-            scope.launch { backProgress.animateTo(0f) }
+            scope.launch {
+                animate(motion.progress, 0f, animationSpec = spring()) { v, _ -> motion.progress = v }
+                motion.reset()
+            }
             throw e
         }
     }
+    // The pop above has been composed: later page changes animate again.
+    LaunchedEffect(stack) { motion.instant = false }
 
     val shown = if (twoPane) SettingsStack.detail(stack) else stack.last()
+    // The page predictive back returns to, drawn behind the shrinking page while the gesture runs.
+    val previous = if (motion.active) SettingsStack.previous(stack, twoPane) else null
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxSize()) {
         if (twoPane) {
             CompositionLocalProvider(LocalIsExpandedScreen provides true) {
@@ -122,52 +147,144 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
                         SettingsHome(navigator = navigator, selected = shown.category ?: shown, twoPane = true)
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
-                        Pages(shown, forward, backProgress.value, swipeEdge, navigator)
+                        Pages(shown, previous, forward, motion, navigator, pageStates)
                     }
                 }
             }
         } else {
-            Pages(shown, forward, backProgress.value, swipeEdge, navigator)
+            Pages(shown, previous, forward, motion, navigator, pageStates)
         }
     }
 }
 
+/** Predictive back's state, shared by the handler and the pages. */
+@Stable
+private class BackMotion {
+    /** The swipe's progress, 0..1. */
+    var progress by mutableFloatStateOf(0f)
+
+    /** The committed page's exit, 0..1. */
+    var exit by mutableFloatStateOf(0f)
+
+    /** A back gesture is running (or finishing): the previous page is drawn behind. */
+    var active by mutableStateOf(false)
+    var edge by mutableIntStateOf(BackEventCompat.EDGE_LEFT)
+
+    /** The next page change is the committed back: no shared-axis transition. */
+    var instant by mutableStateOf(false)
+
+    fun reset() {
+        active = false
+        progress = 0f
+        exit = 0f
+    }
+
+    companion object {
+        const val EXIT_MS = 200
+
+        /** Material's emphasized accelerate, for a page leaving the screen. */
+        val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+    }
+}
+
+private class RouteRef(var value: SettingsRoute)
+
+private enum class PageRole { BEHIND, OUTGOING, CURRENT }
+
+/**
+ * The page stack on screen. Each page keeps its own composition by route ([key]) while it moves
+ * between roles (behind the back gesture, then the current page), so the page you go back to is
+ * the very page that was drawn behind: same scroll position, same collapsed title. Pages that
+ * leave the screen keep their state in [states] until back removes it.
+ *
+ * Page changes are Material's shared axis X (Origami's materialSharedAxisXIn/Out): the pages slide
+ * 30 dp over 300 ms, the old one fading out in the first 90 ms and the new one in over the last
+ * 210 ms, so their text never overlaps.
+ */
 @Composable
-private fun Pages(route: SettingsRoute, forward: Boolean, progress: Float, edge: Int, navigator: SettingsNavigator) {
+private fun Pages(
+    route: SettingsRoute,
+    behind: SettingsRoute?,
+    forward: Boolean,
+    motion: BackMotion,
+    navigator: SettingsNavigator,
+    states: SaveableStateHolder,
+) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val slide = with(LocalDensity.current) { 30.dp.roundToPx() }
-    val shift = with(LocalDensity.current) { 24.dp.toPx() }
-    AnimatedContent(
-        targetState = route,
-        transitionSpec = { sharedAxisX(forward = forward != rtl, slide) },
-        label = "settings page",
-    ) { page ->
-        // Predictive back: the page shrinks to 90% and slides toward the edge the swipe started from.
-        val p = if (page == route) progress else 0f
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val scale = 1f - 0.1f * p
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = (if (edge == BackEventCompat.EDGE_LEFT) 1f else -1f) * shift * p
+    val density = LocalDensity.current
+    val slide = with(density) { 30.dp.toPx() }
+    val shift = with(density) { 24.dp.toPx() }
+    val exitShift = with(density) { 48.dp.toPx() }
+
+    // The page shown before [route], read during composition so a change is seen in its own frame.
+    val last = remember { RouteRef(route) }
+    val instant = motion.instant || route == last.value
+    val from = remember(route) { if (instant) null else last.value }
+    val transition = remember(route) { Animatable(if (from == null) 1f else 0f) }
+    val sign = if (forward != rtl) 1f else -1f
+    SideEffect { last.value = route }
+    LaunchedEffect(route) {
+        if (transition.value < 1f) transition.animateTo(1f, tween(SHARED_AXIS_MS, easing = LinearEasing))
+    }
+
+    val t = transition.value
+    val outgoing = from?.takeIf { t < 1f && it != route && it != behind }
+    val layers = buildList {
+        if (behind != null && behind != route) add(behind)
+        if (outgoing != null) add(outgoing)
+        add(route)
+    }
+    Box(Modifier.fillMaxSize()) {
+        layers.forEach { page ->
+            key(page) {
+                val role = when (page) {
+                    behind -> PageRole.BEHIND
+                    outgoing -> PageRole.OUTGOING
+                    else -> PageRole.CURRENT
                 }
-                .clip(RoundedCornerShape((28 * p).dp)),
-        ) {
-            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                SettingsPage(page, navigator)
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        val ms = t * SHARED_AXIS_MS.toFloat()
+                        when (role) {
+                            // The page back returns to: still, under the shrinking page.
+                            PageRole.BEHIND -> Unit
+                            PageRole.OUTGOING -> {
+                                translationX = -sign * slide * FastOutSlowInEasing.transform(t)
+                                alpha = 1f - (ms / FADE_OUT_MS).coerceIn(0f, 1f)
+                            }
+                            PageRole.CURRENT -> {
+                                val p = motion.progress
+                                val e = motion.exit
+                                val toward = if (motion.edge == BackEventCompat.EDGE_LEFT) 1f else -1f
+                                // Arriving (shared axis), then predictive back: 90% at full
+                                // progress, toward the swipe's edge; on commit on out, fading.
+                                val scale = 1f - 0.1f * p
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = sign * slide * (1f - FastOutSlowInEasing.transform(t)) +
+                                    toward * (shift * p + exitShift * e)
+                                val fadeIn = ((ms - FADE_IN_DELAY_MS) / (SHARED_AXIS_MS.toFloat() - FADE_IN_DELAY_MS)).coerceIn(0f, 1f)
+                                alpha = LinearOutSlowInEasing.transform(fadeIn) * (1f - e)
+                                val corner = (28.dp * p).toPx()
+                                shape = RoundedCornerShape(corner)
+                                clip = corner > 0f
+                            }
+                        }
+                    },
+                ) {
+                    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                        states.SaveableStateProvider(page.name) { SettingsPage(page, navigator) }
+                    }
+                }
             }
         }
     }
 }
 
-/** Material's shared axis X (Origami's materialSharedAxisXIn/Out): slide 30 dp and cross-fade. */
-private fun sharedAxisX(forward: Boolean, slide: Int): ContentTransform {
-    val sign = if (forward) 1 else -1
-    return (slideInHorizontally(tween(300)) { sign * slide } + fadeIn(tween(210, delayMillis = 90)))
-        .togetherWith(slideOutHorizontally(tween(300)) { -sign * slide } + fadeOut(tween(90)))
-}
+/** Material's shared axis: 300 ms, the old page out in the first 90 ms, the new one in after 90 ms. */
+private const val SHARED_AXIS_MS = 300
+private const val FADE_OUT_MS = 90f
+private const val FADE_IN_DELAY_MS = 90f
 
 @Composable
 private fun SettingsPage(route: SettingsRoute, navigator: SettingsNavigator) {
