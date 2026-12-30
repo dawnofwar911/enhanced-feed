@@ -33,6 +33,11 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   whole words), for a day, a week or for good (spoilers). "Mute words…" in a story's menu opens it
   with the story's names offered. Included in backups.
 
+### OPML
+- Your feed › Publications › OPML: import the feeds from another reader's OPML file (a preview
+  lists what's new and how many are already there or unusable before anything is added) and
+  export your publications as OPML.
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers

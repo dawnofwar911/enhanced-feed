@@ -205,6 +205,7 @@ fun PublicationsSettings(navigator: SettingsNavigator) {
                 )
             }
         }
+        OpmlGroup()
     }
 }
 
