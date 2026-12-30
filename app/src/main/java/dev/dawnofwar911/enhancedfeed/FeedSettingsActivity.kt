@@ -17,6 +17,8 @@
 
 package dev.dawnofwar911.enhancedfeed
 
+import dev.dawnofwar911.enhancedfeed.update.AppUpdater
+import dev.dawnofwar911.enhancedfeed.update.UpdateLinks
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -42,6 +44,10 @@ open class FeedSettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val start = SettingsRoute.fromName(intent?.getStringExtra(EXTRA_ROUTE))
             ?: if (intent?.getBooleanExtra(EXTRA_INTERESTS, false) == true) SettingsRoute.YOUR_INTERESTS else SettingsRoute.HOME
+        // The update notification opens About and downloads and installs the new build.
+        if (savedInstanceState == null && intent?.getBooleanExtra(UpdateLinks.EXTRA_INSTALL_UPDATE, false) == true) {
+            AppUpdater.get(this).downloadAndInstall()
+        }
         setContent {
             FeedTheme(dark = isSystemInDarkTheme()) {
                 // A page other than home is a deep link: it is the root, so back returns to the feed.
