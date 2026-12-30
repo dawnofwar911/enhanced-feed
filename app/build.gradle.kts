@@ -92,6 +92,7 @@ dependencies {
     implementation(libs.blur.engine.view)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    implementation(libs.androidx.profileinstaller)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.serialization.json)
