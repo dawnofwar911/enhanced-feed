@@ -64,13 +64,14 @@ class SettingsNavigator(val open: (SettingsRoute) -> Unit, val back: () -> Unit)
  * unfolded inner screen of a Fold) the home page stays on the left, 420 dp wide as in Origami, and
  * the open category fills the right.
  *
- * [start] is where it opens (Customise in the feed opens "Your feed"); [direct] opens that page
- * alone, so back returns to the feed (Why this story > Your interests).
+ * [start] is where it opens ([SettingsStack.opening]): the settings home opens with normal back
+ * inside it; any other page (Customise opens "Your feed", Why this story > Your interests) is a deep
+ * link and the root of the back stack, so back returns straight to the feed.
  */
 @Composable
-fun SettingsApp(start: SettingsRoute, direct: Boolean, onExit: () -> Unit) {
+fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     val twoPane = isExpandedScreen()
-    var stack by rememberSaveable(saver = stackSaver) { mutableStateOf(SettingsStack.initial(start, direct)) }
+    var stack by rememberSaveable(saver = stackSaver) { mutableStateOf(SettingsStack.opening(start)) }
     // Two panes always show home on the left, so the right shows a category from the start.
     LaunchedEffect(twoPane, stack) {
         if (twoPane && stack == listOf(SettingsRoute.HOME)) stack = SettingsStack.push(stack, SettingsRoute.YOUR_FEED)
