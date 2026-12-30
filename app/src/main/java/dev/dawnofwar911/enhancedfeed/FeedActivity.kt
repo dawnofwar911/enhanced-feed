@@ -52,6 +52,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.FeedViewMemory
+import dev.dawnofwar911.enhancedfeed.feed.SaveStoryReceiver
 import dev.dawnofwar911.enhancedfeed.ui.FeedHost
 import dev.dawnofwar911.enhancedfeed.ui.FeedScreen
 import java.util.function.Consumer
@@ -310,7 +311,14 @@ class FeedActivity : ComponentActivity(), FeedHost {
         FeedLearning.opened(store, item)
         openedItem = item
         openedAt = SystemClock.elapsedRealtime()
-        openUrl(item.link)
+        val uri = Uri.parse(item.link)
+        try {
+            // The tab's menu has "Save story" (SaveStoryReceiver).
+            val builder = SaveStoryReceiver.addMenuItem(this, CustomTabsIntent.Builder().setShowTitle(true), item)
+            builder.build().launchUrl(this, uri)
+        } catch (e: Exception) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+        }
     }
 
     override fun openUrl(url: String) {
@@ -336,6 +344,10 @@ class FeedActivity : ComponentActivity(), FeedHost {
 
     override fun openInterests() {
         runCatching { startActivity(FeedSettingsActivity.interestsIntent(this)) }
+    }
+
+    override fun openSaved() {
+        runCatching { startActivity(FeedSettingsActivity.intent(this, route = SettingsRoute.SAVED)) }
     }
 
     private companion object {

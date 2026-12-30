@@ -174,6 +174,7 @@ private fun SettingsPage(route: SettingsRoute, navigator: SettingsNavigator) {
     when (route) {
         SettingsRoute.HOME -> SettingsHome(navigator = navigator, selected = null, twoPane = false)
         SettingsRoute.YOUR_FEED -> YourFeedSettings(navigator)
+        SettingsRoute.SAVED -> SavedStoriesScreen(navigator)
         SettingsRoute.INTERESTS -> InterestsLearningSettings(navigator)
         SettingsRoute.YOUR_INTERESTS -> InterestsScreen(onBack = navigator.back)
         SettingsRoute.TOP_STRIP -> TopStripSettings(navigator)

@@ -68,6 +68,16 @@ object FeedLearning {
 
     fun shared(store: FeedStore, item: FeedItem) = signal(store, item, Signal.SHARE)
 
+    /**
+     * "Save story" (card menu or story tab): keeps it in Saved and counts as a strong positive
+     * signal ([Signal.SAVE]), once per story. Returns false when it was already saved.
+     */
+    fun saved(store: FeedStore, item: FeedItem): Boolean {
+        val added = store.save(item)
+        if (added) signal(store, item, Signal.SAVE)
+        return added
+    }
+
     fun lessLikeThis(store: FeedStore, item: FeedItem) = signal(store, item, Signal.LESS)
 
     /**
