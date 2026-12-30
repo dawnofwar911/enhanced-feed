@@ -49,6 +49,8 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -71,7 +73,9 @@ class SettingsNavigator(val open: (SettingsRoute) -> Unit, val back: () -> Unit)
  * are going back to is drawn behind, and the current page shrinks toward 90% with its corners
  * rounding to 28 dp and moves toward the edge the swipe started from. Letting go finishes the
  * exit (the page slides on and fades out) and the page behind simply stays: it is the same page,
- * scroll position and all, so nothing slides in again. Cancelling springs back.
+ * scroll position and all, so nothing slides in again. Cancelling springs back. When the system
+ * sends no usable progress (some One UI builds keep it at 0) the finger's travel is the progress
+ * ([SettingsBackProgress]); when nothing moves, or for the back key, the shrink is played on release.
  *
  * [start] is where it opens ([SettingsStack.opening]): the settings home opens with normal back
  * inside it; any other page (Customise opens "Your feed", Why this story > Your interests, the
@@ -90,6 +94,11 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     val scope = rememberCoroutineScope()
     val motion = remember { BackMotion() }
     val pageStates = rememberSaveableStateHolder()
+    val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // The finger's travel that counts as full progress when the system sends none.
+    val windowWidth = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    val touchRange = minOf(windowWidth * 0.5f, with(density) { TOUCH_RANGE.toPx() })
 
     fun open(route: SettingsRoute) {
         forward = true
@@ -112,11 +121,25 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     // In-app predictive back while there is a page to go back to; otherwise the system's own
     // back-to-the-feed animation (the activity finishes).
     PredictiveBackHandler(enabled = SettingsStack.pop(stack, twoPane) != null) { events ->
+        val progress = SettingsBackProgress(touchRange)
         try {
-            motion.active = true
             events.collect { e ->
+                motion.active = true
                 motion.edge = e.swipeEdge
-                motion.progress = e.progress
+                motion.progress = progress.onEvent(e.progress, e.touchX)
+            }
+            if (!progress.tracked) {
+                // No usable progress reached us (the back key, or a gesture whose progress this
+                // device doesn't send): play the gesture's shrink ourselves so back looks the same
+                // either way. The page behind is composed first (a frame), then the page shrinks.
+                if (!motion.active) {
+                    motion.edge = if (rtl) BackEventCompat.EDGE_RIGHT else BackEventCompat.EDGE_LEFT
+                    motion.active = true
+                    withFrameNanos { }
+                }
+                animate(motion.progress, 1f, animationSpec = tween(FALLBACK_SHRINK_MS, easing = FastOutSlowInEasing)) { v, _ ->
+                    motion.progress = v
+                }
             }
             // Committed: the page finishes leaving, then the stack pops with no second transition.
             // Everything below the animation is plain state, written in one go, so the frame that
@@ -139,7 +162,8 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     val shown = if (twoPane) SettingsStack.detail(stack) else stack.last()
     // The page predictive back returns to, drawn behind the shrinking page while the gesture runs.
     val previous = if (motion.active) SettingsStack.previous(stack, twoPane) else null
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxSize()) {
+    // The floor under the pages is the pages' own colour, so a sliding page's uncovered strip matches.
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         if (twoPane) {
             CompositionLocalProvider(LocalIsExpandedScreen provides true) {
                 Row(Modifier.fillMaxSize()) {
@@ -197,9 +221,10 @@ private enum class PageRole { BEHIND, OUTGOING, CURRENT }
  * the very page that was drawn behind: same scroll position, same collapsed title. Pages that
  * leave the screen keep their state in [states] until back removes it.
  *
- * Page changes are Material's shared axis X (Origami's materialSharedAxisXIn/Out): the pages slide
- * 30 dp over 300 ms, the old one fading out in the first 90 ms and the new one in over the last
- * 210 ms, so their text never overlaps.
+ * Page changes are Material's shared axis X with an overlapping fade: the pages slide 30 dp over
+ * 300 ms and the new page fades in over the old one in the first 150 ms while the old page stays
+ * opaque underneath, so no frame is without a page (a sequential fade-through left near-empty
+ * frames that read as a dark flash, and showed the new page's text before its cards).
  */
 @Composable
 private fun Pages(
@@ -248,9 +273,9 @@ private fun Pages(
                         when (role) {
                             // The page back returns to: still, under the shrinking page.
                             PageRole.BEHIND -> Unit
+                            // The page being left: slides out, opaque, under the arriving page.
                             PageRole.OUTGOING -> {
                                 translationX = -sign * slide * FastOutSlowInEasing.transform(t)
-                                alpha = 1f - (ms / FADE_OUT_MS).coerceIn(0f, 1f)
                             }
                             PageRole.CURRENT -> {
                                 val p = motion.progress
@@ -263,7 +288,7 @@ private fun Pages(
                                 scaleY = scale
                                 translationX = sign * slide * (1f - FastOutSlowInEasing.transform(t)) +
                                     toward * (shift * p + exitShift * e)
-                                val fadeIn = ((ms - FADE_IN_DELAY_MS) / (SHARED_AXIS_MS.toFloat() - FADE_IN_DELAY_MS)).coerceIn(0f, 1f)
+                                val fadeIn = SettingsBackProgress.incomingFraction(ms, FADE_IN_MS)
                                 alpha = LinearOutSlowInEasing.transform(fadeIn) * (1f - e)
                                 val corner = (28.dp * p).toPx()
                                 shape = RoundedCornerShape(corner)
@@ -281,10 +306,15 @@ private fun Pages(
     }
 }
 
-/** Material's shared axis: 300 ms, the old page out in the first 90 ms, the new one in after 90 ms. */
+/** Material's shared axis: 300 ms; the new page fades in over the old (opaque) one in the first 150 ms. */
 private const val SHARED_AXIS_MS = 300
-private const val FADE_OUT_MS = 90f
-private const val FADE_IN_DELAY_MS = 90f
+private const val FADE_IN_MS = 150
+
+/** A back with no progress: the page shrinks to 90% over this, then the 200 ms commit (300 ms in all). */
+private const val FALLBACK_SHRINK_MS = 100
+
+/** When the system's progress stays at 0, the finger's travel over this (at most half the window) is the progress. */
+private val TOUCH_RANGE = 240.dp
 
 @Composable
 private fun SettingsPage(route: SettingsRoute, navigator: SettingsNavigator) {
