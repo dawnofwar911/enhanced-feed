@@ -131,6 +131,13 @@ parts were replaced:
   (topics listed twice, muted publishers, a second Reset), v1 `weights` deleted after v2 is saved.
   Audit and structure: [SETTINGS.md](SETTINGS.md).
 
+- [x] **Settings entry point and story-tab audit** (December 2026): `ACTION_APPLICATION_PREFERENCES`
+  opens the settings home (exported alias `.SettingsEntry`, used by Origami #42 and App info;
+  [LAUNCHER_INTEGRATION.md](LAUNCHER_INTEGRATION.md) §7). Story tabs are pinned to the Custom Tabs
+  browser even before the session binds (links YouTube/Reddit/BBC claim no longer leave for those
+  apps), a tab result within 1 s isn't counted as the reader closing it, dwell under 1 s is ignored,
+  and strip-pill links no longer report a close that a waiting story could be credited with.
+
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.
 Historical: Origami no longer has a feed, so none of this is kept in step.

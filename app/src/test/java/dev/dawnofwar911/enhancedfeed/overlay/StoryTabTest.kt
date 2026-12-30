@@ -36,4 +36,29 @@ class StoryTabTest {
         assertEquals("partial, full height", StoryTab.layoutName(CustomTabsCallback.ACTIVITY_LAYOUT_STATE_BOTTOM_SHEET_MAXIMIZED))
         assertTrue(StoryTab.layoutName(42).contains("42"))
     }
+
+    @Test
+    fun storyIntentIsPinnedToTheBrowser() {
+        // No session yet: pinned to the Custom Tabs browser, so YouTube/Reddit/BBC can't take the link.
+        assertEquals("com.android.chrome", StoryTab.packageFor(null, "com.android.chrome"))
+        // A bound session's browser wins (its binder belongs to it).
+        assertEquals("com.chrome.beta", StoryTab.packageFor("com.chrome.beta", "com.android.chrome"))
+        assertEquals("com.android.chrome", StoryTab.packageFor("", "com.android.chrome"))
+        assertEquals(null, StoryTab.packageFor(null, null))
+    }
+
+    @Test
+    fun immediateResultIsNotAClose() {
+        assertTrue(StoryTab.isImmediateResult(0))
+        assertTrue(StoryTab.isImmediateResult(999))
+        assertTrue(!StoryTab.isImmediateResult(1_000))
+        assertTrue(!StoryTab.isImmediateResult(45_000))
+    }
+
+    @Test
+    fun subSecondDwellIsIgnored() {
+        assertTrue(!dev.dawnofwar911.enhancedfeed.learning.Dwell.counts(0))
+        assertTrue(!dev.dawnofwar911.enhancedfeed.learning.Dwell.counts(900))
+        assertTrue(dev.dawnofwar911.enhancedfeed.learning.Dwell.counts(1_000))
+    }
 }

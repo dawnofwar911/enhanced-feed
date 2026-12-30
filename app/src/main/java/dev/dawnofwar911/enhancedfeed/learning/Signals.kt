@@ -120,6 +120,15 @@ enum class Signal(
 object Dwell {
     const val BOUNCE_MS = 6_000L
 
+    /**
+     * Below this a "dwell" isn't a visit at all (the story never showed: another app took the
+     * link, or its tab came straight back), so it is ignored rather than counted as a bounce.
+     */
+    const val MIN_COUNTED_MS = 1_000L
+
+    /** Whether a dwell of [ms] is a real visit, see [MIN_COUNTED_MS]. */
+    fun counts(ms: Long): Boolean = ms >= MIN_COUNTED_MS
+
     /** Reading speed for [expectedMs]. */
     const val WORDS_PER_MINUTE = 230
 
