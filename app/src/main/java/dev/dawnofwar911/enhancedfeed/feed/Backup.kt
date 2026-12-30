@@ -54,6 +54,7 @@ object Backup {
 
     /** Every setting a backup carries (docs/SETTINGS.md, "Backup & restore"). */
     val SETTINGS: List<Key> = listOf(
+        Key(FILE_FEED, "edition", Type.STRING),
         Key(FILE_FEED, "strip_football", Type.BOOL),
         Key(FILE_FEED, "strip_f1", Type.BOOL),
         Key(FILE_FEED, "strip_weather", Type.BOOL),
