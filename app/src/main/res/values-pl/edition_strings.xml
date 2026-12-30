@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/edition_strings.xml; corrections welcome -->
+<resources>
+    <string name="edition_heading">Wydanie</string>
+    <string name="edition_label">Wydanie</string>
+    <string name="edition_search">Kraj i język tematów Google News oraz wbudowanych publikacji</string>
+    <string name="edition_entry">%1$s · %2$s</string>
+    <string name="edition_note">Tematy są wyszukiwane w tym wydaniu Google News, a wbudowane publikacje to te dla tego regionu. Twoje własne publikacje nigdy się nie zmieniają.</string>
+    <string name="edition_confirm_title">Przełączyć na %1$s?</string>
+    <string name="edition_confirm_body">Tematy będą pochodzić z Google News %1$s, a wbudowane publikacje dla obecnego regionu zostaną zastąpione publikacjami dla %1$s. Publikacje dodane przez Ciebie pozostaną bez zmian.</string>
+    <string name="edition_confirm_switch">Przełącz</string>
+</resources>

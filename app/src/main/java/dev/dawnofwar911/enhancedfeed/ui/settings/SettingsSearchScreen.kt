@@ -163,6 +163,7 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.HAPTICS -> R.string.settings_haptics to R.string.settings_haptics_description
     SettingsOption.TIME_FORMAT -> R.string.settings_time_format to R.string.settings_time_format_search
     SettingsOption.TEMPERATURE_UNIT -> R.string.settings_temperature to R.string.settings_temperature_search
+    SettingsOption.LANGUAGE -> R.string.settings_language to R.string.settings_language_search
     SettingsOption.GREETING -> R.string.feed_allow_contacts to R.string.feed_allow_contacts_description
     SettingsOption.GLASS_BACKGROUND -> R.string.feed_glass_background to R.string.feed_glass_background_description
     SettingsOption.GLASS_STYLE -> R.string.settings_glass_style to R.string.settings_glass_style_liquid_description

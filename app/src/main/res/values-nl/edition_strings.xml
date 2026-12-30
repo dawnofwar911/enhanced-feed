@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/edition_strings.xml; corrections welcome -->
+<resources>
+    <string name="edition_heading">Editie</string>
+    <string name="edition_label">Editie</string>
+    <string name="edition_search">Het land en de taal voor Google News-onderwerpen en ingebouwde publicaties</string>
+    <string name="edition_entry">%1$s · %2$s</string>
+    <string name="edition_note">Onderwerpen worden gezocht in deze editie van Google News, en de ingebouwde publicaties zijn die voor deze regio. Je eigen publicaties veranderen nooit.</string>
+    <string name="edition_confirm_title">Overschakelen naar %1$s?</string>
+    <string name="edition_confirm_body">Onderwerpen volgen dan Google News %1$s, en de ingebouwde publicaties voor je huidige regio worden vervangen door die voor %1$s. Publicaties die je zelf hebt toegevoegd blijven zoals ze zijn.</string>
+    <string name="edition_confirm_switch">Overschakelen</string>
+</resources>

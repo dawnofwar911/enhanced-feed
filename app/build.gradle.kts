@@ -76,6 +76,8 @@ android {
         checkReleaseBuilds = false
         // CI runs lintDebug and keeps the HTML/XML report as an artifact; findings don't fail the build.
         abortOnError = false
+        // Translations (values-<lang>/) can trail a new English string; lint lists it, the build goes on.
+        warning += "MissingTranslation"
     }
 
     testOptions {

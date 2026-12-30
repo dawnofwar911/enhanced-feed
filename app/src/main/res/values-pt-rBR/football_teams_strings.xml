@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/football_teams_strings.xml; corrections welcome -->
+<resources>
+    <string name="glance_football_teams">Times de futebol</string>
+    <string name="glance_football_teams_none">Nenhum time ainda</string>
+    <string name="glance_football_no_teams">Nenhum time ainda. Pesquise abaixo ou navegue por uma liga para adicionar um.</string>
+    <string name="glance_football_your_teams">Seus times (no topo = aparece primeiro)</string>
+    <string name="glance_football_search">Pesquisar clubes e seleções</string>
+    <string name="glance_football_clear">Limpar pesquisa</string>
+    <string name="glance_football_browse">Ou navegue</string>
+    <string name="glance_football_error">Não foi possível acessar a ESPN. Verifique sua conexão.</string>
+    <string name="glance_football_retry">Tentar de novo</string>
+    <string name="glance_football_no_results">Nenhum time de futebol encontrado</string>
+    <string name="glance_football_add">Adicionar time</string>
+    <string name="glance_football_added">Seguindo</string>
+    <string name="glance_football_national">Seleção</string>
+    <string name="glance_football_club">Clube</string>
+    <string name="glance_football_card_name">%1$s · %2$s</string>
+    <string name="glance_football_move_up">Mover para cima</string>
+    <string name="glance_football_move_down">Mover para baixo</string>
+    <string name="glance_football_edit_short_name">Editar nome curto</string>
+    <string name="glance_football_remove">Remover</string>
+    <string name="glance_football_short_name">Nome curto nos cards</string>
+    <string name="smartspace_sample_football_away_national">Noruega</string>
+    <string name="smartspace_sample_football_competition_national">Liga das Nações</string>
+</resources>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/backup_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_units">Unità e formati</string>
+    <string name="settings_units_phone">Telefono</string>
+    <string name="settings_units_phone_now">«Telefono» segue l’impostazione del tuo telefono (ora %1$s)</string>
+    <string name="settings_time_format">Ora</string>
+    <string name="settings_time_12">12 ore</string>
+    <string name="settings_time_24">24 ore</string>
+    <string name="settings_time_format_search">Orari di calcio d’inizio, sessioni e pioggia in formato 12 o 24 ore</string>
+    <string name="settings_temperature">Temperatura</string>
+    <string name="settings_temperature_c">°C</string>
+    <string name="settings_temperature_f">°F</string>
+    <string name="settings_temperature_search">L’indicatore meteo e il saluto in Celsius o Fahrenheit</string>
+    <string name="backup_heading">Backup e ripristino</string>
+    <string name="backup_summary">Esporta o importa le impostazioni e le notizie salvate</string>
+    <string name="backup_export_heading">Backup</string>
+    <string name="backup_export_note">Il file contiene impostazioni, argomenti, pubblicazioni, squadre di calcio e notizie salvate. Mai password, chiavi, la tua posizione o ciò che il feed ha imparato.</string>
+    <string name="backup_saved_content">Notizie salvate nel backup</string>
+    <string name="backup_saved_full">Tutti i dettagli</string>
+    <string name="backup_saved_links">Solo link</string>
+    <string name="backup_saved_full_description">Titolo, pubblicazione, immagine e quando hai salvato ciascuna</string>
+    <string name="backup_saved_links_description">Solo il link di ogni notizia e quando l’hai salvata</string>
+    <string name="backup_export">Esporta in un file</string>
+    <string name="backup_export_description">Scegli dove salvare un file JSON</string>
+    <string name="backup_exported">Backup salvato</string>
+    <string name="backup_export_failed">Impossibile salvare il backup</string>
+    <string name="backup_import_heading">Ripristino</string>
+    <string name="backup_import_note">Il ripristino sostituisce impostazioni, argomenti, pubblicazioni e squadre di calcio con quelli del backup, e aggiunge le sue notizie salvate alle tue.</string>
+    <string name="backup_import">Importa da un file</string>
+    <string name="backup_import_description">Mostra il contenuto prima di modificare qualsiasi cosa</string>
+    <string name="backup_import_not_backup">Questo file non è un backup di Enhanced Feed</string>
+    <string name="backup_import_newer">Questo backup è stato creato da una versione più recente di Enhanced Feed. Aggiorna l’app e riprova.</string>
+    <string name="backup_import_failed">Impossibile ripristinare il backup</string>
+    <string name="backup_imported">Backup ripristinato</string>
+    <string name="backup_preview_title">Ripristinare questo backup?</string>
+    <string name="backup_preview_made">Creato %1$s da Enhanced Feed %2$s</string>
+    <plurals name="backup_preview_settings">
+        <item quantity="one">%d impostazione</item>
+        <item quantity="many">%d impostazioni</item>
+        <item quantity="other">%d impostazioni</item>
+    </plurals>
+    <plurals name="backup_preview_topics">
+        <item quantity="one">%d argomento</item>
+        <item quantity="many">%d argomenti</item>
+        <item quantity="other">%d argomenti</item>
+    </plurals>
+    <plurals name="backup_preview_publications">
+        <item quantity="one">%d pubblicazione</item>
+        <item quantity="many">%d pubblicazioni</item>
+        <item quantity="other">%d pubblicazioni</item>
+    </plurals>
+    <plurals name="backup_preview_teams">
+        <item quantity="one">%d squadra di calcio</item>
+        <item quantity="many">%d squadre di calcio</item>
+        <item quantity="other">%d squadre di calcio</item>
+    </plurals>
+    <plurals name="backup_preview_saved">
+        <item quantity="one">%d notizia salvata</item>
+        <item quantity="many">%d notizie salvate</item>
+        <item quantity="other">%d notizie salvate</item>
+    </plurals>
+    <plurals name="backup_preview_saved_links">
+        <item quantity="one">%d notizia salvata (solo link)</item>
+        <item quantity="many">%d notizie salvate (solo link)</item>
+        <item quantity="other">%d notizie salvate (solo link)</item>
+    </plurals>
+    <string name="backup_preview_what_changes">\nImpostazioni, argomenti, pubblicazioni e squadre verranno sostituiti; le notizie salvate si aggiungono alle tue.</string>
+    <string name="backup_preview_restore">Ripristina</string>
+    <string name="backup_search">Esporta o importa un file JSON con le tue impostazioni</string>
+</resources>

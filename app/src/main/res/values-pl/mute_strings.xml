@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/mute_strings.xml; corrections welcome -->
+<resources>
+    <string name="mute_heading">Wyciszone słowa</string>
+    <string name="mute_add_heading">Wycisz słowo lub wyrażenie</string>
+    <string name="mute_note">Artykuły, których tytuł lub streszczenie je zawiera, są ukrywane. Bez względu na wielkość liter, tylko całe słowa: „F1” ukrywa „F1 kwalifikacje”, ale nie „PF1000”.</string>
+    <string name="mute_field">Słowo lub wyrażenie</string>
+    <string name="mute_field_hint">np. serial, drużyna lub spoiler</string>
+    <string name="mute_add">Wycisz</string>
+    <string name="mute_from_story">Z artykułu</string>
+    <string name="mute_for">Na</string>
+    <string name="mute_for_day">1 dzień</string>
+    <string name="mute_for_week">1 tydzień</string>
+    <string name="mute_for_ever">Zawsze</string>
+    <string name="mute_list_heading">Wyciszone</string>
+    <string name="mute_none">Nic nie jest wyciszone</string>
+    <string name="mute_until">Do %1$s</string>
+    <string name="mute_until_forever">Na stałe</string>
+    <string name="mute_ended">Zakończone</string>
+    <string name="mute_remove">Wyłącz wyciszenie: %1$s</string>
+    <string name="mute_story_menu">Wycisz słowa…</string>
+    <string name="mute_search">Ukrywaj artykuły ze słowem lub wyrażeniem na dzień, tydzień lub na stałe</string>
+    <plurals name="mute_summary">
+        <item quantity="one">%d wyciszone słowo lub wyrażenie</item>
+        <item quantity="few">%d wyciszone słowa lub wyrażenia</item>
+        <item quantity="many">%d wyciszonych słów lub wyrażeń</item>
+        <item quantity="other">%d wyciszonego słowa lub wyrażenia</item>
+    </plurals>
+    <string name="mute_summary_none">Ukrywaj artykuły według słów, także przed spoilerami</string>
+</resources>

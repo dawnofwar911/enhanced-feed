@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/strings_update.xml; corrections welcome -->
+<resources>
+    <string name="update_heading">Updates</string>
+    <string name="update_check">Controleren op updates</string>
+    <string name="update_installed">Geïnstalleerd: %1$s</string>
+    <string name="update_checking">Controleren…</string>
+    <string name="update_up_to_date">Up-to-date (%1$s)</string>
+    <string name="update_available">Build %1$d is beschikbaar</string>
+    <string name="update_failed">Kan niet controleren of bijwerken: %1$s</string>
+    <string name="update_download_install">Downloaden en installeren</string>
+    <string name="update_download_install_description">Downloadt %1$s. Android vraagt je de update te bevestigen.</string>
+    <string name="update_downloading">Downloaden… %1$d%%</string>
+    <string name="update_ready">Build %1$d installeren</string>
+    <string name="update_ready_description">Gedownload en geverifieerd. Tik nogmaals als de installatievraag van Android niet verscheen.</string>
+    <string name="update_auto">Dagelijks controleren op updates</string>
+    <string name="update_auto_description">Laat het je weten als er een nieuwe build is</string>
+    <string name="update_unknown_apps_note">Builds komen uit de GitHub-releases van de app en worden gecontroleerd met de ondertekeningssleutel van deze app. De eerste keer vraagt Android je om installatie van onbekende apps vanuit %1$s toe te staan.</string>
+    <string name="update_release_page">Nieuwste build op GitHub</string>
+    <string name="update_allow_notifications">Meldingen toestaan</string>
+    <string name="update_allow_notifications_description">Zodat de dagelijkse controle je over nieuwe builds kan vertellen</string>
+    <string name="update_channel">App-updates</string>
+    <string name="update_notification_title">Build %1$d is beschikbaar</string>
+    <string name="update_notification_text">Tik om te downloaden en te installeren</string>
+    <string name="whats_new_title">Wat is er nieuw</string>
+    <string name="whats_new_title_build">Nieuw in build %1$d</string>
+    <string name="whats_new_title_version">Nieuw in %1$s</string>
+    <string name="whats_new_row_description">De wijzigingen in %1$s</string>
+    <string name="whats_new_switch">Nieuwe functies tonen na updates</string>
+    <string name="whats_new_switch_description">Opent de release-opmerkingen één keer na elke update</string>
+    <string name="whats_new_unavailable">De opmerkingen voor deze build kunnen nu niet worden geladen (offline, of er is een nieuwere build). Ze staan op de releasepagina.</string>
+    <string name="whats_new_none">Geen opmerkingen voor deze build.</string>
+    <string name="whats_new_release_page">Releasepagina</string>
+    <string name="whats_new_ok">Begrepen</string>
+    <string name="update_source">Updatekanaal</string>
+    <string name="update_source_description">Stabiel krijgt geteste releases; Nightly krijgt elke nieuwe build zodra die is samengevoegd</string>
+    <string name="update_source_stable">Stabiel</string>
+    <string name="update_source_nightly">Nightly</string>
+    <string name="update_ahead_of_stable">Je loopt voor op de nieuwste stabiele release (%1$s)</string>
+    <string name="update_available_version">Versie %1$s is beschikbaar</string>
+    <string name="update_ready_version">Versie %1$s installeren</string>
+    <string name="update_latest_release">Nieuwste release</string>
+    <string name="update_latest_release_description">De nieuwste stabiele release op GitHub</string>
+    <string name="update_latest_nightly">Nieuwste nightly build</string>
+    <string name="update_latest_nightly_description">De doorlopende feed-nightly-release op GitHub</string>
+</resources>

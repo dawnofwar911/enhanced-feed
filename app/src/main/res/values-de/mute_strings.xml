@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/mute_strings.xml; corrections welcome -->
+<resources>
+    <string name="mute_heading">Stummgeschaltete Wörter</string>
+    <string name="mute_add_heading">Wort oder Ausdruck stummschalten</string>
+    <string name="mute_note">Artikel, deren Titel oder Zusammenfassung es enthält, werden ausgeblendet. Groß-/Kleinschreibung egal, nur ganze Wörter: „F1“ blendet „F1 Qualifying“ aus, aber nicht „PF1000“.</string>
+    <string name="mute_field">Wort oder Ausdruck</string>
+    <string name="mute_field_hint">z. B. eine Serie, ein Team oder ein Spoiler</string>
+    <string name="mute_add">Stummschalten</string>
+    <string name="mute_from_story">Aus dem Artikel</string>
+    <string name="mute_for">Für</string>
+    <string name="mute_for_day">1 Tag</string>
+    <string name="mute_for_week">1 Woche</string>
+    <string name="mute_for_ever">Für immer</string>
+    <string name="mute_list_heading">Stummgeschaltet</string>
+    <string name="mute_none">Nichts stummgeschaltet</string>
+    <string name="mute_until">Bis %1$s</string>
+    <string name="mute_until_forever">Dauerhaft</string>
+    <string name="mute_ended">Abgelaufen</string>
+    <string name="mute_remove">Stummschaltung für %1$s aufheben</string>
+    <string name="mute_story_menu">Wörter stummschalten…</string>
+    <string name="mute_search">Artikel mit einem Wort oder Ausdruck ausblenden, für einen Tag, eine Woche oder dauerhaft</string>
+    <plurals name="mute_summary">
+        <item quantity="one">%d Wort oder Ausdruck stummgeschaltet</item>
+        <item quantity="other">%d Wörter oder Ausdrücke stummgeschaltet</item>
+    </plurals>
+    <string name="mute_summary_none">Artikel nach Wörtern ausblenden, auch gegen Spoiler</string>
+</resources>

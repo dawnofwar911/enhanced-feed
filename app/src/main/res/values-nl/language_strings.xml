@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/language_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_language">Taal</string>
+    <string name="settings_language_system">Taal van telefoon (%1$s)</string>
+    <string name="settings_language_old_android">Volgt de taal van de telefoon. Een eigen taal voor deze app kiezen kan vanaf Android 13.</string>
+    <string name="settings_language_search">De taal van de app, in de Android-instellingen voor deze app</string>
+    <string name="debug_report_write_failed">Kan het debugrapport niet schrijven</string>
+    <string name="debug_report_share_failed">Kan het deelmenu niet openen</string>
+</resources>
