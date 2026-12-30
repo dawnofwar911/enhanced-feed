@@ -48,6 +48,7 @@ import android.window.OnBackInvokedDispatcher
 import androidx.lifecycle.Lifecycle
 import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
 import dev.dawnofwar911.enhancedfeed.FeedSettingsActivity
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.StoryTabActivity
 import dev.dawnofwar911.enhancedfeed.blur.EffectiveGlass
@@ -1181,6 +1182,12 @@ internal class FeedOverlayWindow(
     fun openSettings() {
         backFromSettings = true
         startFromOverlay(FeedSettingsActivity.intent(context, overlay = true), "Feed settings")
+    }
+
+    /** The three-dot menu's Settings: the settings home, translucent like [openSettings]. */
+    fun openSettingsHome() {
+        backFromSettings = true
+        startFromOverlay(FeedSettingsActivity.intent(context, overlay = true, route = SettingsRoute.HOME), "Settings")
     }
 
     fun openInterests() {
