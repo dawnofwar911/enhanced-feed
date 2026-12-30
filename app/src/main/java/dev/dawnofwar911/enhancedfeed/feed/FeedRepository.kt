@@ -138,10 +138,20 @@ class FeedRepository private constructor(private val context: Context) {
         return base.copy(items = kept, newStories = PendingStories.hasFresh(ranked, pendingNew, kept))
     }
 
+    private var muteCache: Pair<List<MutedWord>, (String) -> Boolean>? = null
+
+    /** The muted-words matcher for the current list, built once per change of the list. */
+    private fun muteMatcher(): (String) -> Boolean {
+        val words = store.mutedWords.value
+        muteCache?.let { (w, m) -> if (w === words) return m }
+        return MuteWords.matcher(words, System.currentTimeMillis()).also { muteCache = words to it }
+    }
+
     /** Whether a card already on screen may stay: not hidden, its source on, its outlet not muted. */
     private fun visible(cluster: FeedCluster): Boolean {
         val lead = cluster.lead
         if (lead.id in store.hidden.value) return false
+        if (MuteWords.mutes(muteMatcher(), lead.title, lead.summary)) return false
         if (store.sources.value.none { it.id == lead.sourceId && it.enabled }) return false
         return store.weight(FeedStore.publisherKey(lead.publisher)) > 0.0
     }
@@ -202,7 +212,7 @@ class FeedRepository private constructor(private val context: Context) {
             }
         }
         // Learning or hidden stories changed: re-rank what we have.
-        combine(store.interests, store.hidden, store.sources) { _, _, _ -> }
+        combine(store.interests, store.hidden, store.sources, store.mutedWords) { _, _, _, _ -> }
             .drop(1)
             .onEach {
                 val ranked = withContext(Dispatchers.Default) { rerank(raw) }
@@ -233,7 +243,11 @@ class FeedRepository private constructor(private val context: Context) {
     /** Clustering compares every pair of stories, so this runs off the main thread. */
     private fun rerank(items: List<FeedItem>): List<FeedCluster> {
         val enabled = store.sources.value.filter { it.enabled }.mapTo(HashSet()) { it.id }
-        return FeedRanker.rank(items.filter { it.sourceId in enabled }, store.interests.value.scorer(System.currentTimeMillis()), store.hidden.value)
+        val now = System.currentTimeMillis()
+        // Settings › Your feed › Muted words: a story whose title or summary has one never shows.
+        val muted = MuteWords.matcher(store.mutedWords.value, now)
+        val shown = items.filter { it.sourceId in enabled && !MuteWords.mutes(muted, it.title, it.summary) }
+        return FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value)
     }
 
     /**

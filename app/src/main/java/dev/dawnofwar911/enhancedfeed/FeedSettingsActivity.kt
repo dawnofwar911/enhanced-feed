@@ -30,6 +30,7 @@ import dev.dawnofwar911.enhancedfeed.setup.WhatsNewAfterUpdate
 import dev.dawnofwar911.enhancedfeed.ui.FeedTheme
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsApp
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsDeepLinks
+import dev.dawnofwar911.enhancedfeed.ui.settings.MutedWordsPrefill
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute
 
 /**
@@ -44,6 +45,7 @@ open class FeedSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) intent?.getStringExtra(EXTRA_MUTE_TITLE)?.let { MutedWordsPrefill.title = it }
         val start = SettingsRoute.fromName(intent?.getStringExtra(EXTRA_ROUTE))
             ?: if (intent?.getBooleanExtra(EXTRA_INTERESTS, false) == true) SettingsRoute.YOUR_INTERESTS else SettingsRoute.HOME
         // The update notification opens About and downloads and installs the new build.
@@ -88,6 +90,11 @@ open class FeedSettingsActivity : ComponentActivity() {
 
         private const val EXTRA_INTERESTS = "interests"
         private const val EXTRA_ROUTE = "route"
+        private const val EXTRA_MUTE_TITLE = "mute_title"
+
+        /** A story's "Mute words…": Muted words on their own with the story's names offered. */
+        fun muteWordsIntent(context: Context, title: String, overlay: Boolean = false): Intent =
+            intent(context, overlay, SettingsDeepLinks.MUTE_WORDS).putExtra(EXTRA_MUTE_TITLE, title.take(500))
 
         /** Opens "Your interests" on its own, back returns to the feed (over the -1 page with [overlay]). */
         fun interestsIntent(context: Context, overlay: Boolean = false): Intent =

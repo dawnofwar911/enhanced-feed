@@ -106,6 +106,7 @@ internal class FeedPanelView(
 
     override fun openInterests() = overlay.openInterests()
     override fun openSaved() = overlay.openSaved()
+    override fun openMuteWords(title: String) = overlay.openMuteWords(title)
     override fun startActivityFromFeed(intent: android.content.Intent) = overlay.startActivityFromFeed(intent)
 
     override fun onStripBounds(bounds: Rect?) {

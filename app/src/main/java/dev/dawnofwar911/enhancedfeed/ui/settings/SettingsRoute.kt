@@ -26,6 +26,7 @@ enum class SettingsRoute(val parent: SettingsRoute?) {
     TOPICS(YOUR_FEED),
     PUBLICATIONS(YOUR_FEED),
     SAVED(YOUR_FEED),
+    MUTED_WORDS(YOUR_FEED),
     INTERESTS(HOME),
     YOUR_INTERESTS(INTERESTS),
     TOP_STRIP(HOME),

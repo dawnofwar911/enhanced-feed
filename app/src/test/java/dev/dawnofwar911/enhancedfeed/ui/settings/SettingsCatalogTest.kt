@@ -24,6 +24,7 @@ import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.HOME
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.INTERESTS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.LAUNCHER
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.LOOK
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.MUTED_WORDS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.OTHER_LAUNCHERS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.PUBLICATIONS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.SAVED
@@ -48,7 +49,7 @@ class SettingsCatalogTest {
     fun navigationTreeIsTheApprovedOne() {
         val tree = mapOf(
             HOME to listOf(YOUR_FEED, INTERESTS, TOP_STRIP, LOOK, LAUNCHER, ABOUT),
-            YOUR_FEED to listOf(TOPICS, PUBLICATIONS, SAVED),
+            YOUR_FEED to listOf(TOPICS, PUBLICATIONS, SAVED, MUTED_WORDS),
             INTERESTS to listOf(YOUR_INTERESTS),
             TOP_STRIP to listOf(FOOTBALL),
             FOOTBALL to listOf(ADD_TEAM),
@@ -100,7 +101,7 @@ class SettingsCatalogTest {
     fun searchCoversEveryStoredPreference() {
         // Every preference a user can change in the settings, by its stored key (keys never change).
         val stored = setOf(
-            "sources", "saved_stories", "learning_v2",
+            "sources", "saved_stories", "learning_v2", "muted_words",
             "strip_football", "strip_f1", "strip_weather", "strip_saved", "strip_order", "smartspace_football_teams",
             "pref_colourSource", "text_size", "lighter_feed", "haptics", "time_format", "temperature_unit",
             "pref_glassBlurEnabled", "pref_glassBlurStyle", "background_opacity",
