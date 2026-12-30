@@ -73,7 +73,6 @@
     <string name="feed_permissions_heading">Permissions</string>
     <string name="feed_allow_contacts">Greet you by name</string>
     <string name="feed_allow_contacts_description">Reads only your own contact card (\"Me\")</string>
-    <string name="feed_about_heading">About</string>
     <string name="settings_motion_log">Motion log</string>
     <string name="settings_motion_log_description">Shows a frame counter and the page motion\'s state at the top of the settings, and logs every transition frame to the debug logs, so a screen recording can be matched to the code</string>
     <string name="feed_copy_diagnostics">Copy feed diagnostics</string>

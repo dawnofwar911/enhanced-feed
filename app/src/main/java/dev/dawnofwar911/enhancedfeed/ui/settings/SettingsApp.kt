@@ -336,14 +336,20 @@ private fun SettingsPage(route: SettingsRoute, navigator: SettingsNavigator) {
     when (route) {
         SettingsRoute.HOME -> SettingsHome(navigator = navigator, selected = null, twoPane = false)
         SettingsRoute.YOUR_FEED -> YourFeedSettings(navigator)
+        SettingsRoute.TOPICS -> TopicsSettings(navigator)
+        SettingsRoute.PUBLICATIONS -> PublicationsSettings(navigator)
         SettingsRoute.SAVED -> SavedStoriesScreen(navigator)
         SettingsRoute.INTERESTS -> InterestsLearningSettings(navigator)
         SettingsRoute.YOUR_INTERESTS -> InterestsScreen(onBack = navigator.back)
         SettingsRoute.TOP_STRIP -> TopStripSettings(navigator)
-        SettingsRoute.FOOTBALL_TEAMS -> GlanceFootballTeamsPreferences(onBack = navigator.back)
+        SettingsRoute.FOOTBALL -> FootballSettings(navigator)
+        SettingsRoute.ADD_TEAM -> AddTeamSettings(navigator)
         SettingsRoute.LOOK -> LookSettings(navigator)
+        SettingsRoute.GLASS -> GlassSettings(navigator)
         SettingsRoute.LAUNCHER -> LauncherSettings(navigator)
+        SettingsRoute.OTHER_LAUNCHERS -> OtherLaunchersSettings(navigator)
         SettingsRoute.ABOUT -> AboutSettings(navigator)
+        SettingsRoute.UPDATES -> UpdateSettings(navigator)
         SettingsRoute.SEARCH -> SettingsSearchScreen(navigator)
     }
 }
