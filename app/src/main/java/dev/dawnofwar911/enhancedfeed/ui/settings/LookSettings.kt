@@ -28,11 +28,15 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ListItemDefaults
@@ -71,13 +75,95 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
- * Settings > Look: the glass background and its style (Origami's Glass & blur, which lived in the
- * launcher's own settings), the backdrop's transparency, what the wallpaper needs for glass, light
- * and dark, and the greeting. A launcher that sends its own glass (host glass) overrides the glass
- * settings key by key while the feed is its -1 page; the page says so.
+ * Settings > Look: Colours (only while Origami is home), light and dark, the background (Glass &
+ * wallpaper, its own page), reading and touch (text size, the lighter feed, vibrate on taps) and the
+ * greeting.
  */
 @Composable
 fun LookSettings(navigator: SettingsNavigator) {
+    val context = LocalContext.current
+    val store = remember { FeedStore.get(context.applicationContext) }
+    val prefs = remember { FeedPrefs.get(context) }
+    val glassOn by prefs.glassBlurEnabled.flow.collectAsState(initial = remember { prefs.glassBlurEnabled.getBlocking() })
+    val glassStyle by prefs.glassBlurStyle.flow.collectAsState(initial = remember { prefs.glassBlurStyle.getBlocking() })
+    val host by HostGlass.active.collectAsState()
+    val resumes by FeedSettingsActivity.resumes.collectAsState()
+    val opacitySetting by store.backgroundOpacity.collectAsState()
+    val systemDark = isSystemInDarkTheme()
+    val dark = FeedDarkness.resolve(systemDark, host?.dark, host?.enabled ?: glassOn, host?.tint)
+    val percent = if (opacitySetting < 0) {
+        if (systemDark) FeedStore.DEFAULT_OPACITY_DARK else FeedStore.DEFAULT_OPACITY_LIGHT
+    } else {
+        opacitySetting
+    }
+    val liquid = glassStyle == FeedPrefs.GLASS_STYLE_LIQUID
+    val glassSummary = when {
+        host != null -> stringResource(R.string.settings_look_summary_host) +
+            if (liquid) " · " + stringResource(R.string.settings_glass_style_liquid).lowercase() else ""
+        !glassOn -> stringResource(R.string.settings_look_summary_solid)
+        liquid -> stringResource(R.string.settings_look_summary_liquid, percent)
+        else -> stringResource(R.string.settings_look_summary_glass, percent)
+    }
+
+    var contactsTick by remember { mutableIntStateOf(0) }
+    val contacts = remember(resumes, contactsTick) {
+        context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+    }
+    val askContacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { contactsTick++ }
+
+    PreferenceLayout(label = stringResource(R.string.fold_feed_look_heading), onBack = navigator.back) {
+        ColoursGroup()
+
+        PreferenceGroup {
+            PreferenceTemplate(
+                modifier = Modifier.searchTarget(SettingsOption.THEME),
+                title = { Text(stringResource(R.string.settings_theme)) },
+                description = {
+                    Text(
+                        stringResource(
+                            if (host?.dark != null) R.string.settings_theme_follows_launcher else R.string.settings_theme_follows_system,
+                            stringResource(if (dark) R.string.settings_theme_dark else R.string.settings_theme_light),
+                        ),
+                    )
+                },
+                startWidget = { PreferenceIcon(if (dark) Icons.Rounded.DarkMode else Icons.Rounded.LightMode) },
+            )
+        }
+
+        PreferenceGroup(heading = stringResource(R.string.settings_look_background)) {
+            PagePreference(
+                label = stringResource(R.string.settings_glass_wallpaper),
+                summary = glassSummary,
+                icon = Icons.Rounded.BlurOn,
+                onClick = { navigator.open(SettingsRoute.GLASS) },
+            )
+        }
+
+        ReadingTouchGroup(store)
+
+        PreferenceGroup(heading = stringResource(R.string.settings_greeting)) {
+            PreferenceTemplate(
+                modifier = Modifier.searchTarget(SettingsOption.GREETING),
+                title = { Text(stringResource(R.string.feed_allow_contacts)) },
+                description = {
+                    Text(stringResource(if (contacts) R.string.settings_permission_allowed else R.string.feed_allow_contacts_description))
+                },
+                startWidget = { PreferenceIcon(Icons.Rounded.Person) },
+                enabled = !contacts,
+                onClick = { askContacts.launch(Manifest.permission.READ_CONTACTS) },
+            )
+        }
+    }
+}
+
+/**
+ * Look › Glass & wallpaper: the glass background (Origami's Glass & blur, which lived in the
+ * launcher's own settings) as the page's main switch, its style and the backdrop's opacity, and what
+ * the wallpaper needs for glass (only while something is missing). A launcher that sends its own
+ * glass (host glass) overrides these key by key while the feed is its -1 page; the page says so.
+ */
+@Composable
+fun GlassSettings(navigator: SettingsNavigator) {
     val context = LocalContext.current
     val store = remember { FeedStore.get(context.applicationContext) }
     val prefs = remember { FeedPrefs.get(context) }
@@ -95,15 +181,10 @@ fun LookSettings(navigator: SettingsNavigator) {
         opacitySetting
     }
     val hostOpacity = host?.opacity
-    val dark = FeedDarkness.resolve(systemDark, host?.dark, host?.enabled ?: glassOn, host?.tint)
+    val glassShown = glassOn || host?.enabled == true
+    val liquid = glassStyle == FeedPrefs.GLASS_STYLE_LIQUID
 
-    var contactsTick by remember { mutableIntStateOf(0) }
-    val contacts = remember(resumes, contactsTick) {
-        context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
-    }
-    val askContacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { contactsTick++ }
-
-    PreferenceLayout(label = stringResource(R.string.fold_feed_look_heading), onBack = navigator.back) {
+    PreferenceLayout(label = stringResource(R.string.settings_glass_wallpaper), onBack = navigator.back) {
         if (host != null) {
             WarningPreference(
                 text = stringResource(R.string.feed_glass_follows_launcher),
@@ -112,92 +193,65 @@ fun LookSettings(navigator: SettingsNavigator) {
             )
         }
 
-        ColoursGroup()
+        MainSwitchPreference(
+            checked = glassOn,
+            onCheckedChange = { on -> scope.launch { prefs.glassBlurEnabled.set(on) } },
+            label = stringResource(R.string.feed_glass_background),
+            modifier = Modifier.searchTarget(SettingsOption.GLASS_BACKGROUND),
+        )
 
-        PreferenceGroup(heading = stringResource(R.string.settings_look_background)) {
-            SwitchPreference(
-                checked = glassOn,
-                onCheckedChange = { on -> scope.launch { prefs.glassBlurEnabled.set(on) } },
-                label = stringResource(R.string.feed_glass_background),
-                description = stringResource(R.string.feed_glass_background_description),
+        // The options apply only while glass is on (or the launcher's glass is): shown, but disabled when off.
+        PreferenceGroup(heading = stringResource(R.string.settings_glass_heading)) {
+            SegmentedPreference(
+                label = stringResource(R.string.settings_glass_style),
+                entries = listOf(
+                    ListPreferenceEntry(FeedPrefs.GLASS_STYLE_STANDARD, stringResource(R.string.settings_glass_style_standard)),
+                    ListPreferenceEntry(FeedPrefs.GLASS_STYLE_LIQUID, stringResource(R.string.settings_glass_style_liquid)),
+                ),
+                value = if (liquid) FeedPrefs.GLASS_STYLE_LIQUID else FeedPrefs.GLASS_STYLE_STANDARD,
+                onValueChange = { v -> scope.launch { prefs.glassBlurStyle.set(v) } },
+                enabled = glassOn,
+                description = if (liquid) stringResource(R.string.settings_glass_style_liquid_description) else null,
+                modifier = Modifier.searchTarget(SettingsOption.GLASS_STYLE),
             )
-            ExpandAndShrink(visible = glassOn) {
-                ListPreference(
-                    entries = listOf(
-                        ListPreferenceEntry(FeedPrefs.GLASS_STYLE_STANDARD, stringResource(R.string.settings_glass_style_standard)),
-                        ListPreferenceEntry(
-                            FeedPrefs.GLASS_STYLE_LIQUID,
-                            stringResource(R.string.settings_glass_style_liquid),
-                            stringResource(R.string.settings_glass_style_liquid_description),
-                        ),
-                    ),
-                    value = if (glassStyle == FeedPrefs.GLASS_STYLE_LIQUID) FeedPrefs.GLASS_STYLE_LIQUID else FeedPrefs.GLASS_STYLE_STANDARD,
-                    onValueChange = { v -> scope.launch { prefs.glassBlurStyle.set(v) } },
-                    label = stringResource(R.string.settings_glass_style),
+            if (hostOpacity != null) {
+                PreferenceTemplate(
+                    modifier = Modifier.searchTarget(SettingsOption.BACKGROUND_OPACITY),
+                    title = { Text(stringResource(R.string.fold_feed_background_opacity)) },
+                    description = { Text(stringResource(R.string.settings_opacity_host, (hostOpacity * 100).roundToInt())) },
+                    enabled = false,
                 )
-            }
-            ExpandAndShrink(visible = glassOn || host?.enabled == true) {
-                if (hostOpacity != null) {
-                    PreferenceTemplate(
-                        title = { Text(stringResource(R.string.fold_feed_background_opacity)) },
-                        description = { Text(stringResource(R.string.settings_opacity_host, (hostOpacity * 100).roundToInt())) },
-                        enabled = false,
-                    )
-                } else {
-                    SliderPreference(
-                        label = stringResource(R.string.fold_feed_background_opacity),
-                        value = opacityValue,
-                        onValueChangeFinished = { store.setBackgroundOpacity(it) },
-                        valueRange = FeedStore.MIN_OPACITY..FeedStore.MAX_OPACITY,
-                        step = 1,
-                        showUnit = "%",
-                    )
-                }
+            } else {
+                SliderPreference(
+                    label = stringResource(R.string.fold_feed_background_opacity),
+                    value = opacityValue,
+                    onValueChangeFinished = { store.setBackgroundOpacity(it) },
+                    valueRange = FeedStore.MIN_OPACITY..FeedStore.MAX_OPACITY,
+                    step = 1,
+                    showUnit = "%",
+                    enabled = glassShown,
+                    modifier = Modifier.searchTarget(SettingsOption.BACKGROUND_OPACITY),
+                )
             }
         }
 
         // What glass needs from the wallpaper (Origami's GlassWallpaperGroup), only while something is missing.
-        if (glassOn || host?.enabled == true) GlassWallpaperGroup(prefs, resumes)
-
-        ReadingComfortGroup(store)
-
-        PreferenceGroup(heading = stringResource(R.string.settings_look_theme)) {
-            PreferenceTemplate(
-                title = { Text(stringResource(R.string.settings_theme)) },
-                description = {
-                    Text(
-                        stringResource(
-                            if (host?.dark != null) R.string.settings_theme_follows_launcher else R.string.settings_theme_follows_system,
-                            stringResource(if (dark) R.string.settings_theme_dark else R.string.settings_theme_light),
-                        ),
-                    )
-                },
-                startWidget = { PreferenceIcon(if (dark) Icons.Rounded.DarkMode else Icons.Rounded.LightMode) },
-            )
-            PreferenceTemplate(
-                title = { Text(stringResource(R.string.feed_allow_contacts)) },
-                description = {
-                    Text(stringResource(if (contacts) R.string.settings_permission_allowed else R.string.feed_allow_contacts_description))
-                },
-                startWidget = { PreferenceIcon(Icons.Rounded.Person) },
-                enabled = !contacts,
-                onClick = { askContacts.launch(Manifest.permission.READ_CONTACTS) },
-            )
-        }
+        if (glassShown) GlassWallpaperGroup(prefs, resumes)
     }
 }
 
 /**
- * Reading comfort: the size of card titles and summaries, the lighter feed (no pictures, compact
+ * Reading & touch: the size of card titles and summaries, the lighter feed (no pictures, compact
  * cards: less data and less to look at) and touch feedback on switches, pills and chips.
  */
 @Composable
-private fun ReadingComfortGroup(store: FeedStore) {
+private fun ReadingTouchGroup(store: FeedStore) {
     val textSize by store.textSize.collectAsState()
     val light by store.lighterFeed.collectAsState()
     val haptics by store.haptics.collectAsState()
-    PreferenceGroup(heading = stringResource(R.string.settings_reading_comfort)) {
-        ListPreference(
+    PreferenceGroup(heading = stringResource(R.string.settings_reading_touch)) {
+        SegmentedPreference(
+            label = stringResource(R.string.settings_text_size),
             entries = listOf(
                 ListPreferenceEntry(TextSize.SMALL, stringResource(R.string.settings_text_size_small)),
                 ListPreferenceEntry(TextSize.DEFAULT, stringResource(R.string.settings_text_size_default)),
@@ -205,20 +259,22 @@ private fun ReadingComfortGroup(store: FeedStore) {
             ),
             value = textSize,
             onValueChange = { store.setTextSize(it) },
-            label = stringResource(R.string.settings_text_size),
-            icon = Icons.Rounded.FormatSize,
+            modifier = Modifier.searchTarget(SettingsOption.TEXT_SIZE),
         )
         SwitchPreference(
             checked = light,
             onCheckedChange = { store.setLighterFeed(it) },
             label = stringResource(R.string.settings_lighter_feed),
             description = stringResource(R.string.settings_lighter_feed_description),
+            icon = Icons.Rounded.DataSaverOn,
+            modifier = Modifier.searchTarget(SettingsOption.LIGHTER_FEED),
         )
         SwitchPreference(
             checked = haptics,
             onCheckedChange = { store.setHaptics(it) },
             label = stringResource(R.string.settings_haptics),
-            description = stringResource(R.string.settings_haptics_description),
+            icon = Icons.Rounded.Vibration,
+            modifier = Modifier.searchTarget(SettingsOption.HAPTICS),
         )
     }
 }
@@ -256,6 +312,7 @@ private fun GlassWallpaperGroup(prefs: FeedPrefs, tick: Int) {
                 ) {
                     if (showAccess) {
                         PreferenceTemplate(
+                            modifier = Modifier.searchTarget(SettingsOption.WALLPAPER_ACCESS),
                             title = { Text(stringResource(R.string.glass_wallpaper_access_label)) },
                             description = {
                                 Text(stringResource(if (noWindowBlur) R.string.glass_wallpaper_access_required_description else R.string.glass_wallpaper_only_description))
@@ -304,12 +361,16 @@ private fun GlassWallpaperGroup(prefs: FeedPrefs, tick: Int) {
                                 if (shizukuRunning || captureOn) R.string.glass_live_wallpaper_capture_description else R.string.glass_live_wallpaper_capture_no_shizuku,
                             ),
                             enabled = shizukuRunning || captureOn,
+                            modifier = Modifier.searchTarget(SettingsOption.LIVE_WALLPAPER_CAPTURE),
                         )
                         ExpandAndShrink(visible = captureOn) {
-                            FrameRateRow(fps) { scope.launch { prefs.glassLiveWallpaperFps.set(it) } }
+                            FrameRateRow(fps, Modifier.searchTarget(SettingsOption.LIVE_WALLPAPER_FPS)) {
+                                scope.launch { prefs.glassLiveWallpaperFps.set(it) }
+                            }
                         }
                     }
                 }
+                PreferenceGroupDescription(stringResource(R.string.settings_wallpaper_note))
             }
         }
     }
@@ -317,13 +378,14 @@ private fun GlassWallpaperGroup(prefs: FeedPrefs, tick: Int) {
 
 /** Origami's live wallpaper frame rate list: match the display, or one of its refresh rates. */
 @Composable
-private fun FrameRateRow(value: Int, onChange: (Int) -> Unit) {
+private fun FrameRateRow(value: Int, modifier: Modifier = Modifier, onChange: (Int) -> Unit) {
     val context = LocalContext.current
     val choices = remember { listOf(0) + LiveWallpaperCapture.frameRateChoices(context) }
     var open by remember { mutableStateOf(false) }
     @Composable
     fun label(fps: Int) = if (fps == 0) stringResource(R.string.glass_live_wallpaper_fps_display) else stringResource(R.string.glass_live_wallpaper_fps_value, fps)
     PreferenceTemplate(
+        modifier = modifier,
         title = { Text(stringResource(R.string.glass_live_wallpaper_fps_label)) },
         description = { Text(label(value)) },
         endWidget = {
@@ -341,9 +403,10 @@ private fun FrameRateRow(value: Int, onChange: (Int) -> Unit) {
 }
 
 /**
- * Look › Colours: System (the default) or the launcher's. Shown only while Origami is the default home
- * app (re-checked on every resume and on Origami's colour broadcast); otherwise hidden and System is
- * used, with the stored choice kept so it comes back with Origami.
+ * Look › Colours: System (the default) or the launcher's, as a radio group on the page. Shown only
+ * while Origami is the default home app (re-checked on every resume and on Origami's colour
+ * broadcast); otherwise hidden and System is used, with the stored choice kept so it comes back with
+ * Origami. An Origami that doesn't publish its colours yet leaves the app on System, silently.
  */
 @Composable
 private fun ColoursGroup() {
@@ -353,23 +416,21 @@ private fun ColoursGroup() {
     val pref = rememberColourPref()
     val state = rememberColourState(pref)
     if (state.choice == ColourChoice.SYSTEM_HIDDEN) return
-    PreferenceGroup(heading = stringResource(R.string.settings_group_colours)) {
-        ListPreference(
-            entries = listOf(
-                ListPreferenceEntry(ColourSource.SYSTEM, stringResource(R.string.settings_colours_system)),
-                ListPreferenceEntry(ColourSource.LAUNCHER, stringResource(R.string.settings_colours_launcher)),
-            ),
-            value = if (pref == ColourSource.LAUNCHER) ColourSource.LAUNCHER else ColourSource.SYSTEM,
-            onValueChange = { v -> scope.launch { prefs.colourSource.set(v) } },
-            label = stringResource(R.string.settings_colours),
-            description = when (state.choice) {
-                ColourChoice.LAUNCHER -> stringResource(R.string.settings_colours_launcher) + "\n" +
-                    stringResource(R.string.settings_colours_launcher_on)
-                ColourChoice.LAUNCHER_UNAVAILABLE -> stringResource(R.string.settings_colours_launcher) + "\n" +
-                    stringResource(R.string.settings_colours_launcher_unavailable)
-                else -> stringResource(R.string.settings_colours_system) + "\n" +
-                    stringResource(R.string.settings_colours_system_on)
-            },
+    val launcher = pref == ColourSource.LAUNCHER
+    PreferenceGroup(
+        heading = stringResource(R.string.settings_group_colours),
+        modifier = Modifier.selectableGroup().searchTarget(SettingsOption.COLOURS),
+    ) {
+        RadioPreference(
+            selected = !launcher,
+            onClick = { scope.launch { prefs.colourSource.set(ColourSource.SYSTEM) } },
+            label = stringResource(R.string.settings_colours_system),
+            description = stringResource(R.string.settings_colours_system_summary),
+        )
+        RadioPreference(
+            selected = launcher,
+            onClick = { scope.launch { prefs.colourSource.set(ColourSource.LAUNCHER) } },
+            label = stringResource(R.string.settings_colours_launcher),
         )
     }
 }

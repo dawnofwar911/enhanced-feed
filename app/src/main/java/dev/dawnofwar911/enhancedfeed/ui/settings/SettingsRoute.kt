@@ -16,20 +16,27 @@
 package dev.dawnofwar911.enhancedfeed.ui.settings
 
 /**
- * Every page of Enhanced Feed's settings. The categories on the home page are the routes whose
- * parent is [HOME]; the others are pages inside a category. Pure Kotlin, unit tested on the JVM.
+ * Every page of Enhanced Feed's settings, as a tree (docs/SETTINGS.md, "Structure"). The categories
+ * on the home page are the routes whose parent is [HOME]; the others are pages inside a category.
+ * Pure Kotlin, unit tested on the JVM (SettingsNavigationTest, SettingsCatalogTest).
  */
 enum class SettingsRoute(val parent: SettingsRoute?) {
     HOME(null),
     YOUR_FEED(HOME),
+    TOPICS(YOUR_FEED),
+    PUBLICATIONS(YOUR_FEED),
     SAVED(YOUR_FEED),
     INTERESTS(HOME),
     YOUR_INTERESTS(INTERESTS),
     TOP_STRIP(HOME),
-    FOOTBALL_TEAMS(TOP_STRIP),
+    FOOTBALL(TOP_STRIP),
+    ADD_TEAM(FOOTBALL),
     LOOK(HOME),
+    GLASS(LOOK),
     LAUNCHER(HOME),
+    OTHER_LAUNCHERS(LAUNCHER),
     ABOUT(HOME),
+    UPDATES(ABOUT),
     SEARCH(HOME),
     ;
 
@@ -40,6 +47,17 @@ enum class SettingsRoute(val parent: SettingsRoute?) {
             parent == HOME -> this
             else -> parent?.category
         }
+
+    /** The pages from the category down to this one ("Look › Glass & wallpaper"); empty for home and search. */
+    val trail: List<SettingsRoute>
+        get() = if (this == HOME || this == SEARCH) {
+            emptyList()
+        } else {
+            generateSequence(this) { it.parent }.takeWhile { it != HOME }.toList().reversed()
+        }
+
+    /** The pages opened from this one. */
+    val children: List<SettingsRoute> get() = entries.filter { it.parent == this && it != SEARCH }
 
     companion object {
         /** The home page's categories, in the order it lists them. */
@@ -74,12 +92,23 @@ object SettingsStack {
         return if (path.first() == SettingsRoute.HOME) path else listOf(SettingsRoute.HOME) + path
     }
 
-    /** Opens [route]: a category (or search) from anywhere replaces what was open below home. */
-    fun push(stack: List<SettingsRoute>, route: SettingsRoute): List<SettingsRoute> = when {
-        stack.lastOrNull() == route -> stack
-        route == SettingsRoute.HOME -> listOf(SettingsRoute.HOME)
-        route.parent == SettingsRoute.HOME -> initial(route)
-        else -> stack + route
+    /**
+     * Opens [route]. A category (or search) from anywhere replaces what was open below home. A page
+     * opened from its parent goes on top of it. A search result goes on top of search, so back
+     * returns to the results. Any other page (a health check fix from home) opens with the pages
+     * above it ([initial]), so back walks up through them: Top strip › Football › Add a team.
+     */
+    fun push(stack: List<SettingsRoute>, route: SettingsRoute): List<SettingsRoute> {
+        val parent = route.parent
+        return when {
+            stack.lastOrNull() == route -> stack
+            route == SettingsRoute.HOME -> listOf(SettingsRoute.HOME)
+            route == SettingsRoute.SEARCH -> initial(route)
+            stack.lastOrNull() == SettingsRoute.SEARCH -> stack + route
+            parent == SettingsRoute.HOME -> initial(route)
+            parent != null && parent in stack -> stack.subList(0, stack.indexOf(parent) + 1) + route
+            else -> initial(route)
+        }
     }
 
     /**
@@ -116,7 +145,14 @@ object SettingsStack {
  * titles that contain it. Pure Kotlin, unit tested on the JVM.
  */
 object SettingsSearch {
-    data class Entry(val title: String, val summary: String, val route: SettingsRoute, val keywords: String = "")
+    data class Entry(
+        val title: String,
+        val summary: String,
+        val route: SettingsRoute,
+        val keywords: String = "",
+        /** The row the result highlights when it opens [route]. */
+        val option: SettingsOption? = null,
+    )
 
     fun filter(entries: List<Entry>, query: String): List<Entry> {
         val q = query.trim().lowercase()

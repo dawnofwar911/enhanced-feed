@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.dawnofwar911.enhancedfeed.BuildConfig
@@ -44,23 +46,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Settings > About & troubleshooting: the version, the debug report and the source code. */
+/**
+ * Settings > About & troubleshooting: the version and source code, Updates (its own page), help
+ * (setup again, the health check) and troubleshooting (debug logs, the motion log, diagnostics).
+ */
 @Composable
 fun AboutSettings(navigator: SettingsNavigator) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val version = remember { "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})" }
     PreferenceLayout(label = stringResource(R.string.settings_about_troubleshooting), onBack = navigator.back) {
-        PreferenceGroup(heading = stringResource(R.string.feed_about_heading)) {
+        PreferenceGroup(heading = stringResource(R.string.app_name)) {
             PreferenceTemplate(
-                title = { Text(stringResource(R.string.app_name)) },
-                description = { Text(stringResource(R.string.settings_version, version)) },
+                modifier = Modifier.searchTarget(SettingsOption.VERSION),
+                title = { Text(stringResource(R.string.settings_version_label)) },
+                description = { Text(version) },
                 startWidget = { PreferenceIcon(Icons.Rounded.Info) },
             )
             ClickablePreference(
                 label = stringResource(R.string.settings_source_code),
                 subtitle = stringResource(R.string.settings_source_code_description),
                 icon = Icons.Rounded.Code,
+                modifier = Modifier.searchTarget(SettingsOption.SOURCE_CODE),
                 onClick = {
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -68,13 +75,21 @@ fun AboutSettings(navigator: SettingsNavigator) {
                 },
             )
         }
-        UpdatesGroup()
+        PreferenceGroup {
+            PagePreference(
+                label = stringResource(R.string.update_heading),
+                summary = updatesSummary(),
+                icon = Icons.Rounded.SystemUpdate,
+                onClick = { navigator.open(SettingsRoute.UPDATES) },
+            )
+        }
         val health by remember { SetupPrefs.healthCard(context) }.collectAsState()
         PreferenceGroup(heading = stringResource(R.string.settings_help)) {
             ClickablePreference(
                 label = stringResource(R.string.setup_run_again),
                 subtitle = stringResource(R.string.setup_run_again_description),
                 icon = Icons.Rounded.RestartAlt,
+                modifier = Modifier.searchTarget(SettingsOption.RUN_SETUP),
                 onClick = { runCatching { context.startActivity(SetupActivity.intent(context)) } },
             )
             SwitchPreference(
@@ -82,6 +97,7 @@ fun AboutSettings(navigator: SettingsNavigator) {
                 onCheckedChange = { SetupPrefs.setHealthCard(context, it) },
                 label = stringResource(R.string.health_switch),
                 description = stringResource(R.string.health_switch_description),
+                modifier = Modifier.searchTarget(SettingsOption.HEALTH_CHECK),
             )
         }
         PreferenceGroup(
@@ -92,6 +108,7 @@ fun AboutSettings(navigator: SettingsNavigator) {
                 label = stringResource(R.string.feed_share_debug_logs),
                 subtitle = stringResource(R.string.feed_share_debug_logs_description),
                 icon = Icons.Rounded.BugReport,
+                modifier = Modifier.searchTarget(SettingsOption.DEBUG_LOGS),
                 onClick = { scope.launch { FeedDebugReport.share(context) } },
             )
             SwitchPreference(
@@ -99,11 +116,13 @@ fun AboutSettings(navigator: SettingsNavigator) {
                 onCheckedChange = { SettingsMotionDebug.set(context, it) },
                 label = stringResource(R.string.settings_motion_log),
                 description = stringResource(R.string.settings_motion_log_description),
+                modifier = Modifier.searchTarget(SettingsOption.MOTION_LOG),
             )
             ClickablePreference(
                 label = stringResource(R.string.feed_copy_diagnostics),
                 subtitle = stringResource(R.string.settings_copy_diagnostics_description),
                 icon = Icons.Rounded.ContentCopy,
+                modifier = Modifier.searchTarget(SettingsOption.COPY_DIAGNOSTICS),
                 onClick = {
                     scope.launch {
                         val text = withContext(Dispatchers.IO) { FeedDiagnostics.statusText(context) }

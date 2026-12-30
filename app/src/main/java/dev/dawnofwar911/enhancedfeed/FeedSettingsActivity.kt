@@ -29,6 +29,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import dev.dawnofwar911.enhancedfeed.setup.WhatsNewAfterUpdate
 import dev.dawnofwar911.enhancedfeed.ui.FeedTheme
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsApp
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsDeepLinks
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute
 
 /**
@@ -90,14 +91,14 @@ open class FeedSettingsActivity : ComponentActivity() {
 
         /** Opens "Your interests" on its own, back returns to the feed (over the -1 page with [overlay]). */
         fun interestsIntent(context: Context, overlay: Boolean = false): Intent =
-            intent(context, overlay, SettingsRoute.YOUR_INTERESTS).putExtra(EXTRA_INTERESTS, true)
+            intent(context, overlay, SettingsDeepLinks.WHY_THIS_STORY).putExtra(EXTRA_INTERESTS, true)
 
         /**
          * Opens the settings at [route] (by default "Your feed", where Customise lands):
          * [OverlaySettingsActivity] from the launcher's -1 page, else this. A route other than
          * [SettingsRoute.HOME] opens on its own (no home behind it), so back returns to the feed.
          */
-        fun intent(context: Context, overlay: Boolean = false, route: SettingsRoute = SettingsRoute.YOUR_FEED): Intent =
+        fun intent(context: Context, overlay: Boolean = false, route: SettingsRoute = SettingsDeepLinks.CUSTOMISE): Intent =
             Intent(context, if (overlay) OverlaySettingsActivity::class.java else FeedSettingsActivity::class.java)
                 .putExtra(EXTRA_ROUTE, route.name)
     }
