@@ -21,7 +21,7 @@ package dev.dawnofwar911.enhancedfeed.update
  * which build is installed, which build an asset of the rolling nightly release is, and whether
  * that one is newer. No Android calls, so it runs in JVM unit tests (UpdateVersionTest).
  *
- * CI names each APK `EnhancedFeed-<branch>-<run number>-<short sha>.apk` and bakes the same run
+ * CI names each APK `EnhancedFeed-<branch>-<build number>-<short sha>.apk` (build number = run number + BUILD_NUMBER_OFFSET) and bakes the same run
  * number into versionCode and the short sha into versionName ("0.1.0-<sha>"). A local build has
  * versionCode 1 and versionName "0.1.0-local", which counts as "unknown", so any nightly is offered.
  */
