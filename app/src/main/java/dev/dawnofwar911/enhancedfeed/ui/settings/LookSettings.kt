@@ -34,6 +34,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.FormatSize
@@ -46,6 +48,8 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,6 +73,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.LineSpacing
 import dev.dawnofwar911.enhancedfeed.feed.ReadingFont
+import dev.dawnofwar911.enhancedfeed.feed.StoryTranslator
 import dev.dawnofwar911.enhancedfeed.feed.TemperatureUnit
 import dev.dawnofwar911.enhancedfeed.feed.TextSize
 import dev.dawnofwar911.enhancedfeed.feed.TimeFormat
@@ -259,6 +264,10 @@ fun GlassSettings(navigator: SettingsNavigator) {
 private fun ReadingTouchGroup(store: FeedStore) {
     val textSize by store.textSize.collectAsState()
     val reading by store.reading.collectAsState()
+    val translateMobileData by store.translateMobileData.collectAsState()
+    val scope = rememberCoroutineScope()
+    var downloadedLanguages by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { downloadedLanguages = StoryTranslator.downloadedCount() }
     val light by store.lighterFeed.collectAsState()
     val haptics by store.haptics.collectAsState()
     PreferenceGroup(heading = stringResource(R.string.settings_reading_touch)) {
@@ -302,6 +311,33 @@ private fun ReadingTouchGroup(store: FeedStore) {
             description = stringResource(R.string.settings_high_contrast_description),
             icon = Icons.Rounded.Contrast,
             modifier = Modifier.searchTarget(SettingsOption.HIGH_CONTRAST),
+        )
+        // A story's "Translate" (on-device ML Kit): where its language downloads may come from, and
+        // a way to free their space.
+        SwitchPreference(
+            checked = translateMobileData,
+            onCheckedChange = { store.setTranslateMobileData(it) },
+            label = stringResource(R.string.translate_mobile_data),
+            description = stringResource(R.string.translate_mobile_data_description),
+            icon = Icons.Rounded.Translate,
+            modifier = Modifier.searchTarget(SettingsOption.TRANSLATE_MOBILE_DATA),
+        )
+        ClickablePreference(
+            label = stringResource(R.string.translate_remove),
+            subtitle = if (downloadedLanguages > 0) {
+                pluralStringResource(R.plurals.translate_downloaded, downloadedLanguages, downloadedLanguages)
+            } else {
+                stringResource(R.string.translate_none_downloaded)
+            },
+            icon = Icons.Rounded.DeleteSweep,
+            enabled = downloadedLanguages > 0,
+            modifier = Modifier.searchTarget(SettingsOption.TRANSLATE_REMOVE),
+            onClick = {
+                scope.launch {
+                    StoryTranslator.removeDownloaded()
+                    downloadedLanguages = StoryTranslator.downloadedCount()
+                }
+            },
         )
         SwitchPreference(
             checked = light,
