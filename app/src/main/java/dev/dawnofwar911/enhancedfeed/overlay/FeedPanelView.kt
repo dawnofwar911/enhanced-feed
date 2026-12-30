@@ -102,6 +102,7 @@ internal class FeedPanelView(
     override fun openStory(item: FeedItem) = overlay.openStory(item)
     override fun openUrl(url: String) = overlay.openUrl(url)
     override fun openSettings() = overlay.openSettings()
+    override fun openSettingsHome() = overlay.openSettingsHome()
 
     override fun openInterests() = overlay.openInterests()
     override fun startActivityFromFeed(intent: android.content.Intent) = overlay.startActivityFromFeed(intent)

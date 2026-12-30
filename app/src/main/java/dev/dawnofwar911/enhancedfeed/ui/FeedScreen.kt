@@ -85,9 +85,9 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.ThumbDown
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Umbrella
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -667,7 +667,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                 look = look,
                                 weather = state.strip.filterIsInstance<StripItem.Weather>().firstOrNull(),
                                 onRefresh = { repo.refresh() },
-                                onCustomise = host::openSettings,
+                                onSettings = host::openSettingsHome,
                             )
                         }
                         if (state.strip.isNotEmpty()) {
@@ -845,7 +845,7 @@ private fun TextStyle.withShadow(shadow: Shadow?): TextStyle = if (shadow == nul
 // ---- Header ----
 
 @Composable
-private fun FeedHeader(look: FeedLook, weather: StripItem.Weather?, onRefresh: () -> Unit, onCustomise: () -> Unit) {
+private fun FeedHeader(look: FeedLook, weather: StripItem.Weather?, onRefresh: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     val name by produceState<String?>(initialValue = null) {
         value = withContext(Dispatchers.IO) { ownerFirstName(context) }
@@ -902,11 +902,12 @@ private fun FeedHeader(look: FeedLook, weather: StripItem.Weather?, onRefresh: (
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.fold_feed_settings_title)) },
-                    leadingIcon = { Icon(Icons.Rounded.Tune, null) },
+                    // The settings home (categories); "Customise" elsewhere opens Your feed.
+                    text = { Text(stringResource(R.string.fold_feed_settings)) },
+                    leadingIcon = { Icon(Icons.Rounded.Settings, null) },
                     onClick = {
                         menu = false
-                        onCustomise()
+                        onSettings()
                     },
                 )
             }

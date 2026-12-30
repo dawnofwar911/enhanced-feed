@@ -35,6 +35,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute
 import dev.dawnofwar911.enhancedfeed.blur.EffectiveGlass
 import dev.dawnofwar911.enhancedfeed.blur.FoldScreenWallpapers
 import dev.dawnofwar911.enhancedfeed.blur.GlassPowerSave
@@ -327,6 +328,10 @@ class FeedActivity : ComponentActivity(), FeedHost {
 
     override fun openSettings() {
         runCatching { startActivity(FeedSettingsActivity.intent(this)) }
+    }
+
+    override fun openSettingsHome() {
+        runCatching { startActivity(FeedSettingsActivity.intent(this, route = SettingsRoute.HOME)) }
     }
 
     override fun openInterests() {
