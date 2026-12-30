@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Share to Feed (another app's share sheet › Feed): share/ShareToFeedActivity. -->
+<resources>
+    <string name="share_to_feed_label">Save to Feed</string>
+    <string name="share_no_link">There\'s no link to save in what was shared</string>
+    <string name="share_save_story">Save story</string>
+    <string name="share_save_story_description">Keep it with your saved stories, to read later</string>
+    <string name="share_saved">Saved</string>
+    <string name="share_already_saved">Already in your saved stories</string>
+    <string name="share_add_publication">Add publication</string>
+    <string name="share_looking_for_feed">Looking for the site\'s feed…</string>
+    <string name="share_no_feed">This site has no RSS or Atom feed to follow</string>
+    <string name="share_already_following">%1$s is already in your publications</string>
+</resources>

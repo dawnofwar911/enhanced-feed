@@ -324,6 +324,15 @@ release without the build line is never offered. What's new strips the build lin
 Logic in `UpdateVersion` (`Channel`, `verdict`, `parseStable`, `installAllowed`), JVM-tested in
 `UpdateVersionTest`.
 
+## Share to Feed
+
+Not a setting: "Save to Feed" appears in other apps' share sheets for shared text with a link
+(`share/ShareToFeedActivity`). Its sheet has **Save story** (adds the link to Saved stories, which
+Your feed › Saved stories and the strip's Saved pill show; already saved: says so) and **Add
+publication** (enabled once the site's RSS/Atom feed is found and checked; a feed you already
+follow says so; adding it is the same as Publications › Add by link). Without a link it says so
+and closes.
+
 ## Backup & restore
 
 About › Backup & restore writes one JSON file (`feed/Backup.kt`, `"format": "enhanced-feed-backup"`,

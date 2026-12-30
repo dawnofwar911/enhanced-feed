@@ -23,6 +23,11 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   stories (with their details, or links only) to a JSON file you choose, and import one with a
   preview of what it holds before anything changes. No passwords, keys, location or learning.
 
+### Share to Feed
+- Share a link from any app to **Save to Feed**: a small sheet offers Save story (once; a link
+  already saved says so) and, when the site has an RSS or Atom feed, Add publication (a feed you
+  already follow says so).
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers

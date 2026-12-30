@@ -395,6 +395,15 @@ class FeedStore private constructor(private val context: Context) {
         }
     }
 
+    /** Saves a story shared from another app (Share to Feed); false when that link was already saved. */
+    fun saveShared(story: SavedStory): Boolean {
+        synchronized(this) {
+            if (SavedStories.contains(_saved.value, story.id, story.link)) return false
+            saveSaved(SavedStories.add(_saved.value, story))
+            return true
+        }
+    }
+
     fun unsave(id: String, link: String = id) {
         synchronized(this) { saveSaved(SavedStories.remove(_saved.value, id, link)) }
     }
