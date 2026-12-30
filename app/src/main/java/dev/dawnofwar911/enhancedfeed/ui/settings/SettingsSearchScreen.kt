@@ -33,10 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.R
+import dev.dawnofwar911.enhancedfeed.ui.rememberColourPref
+import dev.dawnofwar911.enhancedfeed.ui.theme.ColourChoice
+import dev.dawnofwar911.enhancedfeed.ui.theme.rememberColourState
 
 /**
  * Search across every setting (the search button on the settings home), in Origami's pill search
- * bar. A result opens the page the setting is on.
+ * bar. Each result shows where it is ("Look › Glass & wallpaper"); picking one opens that page with
+ * the search behind it (back returns to the results) and highlights the row ([SettingsHighlight]).
  */
 @Composable
 fun SettingsSearchScreen(navigator: SettingsNavigator) {
@@ -61,12 +65,16 @@ fun SettingsSearchScreen(navigator: SettingsNavigator) {
                 PreferenceGroupDescription(stringResource(R.string.settings_search_none))
             }
             if (results.isNotEmpty()) {
-                PreferenceGroup {
+                PreferenceGroup(heading = stringResource(R.string.settings_search_results)) {
                     results.forEach { entry ->
+                        val where = breadcrumb(entry.route)
                         PreferenceTemplate(
                             title = { Text(entry.title) },
-                            description = { Text(categoryName(entry.route) + " · " + entry.summary, maxLines = 2) },
-                            onClick = { navigator.open(entry.route) },
+                            description = { Text(where, maxLines = 2) },
+                            onClick = {
+                                SettingsHighlight.show(entry.option)
+                                navigator.open(entry.route)
+                            },
                         )
                     }
                 }
@@ -75,57 +83,95 @@ fun SettingsSearchScreen(navigator: SettingsNavigator) {
     }
 }
 
+/** Where a page is, from its category down: "Look › Glass & wallpaper". */
 @Composable
-private fun categoryName(route: SettingsRoute): String = stringResource(
-    when (route.category) {
+fun breadcrumb(route: SettingsRoute): String = route.trail.map { routeTitle(it) }.joinToString(" › ")
+
+/** Every page's title, as its header shows it. */
+@Composable
+fun routeTitle(route: SettingsRoute): String = stringResource(
+    when (route) {
+        SettingsRoute.HOME -> R.string.enhanced_feed_settings_title
+        SettingsRoute.SEARCH -> R.string.settings_search
         SettingsRoute.YOUR_FEED -> R.string.settings_your_feed
+        SettingsRoute.TOPICS -> R.string.fold_feed_topics_heading
+        SettingsRoute.PUBLICATIONS -> R.string.settings_publications
+        SettingsRoute.SAVED -> R.string.feed_saved_title
         SettingsRoute.INTERESTS -> R.string.settings_interests_learning
+        SettingsRoute.YOUR_INTERESTS -> R.string.feed_your_interests
         SettingsRoute.TOP_STRIP -> R.string.fold_feed_strip_heading
+        SettingsRoute.FOOTBALL -> R.string.settings_strip_football
+        SettingsRoute.ADD_TEAM -> R.string.settings_football_add_team
         SettingsRoute.LOOK -> R.string.fold_feed_look_heading
+        SettingsRoute.GLASS -> R.string.settings_glass_wallpaper
         SettingsRoute.LAUNCHER -> R.string.feed_launcher_heading
-        else -> R.string.settings_about_troubleshooting
+        SettingsRoute.OTHER_LAUNCHERS -> R.string.settings_launcher_others
+        SettingsRoute.ABOUT -> R.string.settings_about_troubleshooting
+        SettingsRoute.UPDATES -> R.string.update_heading
     },
 )
 
-/** Every setting by name, with the words someone might search for it by. */
+/**
+ * Every option ([SettingsOption]) by name, with its summary and the words someone might search for
+ * it by. The `when`s are exhaustive, so an option can't be added without its search entry. Colours
+ * is left out while its group is hidden (Origami isn't the home app).
+ */
 @Composable
 private fun settingsIndex(): List<SettingsSearch.Entry> {
-    @Composable
-    fun e(title: Int, summary: Int, route: SettingsRoute, keywords: String = "") =
-        SettingsSearch.Entry(stringResource(title), stringResource(summary), route, keywords)
-    return listOf(
-        e(R.string.fold_feed_topics_heading, R.string.fold_feed_topics_description, SettingsRoute.YOUR_FEED, "follow google news search add suggestions"),
-        e(R.string.settings_publications, R.string.settings_publications_note, SettingsRoute.YOUR_FEED, "sources rss atom feed url websites"),
-        e(R.string.fold_feed_add_feed, R.string.settings_publications_note, SettingsRoute.YOUR_FEED, "rss atom url source"),
-        e(R.string.feed_your_interests, R.string.feed_your_interests_description, SettingsRoute.YOUR_INTERESTS, "learning learned mute muted publishers follow unmute"),
-        e(R.string.feed_why_this_story, R.string.settings_why_this_story_description, SettingsRoute.INTERESTS, "explain explanation"),
-        e(R.string.feed_fresh_start, R.string.feed_fresh_start_description, SettingsRoute.INTERESTS, "learning forget week"),
-        e(R.string.feed_reset_all_learning, R.string.settings_reset_all_description, SettingsRoute.INTERESTS, "learning forget clear hidden stories"),
-        e(R.string.settings_strip_football, R.string.fold_feed_strip_football, SettingsRoute.TOP_STRIP, "soccer scores live pill"),
-        e(R.string.fold_feed_football_teams, R.string.settings_football_teams_description, SettingsRoute.FOOTBALL_TEAMS, "soccer club team fixtures scores espn"),
-        e(R.string.settings_strip_f1, R.string.fold_feed_strip_f1, SettingsRoute.TOP_STRIP, "formula 1 race motorsport pill"),
-        e(R.string.settings_strip_weather, R.string.settings_strip_weather_description, SettingsRoute.TOP_STRIP, "rain temperature location pill"),
-        e(R.string.settings_strip_order, R.string.settings_strip_order_note, SettingsRoute.TOP_STRIP, "pills arrange sort move"),
-        e(R.string.feed_glass_background, R.string.feed_glass_background_description, SettingsRoute.LOOK, "blur frosted transparency wallpaper"),
-        e(R.string.settings_glass_style, R.string.settings_glass_style_liquid_description, SettingsRoute.LOOK, "liquid standard blur"),
-        e(R.string.fold_feed_background_opacity, R.string.fold_feed_background_opacity_description, SettingsRoute.LOOK, "opacity background see-through backdrop"),
-        e(R.string.glass_live_wallpaper_capture_label, R.string.glass_live_wallpaper_capture_description, SettingsRoute.LOOK, "shizuku frame rate fps wallpaper access"),
-        e(R.string.settings_theme, R.string.settings_theme_search, SettingsRoute.LOOK, "dark light night mode"),
-        e(R.string.feed_allow_contacts, R.string.feed_allow_contacts_description, SettingsRoute.LOOK, "greeting name contacts permission"),
-        e(R.string.settings_launcher_status, R.string.settings_launcher_not_connected_description, SettingsRoute.LAUNCHER, "minus one -1 page origami provider overlay home"),
-        e(R.string.feed_open_from_launcher_label, R.string.feed_open_from_launcher_description, SettingsRoute.LAUNCHER, "display over other apps permission blocked"),
-        e(R.string.feed_share_debug_logs, R.string.feed_share_debug_logs_description, SettingsRoute.ABOUT, "bug report diagnostics troubleshooting"),
-        e(R.string.feed_copy_diagnostics, R.string.settings_copy_diagnostics_description, SettingsRoute.ABOUT, "debug report clipboard"),
-        e(R.string.settings_motion_log, R.string.settings_motion_log_description, SettingsRoute.ABOUT, "animation transition jitter frame debug"),
-        e(R.string.settings_source_code, R.string.settings_source_code_description, SettingsRoute.ABOUT, "github version about"),
-        e(R.string.feed_saved_title, R.string.feed_saved_empty_description, SettingsRoute.SAVED, "bookmarks read later saved stories"),
-        e(R.string.settings_strip_saved, R.string.settings_strip_saved_description, SettingsRoute.TOP_STRIP, "bookmarks saved pill"),
-        e(R.string.settings_text_size, R.string.settings_text_size_search, SettingsRoute.LOOK, "font larger smaller reading comfort accessibility"),
-        e(R.string.settings_lighter_feed, R.string.settings_lighter_feed_description, SettingsRoute.LOOK, "compact no images pictures data saver reading comfort"),
-        e(R.string.settings_haptics, R.string.settings_haptics_description, SettingsRoute.LOOK, "vibration vibrate haptic touch feedback"),
-        e(R.string.health_switch, R.string.health_switch_description, SettingsRoute.ABOUT, "status problems fix health check"),
-        e(R.string.setup_run_again, R.string.setup_run_again_description, SettingsRoute.ABOUT, "first run welcome onboarding setup wizard"),
-        e(R.string.whats_new_title, R.string.whats_new_switch_description, SettingsRoute.ABOUT, "release notes changelog changes update"),
-        e(R.string.whats_new_switch, R.string.whats_new_switch_description, SettingsRoute.ABOUT, "release notes changelog after update"),
-    )
+    val colours = rememberColourState(rememberColourPref()).choice != ColourChoice.SYSTEM_HIDDEN
+    return SettingsOption.entries
+        .filter { colours || it != SettingsOption.COLOURS }
+        .map { option ->
+            val (title, summary) = optionText(option)
+            SettingsSearch.Entry(stringResource(title), stringResource(summary), option.route, option.keywords, option)
+        }
+}
+
+/** The title and summary string of an option. */
+private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
+    SettingsOption.TOPICS -> R.string.fold_feed_topics_heading to R.string.fold_feed_topics_description
+    SettingsOption.ADD_TOPIC -> R.string.fold_feed_add_topic to R.string.fold_feed_topics_description
+    SettingsOption.PUBLICATIONS -> R.string.settings_publications to R.string.settings_publications_note
+    SettingsOption.ADD_PUBLICATION -> R.string.settings_publications_add to R.string.settings_publications_note
+    SettingsOption.SAVED_STORIES -> R.string.feed_saved_title to R.string.feed_saved_empty_description
+    SettingsOption.YOUR_INTERESTS -> R.string.feed_your_interests to R.string.feed_your_interests_description
+    SettingsOption.WHY_THIS_STORY -> R.string.feed_why_this_story to R.string.settings_why_this_story_description
+    SettingsOption.FRESH_START -> R.string.feed_fresh_start to R.string.feed_fresh_start_description
+    SettingsOption.RESET_LEARNING -> R.string.feed_reset_all_learning to R.string.settings_reset_all_description
+    SettingsOption.STRIP_FOOTBALL -> R.string.settings_football_pill to R.string.fold_feed_strip_football
+    SettingsOption.STRIP_F1 -> R.string.settings_strip_f1 to R.string.fold_feed_strip_f1
+    SettingsOption.STRIP_WEATHER -> R.string.settings_strip_weather to R.string.settings_strip_weather_description
+    SettingsOption.STRIP_SAVED -> R.string.settings_strip_saved to R.string.settings_strip_saved_description
+    SettingsOption.STRIP_ORDER -> R.string.settings_strip_order to R.string.settings_strip_order_note
+    SettingsOption.FOOTBALL_TEAMS -> R.string.fold_feed_football_teams to R.string.settings_football_teams_description
+    SettingsOption.ADD_TEAM -> R.string.settings_football_add_team to R.string.settings_football_teams_description
+    SettingsOption.COLOURS -> R.string.settings_colours to R.string.settings_colours_search
+    SettingsOption.THEME -> R.string.settings_theme to R.string.settings_theme_search
+    SettingsOption.TEXT_SIZE -> R.string.settings_text_size to R.string.settings_text_size_search
+    SettingsOption.LIGHTER_FEED -> R.string.settings_lighter_feed to R.string.settings_lighter_feed_description
+    SettingsOption.HAPTICS -> R.string.settings_haptics to R.string.settings_haptics_description
+    SettingsOption.GREETING -> R.string.feed_allow_contacts to R.string.feed_allow_contacts_description
+    SettingsOption.GLASS_BACKGROUND -> R.string.feed_glass_background to R.string.feed_glass_background_description
+    SettingsOption.GLASS_STYLE -> R.string.settings_glass_style to R.string.settings_glass_style_liquid_description
+    SettingsOption.BACKGROUND_OPACITY -> R.string.fold_feed_background_opacity to R.string.fold_feed_background_opacity_description
+    SettingsOption.WALLPAPER_ACCESS -> R.string.glass_wallpaper_access_label to R.string.glass_wallpaper_only_description
+    SettingsOption.LIVE_WALLPAPER_CAPTURE -> R.string.glass_live_wallpaper_capture_label to R.string.glass_live_wallpaper_capture_description
+    SettingsOption.LIVE_WALLPAPER_FPS -> R.string.glass_live_wallpaper_fps_label to R.string.settings_wallpaper_note
+    SettingsOption.LAUNCHER_STATUS -> R.string.settings_launcher_status to R.string.settings_launcher_not_connected_description
+    SettingsOption.HOME_APP -> R.string.settings_launcher_home_app to R.string.settings_launcher_home_app_search
+    SettingsOption.LAUNCHER_SETUP -> R.string.settings_launcher_setup to R.string.settings_launcher_setup_note
+    SettingsOption.OPEN_FROM_LAUNCHER -> R.string.feed_open_from_launcher_label to R.string.feed_open_from_launcher_description
+    SettingsOption.OTHER_LAUNCHERS -> R.string.settings_launcher_others to R.string.settings_launcher_others_steps
+    SettingsOption.VERSION -> R.string.settings_version_label to R.string.settings_version_search
+    SettingsOption.SOURCE_CODE -> R.string.settings_source_code to R.string.settings_source_code_description
+    SettingsOption.RUN_SETUP -> R.string.setup_run_again to R.string.setup_run_again_description
+    SettingsOption.HEALTH_CHECK -> R.string.health_switch to R.string.health_switch_description
+    SettingsOption.DEBUG_LOGS -> R.string.feed_share_debug_logs to R.string.feed_share_debug_logs_description
+    SettingsOption.MOTION_LOG -> R.string.settings_motion_log to R.string.settings_motion_log_description
+    SettingsOption.COPY_DIAGNOSTICS -> R.string.feed_copy_diagnostics to R.string.settings_copy_diagnostics_description
+    SettingsOption.CHECK_FOR_UPDATES -> R.string.update_check to R.string.settings_check_updates_search
+    SettingsOption.WHATS_NEW -> R.string.whats_new_title to R.string.whats_new_switch_description
+    SettingsOption.WHATS_NEW_AFTER_UPDATE -> R.string.whats_new_switch to R.string.whats_new_switch_description
+    SettingsOption.DAILY_UPDATE_CHECK -> R.string.update_auto to R.string.update_auto_description
+    SettingsOption.UPDATE_NOTIFICATIONS -> R.string.update_allow_notifications to R.string.update_allow_notifications_description
 }

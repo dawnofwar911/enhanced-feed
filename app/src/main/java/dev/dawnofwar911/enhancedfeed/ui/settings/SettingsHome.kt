@@ -69,8 +69,10 @@ fun SettingsHome(navigator: SettingsNavigator, selected: SettingsRoute?, twoPane
 
     val topics = sources.count { it.kind == FeedSource.Kind.GOOGLE_NEWS && it.enabled }
     val feeds = sources.count { it.kind == FeedSource.Kind.RSS && it.enabled }
+    val saved by store.saved.collectAsState()
     val feedSummary = pluralStringResource(R.plurals.settings_topics_count, topics, topics) + " · " +
-        pluralStringResource(R.plurals.settings_sources_count, feeds, feeds)
+        pluralStringResource(R.plurals.settings_sources_count, feeds, feeds) +
+        if (saved.isEmpty()) "" else " · " + stringResource(R.string.settings_saved_count, saved.size)
 
     val rows = remember(model) { model.overview(System.currentTimeMillis()) }
     val learned = rows.count { !it.muted }

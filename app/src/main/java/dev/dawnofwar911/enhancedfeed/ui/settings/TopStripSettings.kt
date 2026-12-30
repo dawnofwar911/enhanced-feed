@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -49,8 +50,8 @@ import dev.dawnofwar911.enhancedfeed.feed.StripOrder
 import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballTeams
 
 /**
- * Settings > Top strip: the pills above the feed (football with its teams, Formula 1, weather), each
- * with a switch, and their order. Weather asks for approximate location when it is switched on.
+ * Settings > Top strip: the pills above the feed (football, whose row also opens its page with the
+ * teams; Formula 1, weather, saved), each with a switch, and their order. Weather asks for approximate location when it is switched on.
  */
 @Composable
 fun TopStripSettings(navigator: SettingsNavigator) {
@@ -90,13 +91,15 @@ fun TopStripSettings(navigator: SettingsNavigator) {
                 } else {
                     stringResource(R.string.settings_strip_football_teams, teams.take(4).joinToString(", ") { it.shortName.ifBlank { it.name } })
                 },
-                onClick = { navigator.open(SettingsRoute.FOOTBALL_TEAMS) },
+                onClick = { navigator.open(SettingsRoute.FOOTBALL) },
+                modifier = Modifier.searchTarget(SettingsOption.STRIP_FOOTBALL),
             )
             SwitchPreference(
                 checked = strip.f1,
                 onCheckedChange = { store.saveStrip(strip.copy(f1 = it)) },
                 label = stringResource(R.string.settings_strip_f1),
                 description = stringResource(R.string.fold_feed_strip_f1),
+                modifier = Modifier.searchTarget(SettingsOption.STRIP_F1),
             )
             SwitchPreference(
                 checked = strip.weather && location,
@@ -105,18 +108,21 @@ fun TopStripSettings(navigator: SettingsNavigator) {
                 },
                 label = stringResource(R.string.settings_strip_weather),
                 description = stringResource(if (location) R.string.settings_strip_weather_description else R.string.settings_strip_weather_needs_location),
+                modifier = Modifier.searchTarget(SettingsOption.STRIP_WEATHER),
             )
             SwitchPreference(
                 checked = strip.savedPill,
                 onCheckedChange = { store.saveStrip(strip.copy(savedPill = it)) },
                 label = stringResource(R.string.settings_strip_saved),
                 description = stringResource(R.string.settings_strip_saved_description),
+                modifier = Modifier.searchTarget(SettingsOption.STRIP_SAVED),
             )
         }
 
         PreferenceGroup(
             heading = stringResource(R.string.settings_strip_order),
             description = stringResource(R.string.settings_strip_order_note),
+            modifier = Modifier.searchTarget(SettingsOption.STRIP_ORDER),
         ) {
             order.forEachIndexed { index, kind ->
                 PreferenceTemplate(

@@ -1,7 +1,7 @@
 package dev.dawnofwar911.enhancedfeed.ui.settings
 
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.ABOUT
-import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.FOOTBALL_TEAMS
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.FOOTBALL
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.HOME
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.INTERESTS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.LOOK
@@ -25,7 +25,7 @@ class SettingsNavigationTest {
     @Test
     fun deepLinkedPageIsTheRootSoBackReturnsToTheFeed() {
         // Customise / footer's Customise feed -> Your feed; Why this story -> Your interests.
-        for (start in listOf(YOUR_FEED, YOUR_INTERESTS, LOOK, FOOTBALL_TEAMS)) {
+        for (start in listOf(YOUR_FEED, YOUR_INTERESTS, LOOK, FOOTBALL)) {
             val stack = SettingsStack.opening(start)
             assertEquals(listOf(start), stack)
             assertNull(SettingsStack.pop(stack, twoPane = false))
@@ -40,15 +40,15 @@ class SettingsNavigationTest {
         val look = SettingsStack.push(home, LOOK)
         assertEquals(listOf(HOME, LOOK), look)
         assertEquals(listOf(HOME), SettingsStack.pop(look, twoPane = false))
-        val teams = SettingsStack.push(SettingsStack.push(home, TOP_STRIP), FOOTBALL_TEAMS)
+        val teams = SettingsStack.push(SettingsStack.push(home, TOP_STRIP), FOOTBALL)
         assertEquals(listOf(HOME, TOP_STRIP), SettingsStack.pop(teams, twoPane = false))
         assertNull(SettingsStack.pop(home, twoPane = false))
     }
 
     @Test
     fun deepLinkedPageWalksBackToItselfThenLeaves() {
-        val stack = SettingsStack.push(SettingsStack.opening(TOP_STRIP), FOOTBALL_TEAMS)
-        assertEquals(listOf(TOP_STRIP, FOOTBALL_TEAMS), stack)
+        val stack = SettingsStack.push(SettingsStack.opening(TOP_STRIP), FOOTBALL)
+        assertEquals(listOf(TOP_STRIP, FOOTBALL), stack)
         assertEquals(listOf(TOP_STRIP), SettingsStack.pop(stack, twoPane = false))
         assertNull(SettingsStack.pop(listOf(TOP_STRIP), twoPane = false))
     }
@@ -56,7 +56,7 @@ class SettingsNavigationTest {
     @Test
     fun nestedStartWalksUpThroughItsCategory() {
         assertEquals(listOf(HOME, INTERESTS, YOUR_INTERESTS), SettingsStack.initial(YOUR_INTERESTS))
-        assertEquals(listOf(HOME, TOP_STRIP, FOOTBALL_TEAMS), SettingsStack.initial(FOOTBALL_TEAMS))
+        assertEquals(listOf(HOME, TOP_STRIP, FOOTBALL), SettingsStack.initial(FOOTBALL))
     }
 
     @Test
@@ -69,18 +69,18 @@ class SettingsNavigationTest {
 
     @Test
     fun categoryReplacesWhatWasOpen() {
-        val deep = listOf(HOME, TOP_STRIP, FOOTBALL_TEAMS)
+        val deep = listOf(HOME, TOP_STRIP, FOOTBALL)
         assertEquals(listOf(HOME, LOOK), SettingsStack.push(deep, LOOK))
         assertEquals(listOf(HOME, SEARCH), SettingsStack.push(deep, SEARCH))
-        assertEquals(listOf(HOME, TOP_STRIP, FOOTBALL_TEAMS), SettingsStack.push(listOf(HOME, TOP_STRIP), FOOTBALL_TEAMS))
-        assertEquals(deep, SettingsStack.push(deep, FOOTBALL_TEAMS))
+        assertEquals(listOf(HOME, TOP_STRIP, FOOTBALL), SettingsStack.push(listOf(HOME, TOP_STRIP), FOOTBALL))
+        assertEquals(deep, SettingsStack.push(deep, FOOTBALL))
         assertEquals(listOf(HOME), SettingsStack.push(deep, HOME))
     }
 
     @Test
     fun twoPaneBackFromACategoryLeaves() {
         assertNull(SettingsStack.pop(listOf(HOME, LOOK), twoPane = true))
-        assertEquals(listOf(HOME, TOP_STRIP), SettingsStack.pop(listOf(HOME, TOP_STRIP, FOOTBALL_TEAMS), twoPane = true))
+        assertEquals(listOf(HOME, TOP_STRIP), SettingsStack.pop(listOf(HOME, TOP_STRIP, FOOTBALL), twoPane = true))
     }
 
     @Test
@@ -91,7 +91,7 @@ class SettingsNavigationTest {
 
     @Test
     fun categories() {
-        assertEquals(TOP_STRIP, FOOTBALL_TEAMS.category)
+        assertEquals(TOP_STRIP, FOOTBALL.category)
         assertEquals(INTERESTS, YOUR_INTERESTS.category)
         assertEquals(LOOK, LOOK.category)
         assertNull(HOME.category)
@@ -122,7 +122,7 @@ class SettingsNavigationTest {
         assertEquals(SettingsRoute.HOME, SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP), twoPane = false))
         assertEquals(
             SettingsRoute.TOP_STRIP,
-            SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP, SettingsRoute.FOOTBALL_TEAMS), twoPane = false),
+            SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP, SettingsRoute.FOOTBALL), twoPane = false),
         )
         assertNull(SettingsStack.previous(listOf(SettingsRoute.HOME), twoPane = false))
         assertNull(SettingsStack.previous(SettingsStack.opening(SettingsRoute.SAVED), twoPane = false))
@@ -130,7 +130,7 @@ class SettingsNavigationTest {
         assertNull(SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP), twoPane = true))
         assertEquals(
             SettingsRoute.TOP_STRIP,
-            SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP, SettingsRoute.FOOTBALL_TEAMS), twoPane = true),
+            SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP, SettingsRoute.FOOTBALL), twoPane = true),
         )
     }
 

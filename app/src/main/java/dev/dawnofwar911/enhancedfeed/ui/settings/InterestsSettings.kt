@@ -147,8 +147,10 @@ fun InterestsLearningSettings(navigator: SettingsNavigator) {
                 },
                 icon = Icons.Rounded.Favorite,
                 onClick = { navigator.open(SettingsRoute.YOUR_INTERESTS) },
+                modifier = Modifier.searchTarget(SettingsOption.YOUR_INTERESTS),
             )
             PreferenceTemplate(
+                modifier = Modifier.searchTarget(SettingsOption.WHY_THIS_STORY),
                 title = { Text(stringResource(R.string.feed_why_this_story)) },
                 description = { Text(stringResource(R.string.settings_why_this_story_description)) },
                 startWidget = { PreferenceIcon(Icons.AutoMirrored.Rounded.HelpOutline) },
@@ -160,12 +162,14 @@ fun InterestsLearningSettings(navigator: SettingsNavigator) {
                 subtitle = stringResource(R.string.feed_fresh_start_description),
                 icon = Icons.Rounded.Refresh,
                 onClick = { confirmFresh = true },
+                modifier = Modifier.searchTarget(SettingsOption.FRESH_START),
             )
             ClickablePreference(
                 label = stringResource(R.string.feed_reset_all_learning),
                 subtitle = stringResource(R.string.settings_reset_all_description),
                 icon = Icons.Rounded.RestartAlt,
                 onClick = { confirmReset = true },
+                modifier = Modifier.searchTarget(SettingsOption.RESET_LEARNING),
             )
         }
     }

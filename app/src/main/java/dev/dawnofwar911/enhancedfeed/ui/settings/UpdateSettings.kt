@@ -49,12 +49,13 @@ import dev.dawnofwar911.enhancedfeed.update.UpdateState
 import dev.dawnofwar911.enhancedfeed.update.UpdateVersion
 
 /**
- * Settings › About & troubleshooting › Updates (Origami's in-app updater): the installed build,
- * Check for updates, Download and install with progress (then Android's install prompt), the daily
- * check, and the notification permission it needs to tell you.
+ * Settings › About & troubleshooting › Updates (Origami's in-app updater): Check for updates with the
+ * installed build, Download and install with progress (then Android's install prompt) and What's
+ * new; then what happens automatically: What's new after an update, the daily check, and the
+ * notification permission the daily check needs to tell you. The update notification opens here.
  */
 @Composable
-fun UpdatesGroup() {
+fun UpdateSettings(navigator: SettingsNavigator) {
     val context = LocalContext.current
     val updater = remember { AppUpdater.get(context) }
     val state by updater.state.collectAsState()
@@ -72,83 +73,105 @@ fun UpdatesGroup() {
     var whatsNewAfterUpdate by remember { mutableStateOf(SetupPrefs.whatsNewEnabled(context)) }
     if (whatsNew) WhatsNewSheet(onDismiss = { whatsNew = false })
 
-    PreferenceGroup(
-        heading = stringResource(R.string.update_heading),
-        description = stringResource(R.string.update_unknown_apps_note, stringResource(R.string.app_name)),
-    ) {
-        ClickablePreference(
-            label = stringResource(R.string.update_check),
-            icon = Icons.Rounded.SystemUpdate,
-            subtitle = when (val s = state) {
-                UpdateState.Idle -> stringResource(R.string.update_installed, installed.label)
-                UpdateState.Checking -> stringResource(R.string.update_checking)
-                is UpdateState.UpToDate -> stringResource(R.string.update_up_to_date, installed.label)
-                is UpdateState.Available -> stringResource(R.string.update_available, s.latest.build)
-                is UpdateState.Downloading -> stringResource(R.string.update_available, s.latest.build)
-                is UpdateState.ReadyToInstall -> stringResource(R.string.update_available, s.latest.build)
-                is UpdateState.Failed -> stringResource(R.string.update_failed, s.reason)
-            },
-            enabled = state !is UpdateState.Checking && state !is UpdateState.Downloading,
-            onClick = { updater.check() },
-        )
-        when (val s = state) {
-            is UpdateState.Available -> ClickablePreference(
-                label = stringResource(R.string.update_download_install),
-                icon = Icons.Rounded.Download,
-                subtitle = stringResource(
-                    R.string.update_download_install_description,
-                    listOf(s.latest.label, UpdateVersion.sizeLabel(s.size)).filter { it.isNotEmpty() }.joinToString(" · "),
-                ),
-                onClick = { updater.downloadAndInstall() },
-            )
-            is UpdateState.Downloading -> ClickablePreference(
-                label = stringResource(R.string.update_download_install),
-                icon = Icons.Rounded.Download,
-                subtitle = stringResource(R.string.update_downloading, (s.progress * 100).toInt()),
-                enabled = false,
-                endWidget = { CircularProgressIndicator(progress = { s.progress }, modifier = Modifier.size(24.dp)) },
-                onClick = {},
-            )
-            is UpdateState.ReadyToInstall -> ClickablePreference(
-                label = stringResource(R.string.update_ready, s.latest.build),
-                icon = Icons.Rounded.InstallMobile,
-                subtitle = stringResource(R.string.update_ready_description),
-                onClick = { updater.downloadAndInstall() },
-            )
-            else -> Unit
-        }
-        ClickablePreference(
-            label = stringResource(R.string.whats_new_title),
-            subtitle = stringResource(R.string.whats_new_row_description, installed.label),
-            icon = Icons.Rounded.NewReleases,
-            onClick = { whatsNew = true },
-        )
-        SwitchPreference(
-            checked = whatsNewAfterUpdate,
-            onCheckedChange = {
-                whatsNewAfterUpdate = it
-                SetupPrefs.setWhatsNewEnabled(context, it)
-            },
-            label = stringResource(R.string.whats_new_switch),
-            description = stringResource(R.string.whats_new_switch_description),
-        )
-        SwitchPreference(
-            checked = auto,
-            onCheckedChange = {
-                auto = it
-                UpdatePrefs.setAutoCheck(context, it)
-                if (it && !notificationsAllowed) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-            },
-            label = stringResource(R.string.update_auto),
-            description = stringResource(R.string.update_auto_description),
-        )
-        if (auto && !notificationsAllowed) {
+    PreferenceLayout(label = stringResource(R.string.update_heading), onBack = navigator.back) {
+        PreferenceGroup(description = stringResource(R.string.update_unknown_apps_note, stringResource(R.string.app_name))) {
             ClickablePreference(
-                label = stringResource(R.string.update_allow_notifications),
-                subtitle = stringResource(R.string.update_allow_notifications_description),
-                icon = Icons.Rounded.Notifications,
-                onClick = { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                label = stringResource(R.string.update_check),
+                icon = Icons.Rounded.SystemUpdate,
+                subtitle = updateStateText(state, installed.label),
+                enabled = state !is UpdateState.Checking && state !is UpdateState.Downloading,
+                modifier = Modifier.searchTarget(SettingsOption.CHECK_FOR_UPDATES),
+                onClick = { updater.check() },
             )
+            when (val s = state) {
+                is UpdateState.Available -> ClickablePreference(
+                    label = stringResource(R.string.update_download_install),
+                    icon = Icons.Rounded.Download,
+                    subtitle = stringResource(
+                        R.string.update_download_install_description,
+                        listOf(s.latest.label, UpdateVersion.sizeLabel(s.size)).filter { it.isNotEmpty() }.joinToString(" · "),
+                    ),
+                    onClick = { updater.downloadAndInstall() },
+                )
+                is UpdateState.Downloading -> ClickablePreference(
+                    label = stringResource(R.string.update_download_install),
+                    icon = Icons.Rounded.Download,
+                    subtitle = stringResource(R.string.update_downloading, (s.progress * 100).toInt()),
+                    enabled = false,
+                    endWidget = { CircularProgressIndicator(progress = { s.progress }, modifier = Modifier.size(24.dp)) },
+                    onClick = {},
+                )
+                is UpdateState.ReadyToInstall -> ClickablePreference(
+                    label = stringResource(R.string.update_ready, s.latest.build),
+                    icon = Icons.Rounded.InstallMobile,
+                    subtitle = stringResource(R.string.update_ready_description),
+                    onClick = { updater.downloadAndInstall() },
+                )
+                else -> Unit
+            }
+            ClickablePreference(
+                label = stringResource(R.string.whats_new_title),
+                subtitle = stringResource(R.string.whats_new_row_description, installed.label),
+                icon = Icons.Rounded.NewReleases,
+                modifier = Modifier.searchTarget(SettingsOption.WHATS_NEW),
+                onClick = { whatsNew = true },
+            )
+        }
+        PreferenceGroup(heading = stringResource(R.string.settings_updates_automatic)) {
+            SwitchPreference(
+                checked = whatsNewAfterUpdate,
+                onCheckedChange = {
+                    whatsNewAfterUpdate = it
+                    SetupPrefs.setWhatsNewEnabled(context, it)
+                },
+                label = stringResource(R.string.whats_new_switch),
+                description = stringResource(R.string.whats_new_switch_description),
+                modifier = Modifier.searchTarget(SettingsOption.WHATS_NEW_AFTER_UPDATE),
+            )
+            SwitchPreference(
+                checked = auto,
+                onCheckedChange = {
+                    auto = it
+                    UpdatePrefs.setAutoCheck(context, it)
+                    if (it && !notificationsAllowed) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                },
+                label = stringResource(R.string.update_auto),
+                description = stringResource(R.string.update_auto_description),
+                modifier = Modifier.searchTarget(SettingsOption.DAILY_UPDATE_CHECK),
+            )
+            if (auto && !notificationsAllowed) {
+                ClickablePreference(
+                    label = stringResource(R.string.update_allow_notifications),
+                    subtitle = stringResource(R.string.update_allow_notifications_description),
+                    icon = Icons.Rounded.Notifications,
+                    modifier = Modifier.searchTarget(SettingsOption.UPDATE_NOTIFICATIONS),
+                    onClick = { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                )
+            }
         }
     }
+}
+
+/** The update check's state in words, with the installed build. */
+@Composable
+private fun updateStateText(state: UpdateState, installed: String): String = when (state) {
+    UpdateState.Idle -> stringResource(R.string.update_installed, installed)
+    UpdateState.Checking -> stringResource(R.string.update_checking)
+    is UpdateState.UpToDate -> stringResource(R.string.update_up_to_date, installed)
+    is UpdateState.Available -> stringResource(R.string.update_available, state.latest.build)
+    is UpdateState.Downloading -> stringResource(R.string.update_available, state.latest.build)
+    is UpdateState.ReadyToInstall -> stringResource(R.string.update_available, state.latest.build)
+    is UpdateState.Failed -> stringResource(R.string.update_failed, state.reason)
+}
+
+/** About's Updates row: the update state, then whether it checks daily. */
+@Composable
+fun updatesSummary(): String {
+    val context = LocalContext.current
+    val updater = remember { AppUpdater.get(context) }
+    val state by updater.state.collectAsState()
+    val resumes by FeedSettingsActivity.resumes.collectAsState()
+    val auto = remember(resumes) { UpdatePrefs.autoCheck(context) }
+    return updateStateText(state, updater.installed.label) + " · " +
+        stringResource(if (auto) R.string.settings_updates_checks_daily else R.string.settings_updates_no_daily_check)
 }

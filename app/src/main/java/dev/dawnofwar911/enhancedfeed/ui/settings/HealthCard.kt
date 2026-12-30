@@ -120,7 +120,7 @@ fun HealthCard(navigator: SettingsNavigator) {
                     title = stringResource(R.string.health_launcher_title, launcher.homeLabel ?: launcher.homePackage.orEmpty()),
                     description = stringResource(R.string.health_launcher_description),
                     action = stringResource(R.string.health_fix_set_up),
-                    onFix = { navigator.open(SettingsRoute.LAUNCHER) },
+                    onFix = { navigator.open(SettingsDeepLinks.FIX_LAUNCHER) },
                 )
                 HealthRules.Issue.LIVE_CAPTURE_OFF -> IssueRow(
                     icon = Icons.Rounded.Wallpaper,
@@ -132,9 +132,9 @@ fun HealthCard(navigator: SettingsNavigator) {
                     onFix = {
                         when {
                             LiveWallpaperCapture.hasPermission() -> scope.launch { prefs.glassLiveWallpaperCapture.set(true) }
-                            // The result turns the setting on (as in Look).
+                            // The result turns the setting on (as in Look › Glass & wallpaper).
                             LiveWallpaperCapture.isShizukuRunning() -> LiveWallpaperCapture.requestPermission(context)
-                            else -> navigator.open(SettingsRoute.LOOK)
+                            else -> navigator.open(SettingsDeepLinks.FIX_LIVE_CAPTURE)
                         }
                     },
                 )
@@ -143,7 +143,7 @@ fun HealthCard(navigator: SettingsNavigator) {
                     title = stringResource(R.string.health_football_title),
                     description = stringResource(R.string.health_football_description),
                     action = stringResource(R.string.health_fix_pick),
-                    onFix = { navigator.open(SettingsRoute.FOOTBALL_TEAMS) },
+                    onFix = { navigator.open(SettingsDeepLinks.FIX_FOOTBALL_TEAMS) },
                 )
                 HealthRules.Issue.LOCATION_MISSING -> IssueRow(
                     icon = Icons.Rounded.LocationOff,

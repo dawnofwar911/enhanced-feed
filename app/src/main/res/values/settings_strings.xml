@@ -78,7 +78,6 @@
     <string name="settings_glass_style_liquid">Liquid glass</string>
     <string name="settings_glass_style_liquid_description">Frosted glass with bright, lens-like edges</string>
     <string name="settings_opacity_host">Set by your launcher: %1$d%%</string>
-    <string name="settings_look_theme">Theme &amp; greeting</string>
     <string name="settings_theme">Light and dark</string>
     <string name="settings_theme_follows_launcher">Follows your launcher\'s theme on its -1 page. Now %1$s</string>
     <string name="settings_theme_follows_system">Follows the system\'s dark theme. Now %1$s</string>
@@ -101,8 +100,6 @@
     <string name="settings_launcher_origami">Origami</string>
     <string name="settings_launcher_origami_steps">Settings › Home screen › Show feed, then Feed provider › Enhanced Feed. Swipe right from your first home screen.</string>
     <string name="settings_launcher_others">Other launchers</string>
-    <string name="settings_launcher_others_show">Show the steps for other launchers</string>
-    <string name="settings_launcher_others_hide">Hide the steps for other launchers</string>
     <string name="settings_launcher_home_not_using">%1$s isn\'t using Enhanced Feed</string>
     <string name="settings_launcher_home_cannot_host">%1$s can\'t show a third-party -1 page. Open Enhanced Feed from your apps, or use Origami as your home app to have it as your -1 page.</string>
     <string name="settings_launcher_home_other">If %1$s has a feed or -1 page picker, choose Enhanced Feed there. Otherwise it may work through the AIDL Bridge app, or open Enhanced Feed from your apps.</string>
@@ -115,7 +112,6 @@
     <string name="settings_launcher_others_steps">Launchers with a feed or -1 page picker (Lawnchair-based launchers, Neo Launcher) list Enhanced Feed there. Others can reach it through the AIDL Bridge app.</string>
 
     <!-- About & troubleshooting -->
-    <string name="settings_version">Version %1$s</string>
     <string name="settings_source_code">Source code</string>
     <string name="settings_source_code_description">github.com/dawnofwar911/enhanced-feed</string>
     <string name="settings_troubleshooting">Troubleshooting</string>
@@ -123,7 +119,6 @@
     <string name="settings_copy_diagnostics_description">The feed\'s state only, as text, for a quick paste</string>
 
     <!-- Look › Reading comfort, Top strip › Saved -->
-    <string name="settings_reading_comfort">Reading comfort</string>
     <string name="settings_text_size">Text size</string>
     <string name="settings_text_size_small">Small</string>
     <string name="settings_text_size_default">Default</string>
@@ -203,4 +198,41 @@
     <string name="setup_permission_location">Approximate location</string>
     <string name="setup_permission_location_description">For the weather pill</string>
     <string name="setup_permissions_later">You can change all of this later in Settings.</string>
+
+    <!-- Reorganised settings (docs/SETTINGS.md, "Structure"). -->
+    <string name="settings_search_results">Results</string>
+    <string name="settings_your_feed_following">What you follow</string>
+    <string name="settings_your_feed_saved">Saved</string>
+    <string name="settings_your_feed_note">Customise in the feed and the footer\'s \"Customise feed\" open this page.</string>
+    <string name="settings_topics_summary">%1$d following · %2$d suggested</string>
+    <string name="settings_topics_note">Tap a topic to stop following it. Built-in topics go back to Suggested; a topic you typed is removed.</string>
+    <string name="settings_publications_summary">%1$d on · add any RSS or Atom feed</string>
+    <string name="settings_publications_add">Add by link (RSS or Atom)</string>
+    <string name="settings_publications_added">Added by you</string>
+    <string name="settings_publications_built_in">Built in</string>
+    <string name="settings_saved_newest_first">newest first</string>
+    <string name="settings_saved_count">%1$d saved</string>
+    <string name="settings_football_pill">Football pill</string>
+    <string name="settings_football_your_teams">Your teams</string>
+    <string name="settings_football_teams_note">The first team is shown first: move teams with the arrows, and edit a team for the short name its pill uses.</string>
+    <string name="settings_football_add_team">Add a team</string>
+    <string name="settings_football_full">Up to %1$d teams: remove one to add another</string>
+    <string name="settings_glass_wallpaper">Glass &amp; wallpaper</string>
+    <string name="settings_glass_heading">Glass</string>
+    <string name="settings_wallpaper_note">The wallpaper rows show only while glass needs them.</string>
+    <string name="settings_reading_touch">Reading &amp; touch</string>
+    <string name="settings_greeting">Greeting</string>
+    <string name="settings_colours_system_summary">Your wallpaper colours (default)</string>
+    <string name="settings_colours_search">System, or Origami\'s colours while it is your home app</string>
+    <string name="settings_launcher_home_app_search">The phone\'s home app, and changing it</string>
+    <string name="settings_launcher_picker_short">Lawnchair, Neo</string>
+    <string name="settings_launcher_one_ui_short">One UI</string>
+    <string name="settings_launcher_cannot">One UI Home, Pixel Launcher</string>
+    <string name="settings_launcher_cannot_description">Can\'t show a third-party -1 page. Open Enhanced Feed from your apps, or use Origami.</string>
+    <string name="settings_version_label">Version</string>
+    <string name="settings_version_search">The installed build of Enhanced Feed</string>
+    <string name="settings_check_updates_search">Download and install the latest build</string>
+    <string name="settings_updates_automatic">Automatic</string>
+    <string name="settings_updates_checks_daily">checks daily</string>
+    <string name="settings_updates_no_daily_check">no daily check</string>
 </resources>
