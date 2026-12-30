@@ -59,7 +59,7 @@ fun TopStripSettings(navigator: SettingsNavigator) {
     val strip by store.strip.collectAsState()
     val prefs = remember { FeedPrefs.get(context) }
     val teamsJson by prefs.smartspaceFootballTeams.flow.collectAsState(initial = remember { prefs.smartspaceFootballTeams.getBlocking() })
-    val legacyId by prefs.smartspaceFootballTeamId.flow.collectAsState(initial = prefs.smartspaceFootballTeamId.default)
+    val legacyId by prefs.smartspaceFootballTeamId.flow.collectAsState(initial = remember { prefs.smartspaceFootballTeamId.getBlocking() })
     val legacyLeague by prefs.smartspaceFootballLeague.flow.collectAsState(initial = prefs.smartspaceFootballLeague.default)
     val teams = remember(teamsJson, legacyId, legacyLeague) { GlanceFootballTeams.decode(teamsJson, legacyId, legacyLeague) }
     val resumes by FeedSettingsActivity.resumes.collectAsState()

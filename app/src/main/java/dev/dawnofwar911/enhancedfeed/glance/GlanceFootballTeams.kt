@@ -26,8 +26,8 @@ import org.json.JSONObject
  * JSON list in one string preference, plus ESPN team search and league browsing for the picker.
  *
  * List order is priority: when two teams' cards compete, the earlier team's card ranks higher.
- * An empty preference (never set) means the old single-team settings, Tottenham by default;
- * "[]" means the user removed every team.
+ * An empty preference (never set) means the old single-team setting: no team unless an id was
+ * actually stored there (it has no default club); "[]" means the user removed every team.
  */
 object GlanceFootballTeams {
     private const val SITE = "https://site.api.espn.com/apis/site/v2/sports/soccer"
@@ -50,13 +50,6 @@ object GlanceFootballTeams {
         val label: String get() = shortName.ifBlank { name }
     }
 
-    val TOTTENHAM = Team(
-        espnId = GlanceFootball.DEFAULT_TEAM_ID,
-        name = "Tottenham Hotspur",
-        shortName = "Spurs",
-        logoUrl = "https://a.espncdn.com/i/teamlogos/soccer/500/367.png",
-    )
-
     /** Leagues offered for browsing when search is empty or unavailable: slug to label. */
     val BROWSE_LEAGUES: List<Pair<String, String>> = listOf(
         "eng.1" to "Premier League",
@@ -73,15 +66,20 @@ object GlanceFootballTeams {
 
     // ---- Stored list ----
 
-    /** The tracked teams from the stored JSON, or the old single-team settings when it was never set. */
+    /**
+     * The tracked teams from the stored JSON, or the old single-team setting when it was never set.
+     * No team until one is chosen (as Enhanced Glance #9): the old setting used to default to one
+     * club; a team id actually stored by it still carries over.
+     */
     fun decode(json: String?, legacyTeamId: String?, legacyLeague: String?): List<Team> {
         val text = json?.trim().orEmpty()
-        if (text.isEmpty()) return listOf(migrate(legacyTeamId, legacyLeague))
+        val legacy = listOfNotNull(migrate(legacyTeamId, legacyLeague))
+        if (text.isEmpty()) return legacy
         return runCatching {
             val array = JSONArray(text)
             (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::teamFrom) }
                 .distinctBy { it.espnId }
-        }.getOrElse { listOf(migrate(legacyTeamId, legacyLeague)) }
+        }.getOrElse { legacy }
     }
 
     fun encode(teams: List<Team>): String = JSONArray().apply {
@@ -98,13 +96,13 @@ object GlanceFootballTeams {
         }
     }.toString()
 
-    /** The single team id / league from before the list existed. */
-    fun migrate(legacyTeamId: String?, legacyLeague: String?): Team {
+    /** The single team id / league from before the list existed; null when no id was stored. */
+    fun migrate(legacyTeamId: String?, legacyLeague: String?): Team? {
         val id = legacyTeamId?.filter { it.isDigit() }.orEmpty()
-        val league = cleanSlug(legacyLeague)
-        if (id.isEmpty() || id == TOTTENHAM.espnId) return TOTTENHAM.copy(league = league)
-        // Name unknown until the first fetch; the cards use ESPN's names meanwhile.
-        return Team(espnId = id, name = "ESPN team $id", league = league)
+        if (id.isEmpty()) return null
+        // Name unknown until the first fetch (Football teams settings backfills ESPN's name and
+        // crest); the cards use ESPN's names meanwhile.
+        return Team(espnId = id, name = "ESPN team $id", league = cleanSlug(legacyLeague))
     }
 
     private fun teamFrom(o: JSONObject): Team? {
