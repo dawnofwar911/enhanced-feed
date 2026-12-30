@@ -1,0 +1,118 @@
+/*
+ * Copyright (C) 2026 dawnofwar911
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.dawnofwar911.enhancedfeed.ui.settings
+
+/**
+ * Every page of Enhanced Feed's settings. The categories on the home page are the routes whose
+ * parent is [HOME]; the others are pages inside a category. Pure Kotlin, unit tested on the JVM.
+ */
+enum class SettingsRoute(val parent: SettingsRoute?) {
+    HOME(null),
+    YOUR_FEED(HOME),
+    INTERESTS(HOME),
+    YOUR_INTERESTS(INTERESTS),
+    TOP_STRIP(HOME),
+    FOOTBALL_TEAMS(TOP_STRIP),
+    LOOK(HOME),
+    LAUNCHER(HOME),
+    ABOUT(HOME),
+    SEARCH(HOME),
+    ;
+
+    /** The home page category this page belongs to (itself for a category; null for home and search). */
+    val category: SettingsRoute?
+        get() = when {
+            this == HOME || this == SEARCH -> null
+            parent == HOME -> this
+            else -> parent?.category
+        }
+
+    companion object {
+        /** The home page's categories, in the order it lists them. */
+        val CATEGORIES = listOf(YOUR_FEED, INTERESTS, TOP_STRIP, LOOK, LAUNCHER, ABOUT)
+
+        fun fromName(name: String?): SettingsRoute? = entries.firstOrNull { it.name == name }
+    }
+}
+
+/**
+ * The settings back stack, with Origami's behaviour: one pane on a phone or the cover screen, and
+ * on an expanded screen (the unfolded inner screen) the home page beside the open category.
+ */
+object SettingsStack {
+
+    /**
+     * The stack a start opens with. Normally home and the pages down to [start], so back walks up to
+     * home; [direct] (Why this story > Your interests) only [start], so back returns to the feed.
+     */
+    fun initial(start: SettingsRoute, direct: Boolean = false): List<SettingsRoute> {
+        if (direct) return listOf(start)
+        val path = generateSequence(start) { it.parent }.toList().reversed()
+        return if (path.first() == SettingsRoute.HOME) path else listOf(SettingsRoute.HOME) + path
+    }
+
+    /** Opens [route]: a category (or search) from anywhere replaces what was open below home. */
+    fun push(stack: List<SettingsRoute>, route: SettingsRoute): List<SettingsRoute> = when {
+        stack.lastOrNull() == route -> stack
+        route == SettingsRoute.HOME -> listOf(SettingsRoute.HOME)
+        route.parent == SettingsRoute.HOME -> initial(route)
+        else -> stack + route
+    }
+
+    /**
+     * The stack after back, or null when back leaves settings. With [twoPane] home is always on
+     * screen, so back from a category leaves rather than "returning" to the home page beside it.
+     */
+    fun pop(stack: List<SettingsRoute>, twoPane: Boolean): List<SettingsRoute>? {
+        if (stack.size <= 1) return null
+        val next = stack.dropLast(1)
+        if (twoPane && next == listOf(SettingsRoute.HOME)) return null
+        return next
+    }
+
+    /** What the second pane shows: the open page, or the first category while only home is open. */
+    fun detail(stack: List<SettingsRoute>): SettingsRoute =
+        stack.lastOrNull()?.takeIf { it != SettingsRoute.HOME } ?: SettingsRoute.CATEGORIES.first()
+}
+
+/**
+ * Settings search (the search button on the home page). Every word of the query has to match the
+ * entry's title, summary or keywords; entries whose title starts with the query come first, then
+ * titles that contain it. Pure Kotlin, unit tested on the JVM.
+ */
+object SettingsSearch {
+    data class Entry(val title: String, val summary: String, val route: SettingsRoute, val keywords: String = "")
+
+    fun filter(entries: List<Entry>, query: String): List<Entry> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return emptyList()
+        val words = q.split(Regex("\\s+"))
+        return entries
+            .filter { e ->
+                val text = "${e.title} ${e.summary} ${e.keywords}".lowercase()
+                words.all { it in text }
+            }
+            .sortedBy { e ->
+                val t = e.title.lowercase()
+                when {
+                    t.startsWith(q) -> 0
+                    q in t -> 1
+                    words.all { it in t } -> 2
+                    else -> 3
+                }
+            }
+    }
+}

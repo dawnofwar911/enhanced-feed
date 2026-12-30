@@ -1,0 +1,74 @@
+# Settings
+
+Enhanced Feed's settings follow Origami's settings design (its Compose preference components,
+`lawnchair/ui/preferences/components`): a large collapsing title (pinned and small on expanded
+screens), rows joined into rounded cards with Material's segmented gap, a primary-coloured heading
+above each card and an optional description below it, a home page of categories with a 24 dp icon
+and a summary of current values, list choices in a bottom sheet of radio rows, the pill search bar,
+shared-axis X transitions and predictive back. On an expanded screen (the unfolded inner screen of a
+Fold: 840 dp wide and 480 dp tall or more) the home page stays on the left at 420 dp, as Origami's
+two panes do, with the open category highlighted and shown on the right. Enhanced Glance's settings
+use the same components, so the two apps look alike.
+
+Opened from the launcher's -1 page, settings run in the translucent `OverlaySettingsActivity`, so the
+feed stays where it was underneath and back uncovers it with no wallpaper flash; from the app they
+run in `FeedSettingsActivity`. The page itself always paints an opaque background, including behind
+a page shrinking under a predictive back swipe.
+
+## Structure
+
+| Page | What is on it |
+| --- | --- |
+| **Home** | The categories below, each with its current values (topics and publications followed, interests learned, pills on, glass and background opacity, which launcher has the feed, version). Search button: finds any setting by name or keyword and opens its page. |
+| **Your feed** ("What you follow") | Topics as chips: Following (tap to stop), Suggested (presets and topics switched off; tap to follow), add any topic. Publications (RSS/Atom) with on/off, remove your own, add by URL. **Customise** in the feed opens this page (home behind it). |
+| **Interests & learning** | Your interests (opens the list: followed, people/teams/companies/places, topics, outlets, muted; follow, mute or reset any), what "Why this story?" shows, Start over: Fresh start, Reset all learning. "Why this story? › Your interests" in the feed opens Your interests on its own, so back returns to the feed. |
+| **Top strip** | Pills: Football (switch, and the row opens Football teams), Formula 1, Weather (asks for approximate location when switched on). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
+| **Look** | Glass background, Glass style (Standard / Liquid glass), Background opacity (shows the launcher's value when it sends one). Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku, frame rate). Theme & greeting: light and dark (follows the launcher's theme on its -1 page, else the system's; shows which now) and greet you by name (contacts). A note says when the launcher's glass overrides these. |
+| **Launcher** | Status: which launcher last showed the feed as its -1 page (and whether it is showing now), the phone's home app. Set up: Origami's steps, other launchers. Permissions: display over other apps (for launchers that block activity starts). |
+| **About & troubleshooting** | Version, source code, Share debug logs, Copy feed diagnostics. |
+
+## Audit (December 2026)
+
+Every setting the old single page had, and what happened to it. Pref keys of settings that stay are
+unchanged, so nothing needs migrating except where noted.
+
+| Setting (key) | Decision | Why |
+| --- | --- | --- |
+| Topic chips + add a topic (`fold_feed` `sources`, Google News kind) | **Keep, merge** into Your feed › Topics | Topics were shown twice: as chips and again as rows in Sources with their own switch. Now only chips: Following and Suggested. Unfollowing a built-in topic or a preset switches it off (it stays a suggestion); a topic you typed is removed, so suggestions don't fill up with old searches. |
+| Sources list, add feed by URL (`sources`, RSS kind) | **Keep** as Your feed › Publications | Publications only (topics moved out). Same switch, remove and validation. |
+| Strip: football, F1, weather (`strip_football`, `strip_f1`, `strip_weather`) | **Keep, move** to Top strip | Weather's own permission row ("Allow location for the weather card") is merged into the weather switch: switching it on asks. |
+| Football teams picker (`smartspace_football_teams`) | **Keep, move** under Top strip › Football | The Football row's summary lists the teams; tapping it opens the picker. The legacy single-team keys (`smartspace_football_team_id`, `smartspace_football_league`) stay: they are the default (Tottenham) and the migration source for old installs, and have no UI. |
+| Pill order (`strip_order`, new) | **Add** | Asked for. Unset keeps the original soonest-first order, so nobody's strip changes until they order it. |
+| Glass background (`pref_glassBlurEnabled`) | **Keep, move** to Look | |
+| Liquid glass style switch (`pref_glassBlurStyle`) | **Keep, change control** to Look › Glass style | A choice of style is a list in Origami, not a switch; same key and values (`standard` / `liquid_glass`). |
+| Background opacity (`background_opacity`) | **Keep, move** to Look | Kept as "opacity" (not "transparency": higher means more opaque). Shown only when glass is on (it does nothing otherwise); disabled with the launcher's value when the launcher sends `glass.opacity`. |
+| Wallpaper group (wallpaper access, `pref_glassLiveWallpaperCapture`, `pref_glassLiveWallpaperFps`) | **Keep, move** to Look | Still shown only while something is missing. |
+| Glass radius (`pref_glassBlurRadius`) | **Keep (no UI)** | Not a setting in EF's UI; used as the default radius when the launcher sends none. |
+| "Glass follows your launcher" note | **Keep, move** to Look | |
+| Greet you by name (contacts permission) | **Move** to Look › Theme & greeting | Was in a generic Permissions group that appeared only when something was missing. |
+| Open stories and settings from the launcher (display over other apps) | **Move** to Launcher › Permissions | Always visible now, showing "Allowed" when granted. |
+| Your interests | **Keep, move** to Interests & learning | |
+| Muted publishers rows (in "What the feed has learned") | **Remove** | Duplicated Your interests › Muted, which also has muted topics and entities. `FeedStore.mutedPublishers()` removed. |
+| Reset what the feed has learned | **Merge** with Reset all learning | The same action (`resetLearning`) was on two pages. One Reset, on Interests & learning. |
+| Fresh start | **Keep, move** to Interests & learning | Was inside Your interests. |
+| v1 learning weights (`weights`) | **Remove (data)** | Read only to migrate into learning v2. Once v2 (`learning_v2`) is saved and read back, `weights` is deleted, including anything the retired Origami import left there. The v1 → v2 migration itself stays for installs that never ran v2. |
+| Copy feed diagnostics, Share debug logs | **Keep, move** to About & troubleshooting | |
+| Launcher heading (shown only without the overlay permission) | **Replace** with the Launcher page | Status (which launcher has the feed; `last_launcher`, `last_launcher_at`, new, written when a launcher binds), home app, setup steps. |
+| Light and dark | **Add (read-only)** | There is no setting: the launcher's theme decides on its -1 page, else the system's. The row says which and what it is now. |
+
+Removed strings: `feed_allow_location*`, `feed_liquid_glass`, `fold_feed_background_opacity`,
+`fold_feed_google_news_topic`, `fold_feed_learning_description`, `fold_feed_learning_heading`,
+`fold_feed_muted_publishers`, `fold_feed_reset_learning`, `fold_feed_sources_heading`,
+`fold_feed_strip_weather`. The feed's menu and footer entry reads "Customise feed".
+
+## Code
+
+- `FeedSettingsActivity` / `OverlaySettingsActivity`: hosts; `intent(context, overlay, route)` (default
+  `YOUR_FEED`), `interestsIntent` (Your interests on its own).
+- `ui/settings/SettingsRoute.kt`: routes, `SettingsStack` (back stack, two panes), `SettingsSearch`.
+  Pure, tested in `SettingsNavigationTest`.
+- `ui/settings/SettingsApp.kt`: navigation, transitions, predictive back, two panes.
+- `ui/settings/PreferenceComponents.kt`, `PreferenceControls.kt`: Origami's components.
+- One file per page: `SettingsHome`, `YourFeedSettings`, `InterestsSettings`, `TopStripSettings`,
+  `FootballTeamsSettings`, `LookSettings`, `LauncherSettings`, `AboutSettings`, `SettingsSearchScreen`.
+- `feed/StripOrder.kt`, `feed/TopicChips.kt`: pure, tested in `StripOrderAndTopicsTest`.

@@ -46,7 +46,7 @@ import rikka.shizuku.Shizuku
  * as can, see [WallpaperCaptureService]. Nothing here needs launcher privileges: Shizuku runs the
  * capture service for whichever app holds its permission, so it works the same for Enhanced Feed.
  *
- * Opt-in: the user turns it on in Feed settings, which asks for the Shizuku permission.
+ * Opt-in: the user turns it on in Settings > Look, which asks for the Shizuku permission.
  */
 object LiveWallpaperCapture {
 

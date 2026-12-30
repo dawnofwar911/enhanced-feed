@@ -326,7 +326,7 @@ class FeedActivity : ComponentActivity(), FeedHost {
     }
 
     override fun openSettings() {
-        runCatching { startActivity(Intent(this, FeedSettingsActivity::class.java)) }
+        runCatching { startActivity(FeedSettingsActivity.intent(this)) }
     }
 
     override fun openInterests() {

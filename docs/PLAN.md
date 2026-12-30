@@ -124,6 +124,13 @@ parts were replaced:
   `fold-ci`), the Origami parity fixtures and PARITY.md are removed; the ranker fixture stays as
   EF's own `ranker_regression.json`. See [LAUNCHER_INTEGRATION.md](LAUNCHER_INTEGRATION.md) §6.
 
+- [x] **Settings modernised** (December 2026): Origami's settings design (home of categories with
+  summaries, grouped rounded cards, list sheets, search, shared-axis transitions, predictive back,
+  two panes on the unfolded Fold); categories Your feed, Interests & learning, Top strip (with pill
+  order), Look, Launcher (-1 page status and setup), About & troubleshooting. Duplicates removed
+  (topics listed twice, muted publishers, a second Reset), v1 `weights` deleted after v2 is saved.
+  Audit and structure: [SETTINGS.md](SETTINGS.md).
+
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.
 Historical: Origami no longer has a feed, so none of this is kept in step.
@@ -138,14 +145,14 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
 | `FeedDiagnostics` | Ported (all fields) + extended | Launcher-side fields map onto the protocol (client, client options, feed enabled, status reported); adds device/display/lanes, glass mode and backdrop source, compositor/live/access, Shizuku state, per-screen live wallpaper, host glass, blocked activity starts, last fling. Plus "Share debug logs" (Origami's FoldDebugReport, as text: diagnostics + own logcat). |
 | Glass: compositor blur | Adapted | activity: window background blur; overlay: blur-behind only as the fallback (it also blurs the launcher) |
 | Glass: blurred wallpaper copy (`HomeBackdrop`) | Adapted (`WallpaperBackdrop`) | Same blur (blur-engine CPU backend, 1/(r/3) downscale), cover-fit, colours listener, live capture paths. One per feed window instead of one per launcher; no depth blur; wallpaper offset fixed at the first page (0, RTL 1; activity 0.5) because another app's launcher doesn't report its offsets; no stretch-while-resizing (re-rendered on fold/unfold). |
-| `LiveWallpaperCapture` + `WallpaperCaptureService` (Shizuku) + `LiveWallpaperStream` | Ported | Portable: Shizuku runs the user service for any app with its permission; `screenshotWallpaper` / `mirrorWallpaperSurface` need the shell uid, not launcher privileges. Own opt-in switch and fps choice in Feed settings. |
+| `LiveWallpaperCapture` + `WallpaperCaptureService` (Shizuku) + `LiveWallpaperStream` | Ported | Portable: Shizuku runs the user service for any app with its permission; `screenshotWallpaper` / `mirrorWallpaperSurface` need the shell uid, not launcher privileges. Own opt-in switch and fps choice in Settings → Look. |
 | `FoldScreenWallpapers` (live wallpaper per screen) | Ported | noted on every open and fold/unfold; settings warn about the other screen |
 | `GlassPowerSave`, `isLiveWallpaper`, `hasCompositorBlur`, `deviceHasWindowBlur`, `useGlassFallback` | Ported | `CROSS_WINDOW_BLUR_SUPPORTED` read by reflection (hidden in the SDK) |
 | Wallpaper access (`FileAccessManager`) | Adapted | "All files access" (`MANAGE_EXTERNAL_STORAGE`) only; Origami also checks media permissions on 13+, which WallpaperManager doesn't need |
 | `GlassDrawable` liquid rims / refraction on the panel | Not needed | Origami's feed panel used GlassDrawable with liquid glass, texture and tint off; the feed draws its own cards' liquid rims (already ported) |
 | Glass texture, max opacity, per-surface switches | Not applicable | launcher surfaces; not used by Origami's feed |
 | Settings components (PreferenceScaffold/TopBar, groups, PreferenceTemplate on SegmentedListItem, Switch/Slider/Warning preferences, ExpandAndShrink) | Ported | same spacing, shapes, colours, type; haptics (MSDL), per-screen selector and search left out (launcher-only) |
-| Glass & blur wallpaper group (access, live capture, fps, warnings) | Ported | in Feed settings → Wallpaper, shown only when something is missing |
+| Glass & blur wallpaper group (access, live capture, fps, warnings) | Ported | in Settings → Look → Wallpaper, shown only when something is missing |
 | Strip-bounds tracking | Ported (was in #2) | pill row bounds from Compose; horizontal swipes there stay with the pills |
 | Host glass (launcher sends its glass) | New | see LAUNCHER_INTEGRATION.md |
 | Activity starts from the overlay | Adapted | Origami starts them from the launcher activity. Android 14+ BAL blocks a separate app; needs the host's `BIND_ALLOW_ACTIVITY_STARTS`, with a "Display over other apps" fallback (LAUNCHER_INTEGRATION.md). Feed stays open underneath, as in Origami. |
