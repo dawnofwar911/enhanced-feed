@@ -18,7 +18,7 @@ app/
   ui/          Compose UI           (FeedScreen, FeedStrip pills, liquid glass)
   overlay/     FeedOverlayService   the -1 screen provider launchers bind to
   FeedActivity launcher-less reader
-core/          origami-core (git submodule, pinned to v0.1.0): :core-protocol, the wire constants
+core/          origami-core (git submodule, pinned to v0.1.2): :core-protocol, the wire constants
                shared with Origami and Enhanced Glance (GlassKeys, Packages, SigningPins, ...);
                the only shared contract, see CONTRACT.md
 ```
@@ -107,8 +107,12 @@ parts were replaced:
   fix, full diagnostics, Origami-style settings rows, host glass, activity starts from the overlay,
   snackbar timeout. See the port history below. On-device testing on the Samsung foldable still to do.
 - [x] **Shared constants from origami-core**: `core/` is the origami-core submodule pinned to
-  `v0.1.0` (`dc3b866`), built as `:core-protocol`. HostGlass's `KEY_*`, `STYLE_*` and `VERSION` alias
-  `GlassKeys` (values byte-identical, checked).
+  `v0.1.2` (`1d5930d`; `v0.1.0` `dc3b866` until 2026-12-30), built as `:core-protocol`. HostGlass's `KEY_*`, `STYLE_*` and `VERSION` alias
+  `GlassKeys` (values byte-identical, checked). v0.1.2 (`core-v0.1.2`): `SigningPins.ORIGAMI_CERT_SHA256`
+  is Origami's rotated `origami-release-2` (`56:D4:D1:B3:…:B4:97`, lineage fold-ci → origami-release
+  `71:16:…` → origami-release-2), `HostKey` removed, `GlanceBundles` added; `GlassKeys` unchanged. Enhanced
+  Feed pins no Origami certificate (the overlay accepts any host that binds it), so the rotation
+  needs no change here.
   Bump the pin in a normal PR: `git -C core fetch --tags && git -C core checkout vX.Y.Z && git add core`,
   together with Origami's and Enhanced Glance's bumps. CI checks out with `submodules: true`.
 
