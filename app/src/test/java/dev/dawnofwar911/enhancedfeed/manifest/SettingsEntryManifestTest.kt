@@ -60,6 +60,10 @@ class SettingsEntryManifestTest {
         // The target must not be the translucent overlay variant, and must exist in the manifest.
         assertTrue(app.children("activity").any { it.getAttributeNS(ns, "name") == ".FeedSettingsActivity" })
         val targetEl = app.children("activity").first { it.getAttributeNS(ns, "name") == ".FeedSettingsActivity" }
-        assertTrue(targetEl.getAttributeNS(ns, "theme").isEmpty())
+        // Opaque: the app theme, or its settings variant (only the page-coloured window background).
+        assertTrue(targetEl.getAttributeNS(ns, "theme") in setOf("", "@style/Theme.App.Settings"))
+        val themes = listOf("src/main/res/values/themes.xml", "app/src/main/res/values/themes.xml").map(::File).first { it.exists() }.readText()
+        val settingsTheme = themes.substringAfter("<style name=\"Theme.App.Settings\">").substringBefore("</style>")
+        assertTrue("Theme.App.Settings must stay opaque", "windowIsTranslucent" !in settingsTheme)
     }
 }
