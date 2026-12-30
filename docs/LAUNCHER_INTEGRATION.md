@@ -128,13 +128,14 @@ Hosts that whitelist providers by signature (Lawnchair's `FeedBridge`) need
 [PLAN.md](PLAN.md#signature-hash-for-launcher-whitelists). Origami trusts Enhanced Feed by its
 release-certificate pin instead (`SigningPins.ENHANCED_FEED_CERT_SHA256` in origami-core).
 
-Since 2026-12-29 builds are rotated (APK Signature Scheme v3) to the private `feed-release` key,
-certificate SHA-256
-`51:D5:68:8B:77:5C:21:3A:6A:B4:F8:75:9C:80:15:FF:06:1B:33:5D:0A:40:2D:0E:F3:9A:F7:4C:33:70:A1:8C`
-(`Signature.hashCode()` `0x25353b74`). `0xa5fc8e14` (the retired, public CI key) still matches
-through the signing-certificate history, but hosts should trust the new certificate, preferably
-with `PackageManager.hasSigningCertificate(pkg, sha256Bytes, CERT_INPUT_SHA256)`, which follows the
-lineage. See [signing/README.md](../signing/README.md).
+Builds are signed (APK Signature Scheme v3 only) by the private `feed-release-2` key, certificate
+SHA-256
+`E0:F1:B0:4F:5B:C5:EA:D9:39:4D:67:96:3C:63:42:D5:AB:1D:B2:8D:00:21:74:A6:A2:92:E1:BA:77:51:34:C7`
+(`Signature.hashCode()` `0xbdd3a223`), with a rotation lineage from the retired keys `ci.p12`
+(`0xa5fc8e14`) and `feed-release` (`51:D5:68:8B…A1:8C`, `0x25353b74`). The retired hashes still match
+through the signing-certificate history, but both retired keys were public; hosts should trust the
+current certificate, preferably with `PackageManager.hasSigningCertificate(pkg, sha256Bytes,
+CERT_INPUT_SHA256)`, which follows the lineage. See [signing/README.md](../signing/README.md).
 
 ## 6. Removed: one-time Origami handover done
 

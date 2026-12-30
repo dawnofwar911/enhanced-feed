@@ -92,8 +92,9 @@ Licensed under the Apache License 2.0. Contains code derived from Origami and AO
 
 ## Signing
 
-Release builds use APK Signature Scheme v3 key rotation: v2 is signed by the retired CI key
-`ci.p12` (SHA-256 `53:43:1B:B1:CE:AC:F6:F2:89:47:B0:36:D0:DE:CF:AD:95:F7:4D:CD:8F:8D:8E:DD:9E:90:83:E9:EA:3B:99:25`) so existing installs update in place, and v3 by the private
-`feed-release` key, certificate SHA-256 **`51:D5:68:8B:77:5C:21:3A:6A:B4:F8:75:9C:80:15:FF:06:1B:33:5D:0A:40:2D:0E:F3:9A:F7:4C:33:70:A1:8C`**. Apps that need to trust Enhanced Feed should check that
-digest with `PackageManager.hasSigningCertificate(..., CERT_INPUT_SHA256)`. The keystores are not in the repo: CI decodes them from GitHub Actions secrets.
-Details: [signing/README.md](signing/README.md).
+Release builds are signed with APK Signature Scheme v3 only, by the private `feed-release-2` key,
+certificate SHA-256 **`E0:F1:B0:4F:5B:C5:EA:D9:39:4D:67:96:3C:63:42:D5:AB:1D:B2:8D:00:21:74:A6:A2:92:E1:BA:77:51:34:C7`**,
+carrying a rotation lineage from the retired keys (`ci`, then `feed-release`), so builds already
+installed update in place. Apps that need to trust Enhanced Feed should check that digest with
+`PackageManager.hasSigningCertificate(..., CERT_INPUT_SHA256)`, which follows the lineage. No key
+is in git: CI decodes it from Actions secrets. Details: [signing/README.md](signing/README.md).
