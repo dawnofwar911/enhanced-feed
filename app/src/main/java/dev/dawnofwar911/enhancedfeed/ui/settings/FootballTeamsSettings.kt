@@ -277,9 +277,11 @@ fun FootballSettings(navigator: SettingsNavigator) {
 fun AddTeamSettings(navigator: SettingsNavigator) {
     val model = rememberFootballTeams()
     val picker = rememberTeamPicker()
+    // Built here: the list's content isn't composable, its items are.
+    val searchModifier = Modifier.searchTarget(SettingsOption.ADD_TEAM)
     PreferenceScaffold(label = stringResource(R.string.settings_football_add_team), onBack = navigator.back) { padding ->
         PreferenceLazyColumn(padding) {
-            addTeamItems(model, picker, searchTop = 8.dp, searchModifier = Modifier.searchTarget(SettingsOption.ADD_TEAM))
+            addTeamItems(model, picker, searchTop = 8.dp, searchModifier = searchModifier)
         }
     }
 }
