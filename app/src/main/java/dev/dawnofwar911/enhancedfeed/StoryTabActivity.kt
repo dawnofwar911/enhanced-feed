@@ -23,6 +23,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,14 +48,33 @@ import dev.dawnofwar911.enhancedfeed.overlay.StoryTabs
  * every start clears the task, so a story left open in the background never stacks under a new
  * one. Fold and unfold are handled in place (the browser re-lays the tab out itself), so the tab
  * is never started twice.
+ *
+ * The intent is pinned to the Custom Tabs browser even before the session is bound
+ * ([StoryTab.intent]), so a link another app claims (YouTube, Reddit, BBC) still opens in the tab.
+ * Only a story's tab reports its close for the dwell ([EXTRA_TRACK_DWELL]; strip pills open here
+ * too), and a result that comes back at once ([StoryTab.isImmediateResult]) isn't reported: the
+ * reader never saw the story there, so the launcher's resume counts the time instead.
  */
 class StoryTabActivity : ComponentActivity() {
 
     private var launched = false
 
+    /** SystemClock.elapsedRealtime() at the tab's start (survives recreation: it's since boot). */
+    private var launchedAt = 0L
+
+    private val trackDwell get() = intent?.getBooleanExtra(EXTRA_TRACK_DWELL, false) == true
+
     private val tab = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        Log.i(FEED_TAG, "overlay: story tab closed")
-        StoryTabs.onClosed?.invoke()
+        val elapsed = SystemClock.elapsedRealtime() - launchedAt
+        when {
+            !trackDwell -> Log.i(FEED_TAG, "overlay: link tab closed after ${elapsed}ms (not a story, no dwell)")
+            launchedAt > 0L && StoryTab.isImmediateResult(elapsed) ->
+                Log.i(FEED_TAG, "overlay: story tab came back after ${elapsed}ms (another app took the link?), dwell left to the launcher's resume")
+            else -> {
+                Log.i(FEED_TAG, "overlay: story tab closed after ${elapsed}ms")
+                StoryTabs.onClosed?.invoke()
+            }
+        }
         finish()
     }
 
@@ -67,6 +87,7 @@ class StoryTabActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Recreated (process death while reading): the tab is still above; its result comes back here.
         launched = savedInstanceState?.getBoolean(KEY_LAUNCHED) == true
+        launchedAt = savedInstanceState?.getLong(KEY_LAUNCHED_AT) ?: 0L
         if (launched) return
         val uri = intent?.data
         if (uri == null) {
@@ -76,10 +97,12 @@ class StoryTabActivity : ComponentActivity() {
         val bounds = windowManager.currentWindowMetrics.bounds
         val spec = StoryTab.spec(bounds.height())
         val session = StoryTabs.session
+        val provider = StoryTabs.provider(this)
         try {
-            tab.launch(StoryTab.intent(uri, spec, session))
+            launchedAt = SystemClock.elapsedRealtime()
+            tab.launch(StoryTab.intent(uri, spec, session, provider))
             launched = true
-            Log.i(FEED_TAG, "overlay: story opened full screen (window ${bounds.width()}x${bounds.height()}, session ${session != null})")
+            Log.i(FEED_TAG, "overlay: story opened full screen (window ${bounds.width()}x${bounds.height()}, session ${session != null}, browser $provider)")
         } catch (e: ActivityNotFoundException) {
             Log.w(FEED_TAG, "overlay: no Custom Tab for the story, opening the browser", e)
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -90,15 +113,21 @@ class StoryTabActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_LAUNCHED, launched)
+        outState.putLong(KEY_LAUNCHED_AT, launchedAt)
     }
 
     companion object {
         private const val KEY_LAUNCHED = "story_tab_launched"
+        private const val KEY_LAUNCHED_AT = "story_tab_launched_at"
+
+        /** True for a story (its close counts the dwell via [StoryTabs.onClosed]); false for other links. */
+        private const val EXTRA_TRACK_DWELL = "track_dwell"
 
         /** For OverlayActivityStarter, which adds FLAG_ACTIVITY_NEW_TASK. */
-        fun intent(context: Context, uri: Uri): Intent =
+        fun intent(context: Context, uri: Uri, trackDwell: Boolean = false): Intent =
             Intent(context, StoryTabActivity::class.java)
                 .setData(uri)
+                .putExtra(EXTRA_TRACK_DWELL, trackDwell)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
     }
 }

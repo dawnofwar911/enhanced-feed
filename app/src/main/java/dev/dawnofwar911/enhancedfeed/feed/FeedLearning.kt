@@ -17,6 +17,7 @@
 
 package dev.dawnofwar911.enhancedfeed.feed
 
+import dev.dawnofwar911.enhancedfeed.learning.Dwell
 import dev.dawnofwar911.enhancedfeed.learning.ImpressionTracker
 import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
 import dev.dawnofwar911.enhancedfeed.learning.Signal
@@ -53,6 +54,8 @@ object FeedLearning {
 
     /** Called when the feed comes back after a story was opened: reading time, normalised by length. */
     fun dwell(store: FeedStore, item: FeedItem, ms: Long) {
+        // Under a second the story never really showed (see Dwell.MIN_COUNTED_MS): no signal.
+        if (!Dwell.counts(ms)) return
         val keys = keys(store, item)
         // The feed doesn't know the article's length yet: the default expected read time applies.
         store.learn { it.dwell(keys, ms, words = null, now = now()) }

@@ -53,6 +53,22 @@
             android:label="@string/enhanced_feed_settings_title"
             android:parentActivityName=".FeedActivity" />
 
+        <!-- The app's settings entry point for other apps and the system: an app (Origami's
+             Enhanced apps screen) opens Enhanced Feed's settings with
+             Intent(ACTION_APPLICATION_PREFERENCES).setPackage("dev.dawnofwar911.enhancedfeed"),
+             and the system's App info shows a settings gear for it. Opens the normal settings
+             home (FeedSettingsActivity), not the translucent -1 page variant. Takes no extras. -->
+        <activity-alias
+            android:name=".SettingsEntry"
+            android:exported="true"
+            android:label="@string/enhanced_feed_settings_title"
+            android:targetActivity=".FeedSettingsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- The same settings opened from the launcher's -1 page: translucent, so the launcher and
              the feed stay on screen underneath and back simply uncovers them (no return-to-home
              transition); its own task, never stacked on FeedActivity's. -->

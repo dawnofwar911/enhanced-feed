@@ -51,9 +51,30 @@ internal object StoryTab {
     /** The tab for a window [windowHeightPx] high (system bars included). */
     fun spec(windowHeightPx: Int): Spec = Spec(heightPx = windowHeightPx.coerceAtLeast(1))
 
-    /** The tab for [uri]; [session] (when bound) makes it open faster. */
-    fun intent(uri: Uri, spec: Spec, session: CustomTabsSession?): Intent =
-        builder(spec, session).build().intent.setData(uri)
+    /**
+     * The tab for [uri]; [session] (when bound) makes it open faster. [provider] is the Custom Tabs
+     * browser ([StoryTabs.provider]): without a session the intent would otherwise carry no
+     * package, so a link an app has claimed (YouTube, Reddit, BBC) opened that app instead of the
+     * tab, and an app that starts in its own task answered startActivityForResult with
+     * RESULT_CANCELED at once (a bogus ~0 ms dwell). A session's own browser wins ([packageFor]).
+     */
+    fun intent(uri: Uri, spec: Spec, session: CustomTabsSession?, provider: String? = null): Intent {
+        val intent = builder(spec, session).build().intent.setData(uri)
+        packageFor(intent.`package`, provider)?.let { intent.setPackage(it) }
+        return intent
+    }
+
+    /** The package the story's intent is pinned to: the bound session's browser, else [provider]. */
+    fun packageFor(sessionPackage: String?, provider: String?): String? =
+        sessionPackage?.takeIf { it.isNotEmpty() } ?: provider?.takeIf { it.isNotEmpty() }
+
+    /**
+     * A tab's result this soon after the start is not the reader closing it: another app took the
+     * link (or the start bounced). Its dwell is left to the launcher's resume.
+     */
+    const val IMMEDIATE_RESULT_MS = 1_000L
+
+    fun isImmediateResult(elapsedMs: Long): Boolean = elapsedMs < IMMEDIATE_RESULT_MS
 
     fun builder(spec: Spec, session: CustomTabsSession?): CustomTabsIntent.Builder =
         (if (session != null) CustomTabsIntent.Builder(session) else CustomTabsIntent.Builder())
