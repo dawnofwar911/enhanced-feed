@@ -64,10 +64,17 @@ neutral, plus a timestamp, a label, pin and mute flags:
 | Bounce (< 6 s) | −0.03 | −0.02 | | | short |
 | Heart / un-heart | ±0.30 | ±0.25 | ±0.10 | | both |
 | Share | +0.20 | +0.20 | +0.06 | | both |
+| Save (card menu or story tab; once per story) | +0.40 | +0.30 | +0.12 | +0.04 | both |
 | Less like this | −0.36 | −0.25 | | | both |
 | Hide | −0.05 | −0.08 | | | both |
 | Not interested in *source* | −0.15 (and the outlet muted / feed switched off, as v1) | | | | both |
 | Scrolled past, repeated | −0.02 | −0.015 | | | short |
+
+**Saves.** "Save story" is the strongest positive signal (above the heart): saving is a deliberate
+"I want this", where a heart can be a passing nod. It counts once per story (saving it again from
+the story tab does nothing). Removing a story from Saved takes nothing back, since that usually
+means "I've read it", not a change of mind; "Reset all learning" leaves Saved alone (they are your
+stories, not something learned).
 
 **Impressions.** A card on screen (half visible) for ≥ 1 s that scrolls off unopened counts once
 per session (open → close). Once a story has been passed in two sessions, its topic and entities get

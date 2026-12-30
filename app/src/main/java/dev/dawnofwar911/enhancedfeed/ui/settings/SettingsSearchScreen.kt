@@ -117,5 +117,10 @@ private fun settingsIndex(): List<SettingsSearch.Entry> {
         e(R.string.feed_share_debug_logs, R.string.feed_share_debug_logs_description, SettingsRoute.ABOUT, "bug report diagnostics troubleshooting"),
         e(R.string.feed_copy_diagnostics, R.string.settings_copy_diagnostics_description, SettingsRoute.ABOUT, "debug report clipboard"),
         e(R.string.settings_source_code, R.string.settings_source_code_description, SettingsRoute.ABOUT, "github version about"),
+        e(R.string.feed_saved_title, R.string.feed_saved_empty_description, SettingsRoute.SAVED, "bookmarks read later saved stories"),
+        e(R.string.settings_strip_saved, R.string.settings_strip_saved_description, SettingsRoute.TOP_STRIP, "bookmarks saved pill"),
+        e(R.string.settings_text_size, R.string.settings_text_size_search, SettingsRoute.LOOK, "font larger smaller reading comfort accessibility"),
+        e(R.string.settings_lighter_feed, R.string.settings_lighter_feed_description, SettingsRoute.LOOK, "compact no images pictures data saver reading comfort"),
+        e(R.string.settings_haptics, R.string.settings_haptics_description, SettingsRoute.LOOK, "vibration vibrate haptic touch feedback"),
     )
 }

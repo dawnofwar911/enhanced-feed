@@ -44,6 +44,16 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.BookmarkRemove
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.graphicsLayer
@@ -433,6 +443,15 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         val store = remember { FeedStore.get(context) }
         val state by repo.state.collectAsState()
         val liked by store.liked.collectAsState()
+        val saved by store.saved.collectAsState()
+        val savedKeys = remember(saved) { saved.flatMapTo(HashSet()) { listOf(it.id, it.link) } }
+        val stripSettings by store.strip.collectAsState()
+        val textSize by store.textSize.collectAsState()
+        val light by store.lighterFeed.collectAsState()
+        val haptics = rememberFeedHaptics()
+        // The strip row also carries the "Saved" pill, so it shows when only that pill does.
+        val savedPill = stripSettings.savedPill && saved.isNotEmpty()
+        val showStrip = state.strip.isNotEmpty() || savedPill
         val snackbar = remember { SnackbarHostState() }
         // Closing the feed (swipe, back, Home, opening a story) drops a pending Undo, as nothing
         // of it is on screen any more.
@@ -462,7 +481,8 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                 repo.clearFresh()
             }
         }
-        val revealedCount = FeedViewMemory.revealed.value.coerceAtLeast(FIRST_SCREEN)
+        // The lighter feed has no pictures to wait for: every card shows at once.
+        val revealedCount = if (light) allStories.size else FeedViewMemory.revealed.value.coerceAtLeast(FIRST_SCREEN)
         val stories = if (allStories.size > revealedCount) allStories.take(revealedCount) else allStories
         val gated = stories.size < allStories.size
 
@@ -521,7 +541,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
             if (storyIndex >= 0 && storyIndex + REVEAL_AHEAD > FeedViewMemory.revealed.value) {
                 FeedViewMemory.revealed.value = storyIndex + REVEAL_AHEAD
             }
-            val headerCount = if (repo.state.value.strip.isNotEmpty()) 3 else 2
+            val headerCount = if (repo.state.value.strip.isNotEmpty() || (store.strip.value.savedPill && store.saved.value.isNotEmpty())) 3 else 2
             val index = when {
                 storyIndex >= 0 -> headerCount + storyIndex
                 key == "header" -> 0
@@ -536,6 +556,35 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         // A reaction on a card applies to the whole cluster; source and heart follow the lead story.
         val react: (FeedCluster, Reaction) -> Unit = react@{ cluster, reaction ->
             val item = cluster.lead
+            if (reaction == Reaction.SAVE) {
+                // Saved stories: a strong positive signal for the learning (Signal.SAVE), once.
+                if (store.isSaved(item)) {
+                    val before = store.saved.value.firstOrNull { it.id == item.id || it.link == item.link }
+                    store.unsave(item.id, item.link)
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar(
+                            context.getString(R.string.feed_saved_removed),
+                            actionLabel = context.getString(R.string.fold_feed_undo),
+                            duration = SnackbarDuration.Long,
+                        )
+                        if (result == SnackbarResult.ActionPerformed && before != null) store.restoreSaved(before)
+                    }
+                } else {
+                    FeedLearning.saved(store, item)
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar(
+                            context.getString(R.string.feed_saved_done),
+                            actionLabel = context.getString(R.string.feed_saved_view),
+                            withDismissAction = true,
+                            duration = SnackbarDuration.Short,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) host.openSaved()
+                    }
+                }
+                return@react
+            }
             if (reaction == Reaction.WHY) {
                 // Feed learning v2: why this card is here, with a way to the interests behind it.
                 val why = FeedLearning.why(store, cluster)
@@ -570,7 +619,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                     FeedLearning.hide(store, cluster)
                     context.getString(R.string.fold_feed_done_hidden)
                 }
-                Reaction.WHY -> return@react
+                Reaction.WHY, Reaction.SAVE -> return@react
             }
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
@@ -630,8 +679,8 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
 
                 // Ahead of the viewport: find and decode the next REVEAL_AHEAD cards' pictures,
                 // and reveal cards as their pictures settle.
-                LaunchedEffect(allStories, laneW, leadW) {
-                    if (allStories.isEmpty() || laneW <= 0) return@LaunchedEffect
+                LaunchedEffect(allStories, laneW, leadW, light) {
+                    if (allStories.isEmpty() || laneW <= 0 || light) return@LaunchedEffect
                     val indexOf = HashMap<Any, Int>(allStories.size).apply { allStories.forEachIndexed { i, c -> put(c.id, i) } }
                     val lastVisible = snapshotFlow {
                         gridState.layoutInfo.visibleItemsInfo.maxOfOrNull { indexOf[it.key] ?: -1 } ?: -1
@@ -678,12 +727,17 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                 onSettings = host::openSettingsHome,
                             )
                         }
-                        if (state.strip.isNotEmpty()) {
+                        if (showStrip) {
                             item(key = "strip", span = StaggeredGridItemSpan.FullLine) {
                                 PillRow(
                                     pills = state.strip,
                                     look = look,
-                                    onOpen = { host.openUrl(it) },
+                                    savedCount = if (savedPill) saved.size else 0,
+                                    onSaved = host::openSaved,
+                                    onOpen = {
+                                        haptics.tap()
+                                        host.openUrl(it)
+                                    },
                                     modifier = Modifier.onGloballyPositioned { c ->
                                         val b = c.boundsInRoot()
                                         host.onStripBounds(android.graphics.Rect(0, b.top.roundToInt(), Int.MAX_VALUE, b.bottom.roundToInt()))
@@ -703,7 +757,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                     style = MaterialTheme.typography.titleMedium.withShadow(backdropShadow()),
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.text,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).semantics { heading() },
                                 )
                                 TextButton(onClick = host::openSettings) {
                                     Text(stringResource(R.string.fold_feed_customise), color = palette.accent, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge.withShadow(backdropShadow()))
@@ -729,8 +783,14 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                     fresh = cluster.id in freshIds,
                                     wide = wide,
                                     liked = cluster.items.any { it.id in liked },
+                                    saved = cluster.lead.id in savedKeys || cluster.lead.link in savedKeys,
+                                    textScale = textSize.scale,
+                                    light = light,
                                     onOpen = { host.openStory(it) },
-                                    onLike = { toggleLike(cluster) },
+                                    onLike = {
+                                        haptics.toggle(cluster.items.none { it.id in store.liked.value })
+                                        toggleLike(cluster)
+                                    },
                                     onShare = {
                                         FeedLearning.shared(store, cluster.lead)
                                         shareStory(host, cluster.lead)
@@ -812,7 +872,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
     }
 }
 
-enum class Reaction { MORE, LESS, MUTE, HIDE, WHY }
+enum class Reaction { MORE, LESS, MUTE, HIDE, WHY, SAVE }
 
 /** Story cards shown at once when the feed opens; later ones wait for their picture. */
 private const val FIRST_SCREEN = 6
@@ -858,6 +918,9 @@ private fun backdropShadow(): Shadow? {
 
 private fun TextStyle.withShadow(shadow: Shadow?): TextStyle = if (shadow == null) this else copy(shadow = shadow)
 
+/** [this] times [factor], or as it is when unspecified (TextUnit arithmetic throws on Unspecified). */
+private fun TextUnit.scaled(factor: Float): TextUnit = if (isSpecified) this * factor else this
+
 // ---- Header ----
 
 @Composable
@@ -890,6 +953,7 @@ private fun FeedHeader(look: FeedLook, weather: StripItem.Weather?, onRefresh: (
                 fontWeight = FontWeight.SemiBold,
                 color = LocalFeedPalette.current.text,
                 maxLines = 2,
+                modifier = Modifier.semantics { heading() },
             )
             val weatherText = weather?.let { "  ·  ${it.temperatureC}°  ${FeedStrip.describe(it.code)}" }.orEmpty()
             Text(
@@ -903,7 +967,7 @@ private fun FeedHeader(look: FeedLook, weather: StripItem.Weather?, onRefresh: (
                 modifier = Modifier
                     .size(48.dp)
                     .feedSurface(look, CircleShape, tonal = true)
-                    .clickable { menu = true },
+                    .clickable(role = Role.Button) { menu = true },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.fold_feed_more_options), tint = LocalFeedPalette.current.text)
@@ -950,7 +1014,14 @@ private fun ownerFirstName(context: Context): String? {
 // ---- Pills ----
 
 @Composable
-private fun PillRow(pills: List<StripItem>, look: FeedLook, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun PillRow(
+    pills: List<StripItem>,
+    look: FeedLook,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    savedCount: Int = 0,
+    onSaved: () -> Unit = {},
+) {
     LazyRow(
         modifier = modifier
             .fillMaxWidth()
@@ -960,6 +1031,36 @@ private fun PillRow(pills: List<StripItem>, look: FeedLook, onOpen: (String) -> 
         items(pills, key = { it.key }) { item ->
             Pill(item, look, onOpen)
         }
+        // Saved stories, after the live pills; hidden while nothing is saved.
+        if (savedCount > 0) {
+            item(key = "saved") { SavedPill(savedCount, look, onSaved) }
+        }
+    }
+}
+
+/** The strip's "Saved" pill: opens Saved stories. */
+@Composable
+private fun SavedPill(count: Int, look: FeedLook, onOpen: () -> Unit) {
+    val haptics = rememberFeedHaptics()
+    val palette = LocalFeedPalette.current
+    val label = pluralStringResource(R.plurals.feed_saved_pill_description, count, count)
+    Row(
+        modifier = Modifier
+            .height(48.dp)
+            .feedSurface(look, PillShape, tonal = true)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.feed_saved_open)) {
+                haptics.tap()
+                onOpen()
+            }
+            .semantics(mergeDescendants = true) { contentDescription = label }
+            .padding(start = 14.dp, end = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Bookmarks, contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.feed_saved_pill), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.text, maxLines = 1)
+        Spacer(Modifier.width(10.dp))
+        Text(count.toString(), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary, maxLines = 1)
     }
 }
 
@@ -972,7 +1073,7 @@ private fun Pill(item: StripItem, look: FeedLook, onOpen: (String) -> Unit) {
         modifier = Modifier
             .height(48.dp)
             .feedSurface(look, PillShape, tonal = true)
-            .clickable { onOpen(url) }
+            .clickable(role = Role.Button) { onOpen(url) }
             .padding(start = 14.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1156,6 +1257,9 @@ private fun StoryCard(
     wide: Boolean,
     fresh: Boolean = false,
     liked: Boolean,
+    saved: Boolean = false,
+    textScale: Float = 1f,
+    light: Boolean = false,
     onOpen: (FeedItem) -> Unit,
     onLike: () -> Unit,
     onShare: () -> Unit,
@@ -1164,17 +1268,23 @@ private fun StoryCard(
     val item = cluster.lead
     val palette = LocalFeedPalette.current
     var expanded by remember(cluster.id) { mutableStateOf(false) }
-    val image = rememberStoryImage(item)
+    // The lighter feed never looks a picture up (no data, no waiting).
+    val image = if (light) StoryImage(null, pending = false) else rememberStoryImage(item)
     var loading by remember(image.url) { mutableStateOf(image.url != null) }
     var failed by remember(image.url) { mutableStateOf(false) }
     // The card's shape is decided the first time it shows and kept for the session: with a
     // picture slot when the picture is known (or, on the first screen, still being looked up),
     // else as a text card, even if a picture turns up later. Only a first-screen lookup that
     // finds nothing can still drop its slot.
-    val withSlot = remember(item.id) {
-        FeedImages.layoutFor(item.id) ?: FeedImages.rememberLayout(item.id, image.url != null || (image.pending && allowPendingSlot))
+    val withSlot = if (light) {
+        false
+    } else {
+        remember(item.id) {
+            FeedImages.layoutFor(item.id) ?: FeedImages.rememberLayout(item.id, image.url != null || (image.pending && allowPendingSlot))
+        }
     }
-    val showImage = withSlot && (image.pending || image.url != null)
+    val showImage = !light && withSlot && (image.pending || image.url != null)
+    val pad = if (light) 12.dp else 16.dp
     val context = LocalContext.current
     val request = remember(image.url) {
         image.url?.let { ImageRequest.Builder(context).data(it).crossfade(150).build() }
@@ -1192,7 +1302,7 @@ private fun StoryCard(
             .feedSurface(look, CardShape)
             .then(if (flash > 0f) Modifier.border(2.dp, palette.accent.copy(alpha = flash), CardShape) else Modifier),
     ) {
-        Column(Modifier.fillMaxWidth().clickable { onOpen(item) }) {
+        Column(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.feed_open_story)) { onOpen(item) }) {
             if (showImage) {
                 Box(
                     modifier = Modifier
@@ -1243,29 +1353,45 @@ private fun StoryCard(
                     )
                 }
             }
+            // Reading comfort: Text size scales the headline and summary; the lighter feed is compact.
+            val titleSize = when {
+                light -> 17f
+                lead && wide -> 22f
+                else -> 20f
+            }
+            val titleLine = when {
+                light -> 23f
+                lead && wide -> 28f
+                else -> 26f
+            }
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = if (lead && wide) 22.sp else 20.sp,
-                    lineHeight = if (lead && wide) 28.sp else 26.sp,
+                    fontSize = (titleSize * textScale).sp,
+                    lineHeight = (titleLine * textScale).sp,
                 ),
                 fontWeight = FontWeight.Medium,
                 color = palette.text,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (cluster.exploring != null) 4.dp else if (showImage) 14.dp else 18.dp),
+                modifier = Modifier
+                    .padding(start = pad, end = pad, top = if (cluster.exploring != null) 4.dp else if (showImage) 14.dp else if (light) 12.dp else 18.dp)
+                    .semantics { heading() },
             )
-            item.summary?.let { summary ->
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp),
-                )
+            if (!light) {
+                item.summary?.let { summary ->
+                    val body = MaterialTheme.typography.bodyMedium
+                    Text(
+                        text = summary,
+                        style = body.copy(fontSize = body.fontSize.scaled(textScale), lineHeight = body.lineHeight.scaled(textScale)),
+                        color = palette.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = pad, end = pad, top = 6.dp),
+                    )
+                }
             }
-            StoryFooter(item, cluster.otherSources.ifEmpty { cluster.others.distinctBy { it.publisher.lowercase() } }, expanded, { expanded = !expanded }, liked, onLike, onShare, onReact)
+            StoryFooter(item, cluster.otherSources.ifEmpty { cluster.others.distinctBy { it.publisher.lowercase() } }, expanded, { expanded = !expanded }, liked, saved, onLike, onShare, onReact, compact = light)
         }
         if (expanded && cluster.others.isNotEmpty()) {
             OtherCoverage(cluster.others, onOpen)
@@ -1444,13 +1570,15 @@ private fun StoryFooter(
     expanded: Boolean,
     onToggleSources: () -> Unit,
     liked: Boolean,
+    saved: Boolean,
     onLike: () -> Unit,
     onShare: () -> Unit,
     onReact: (Reaction) -> Unit,
+    compact: Boolean = false,
 ) {
     val palette = LocalFeedPalette.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = if (compact) 12.dp else 16.dp, end = 0.dp, top = if (compact) 2.dp else 6.dp, bottom = if (compact) 0.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Source, age and the other outlets share what the action buttons leave. The source name
@@ -1491,7 +1619,7 @@ private fun StoryFooter(
             }
         }
         val likeLabel = stringResource(R.string.fold_feed_more_like_this)
-        IconToggleButton(checked = liked, onCheckedChange = { onLike() }, modifier = Modifier.size(44.dp)) {
+        IconToggleButton(checked = liked, onCheckedChange = { onLike() }, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 contentDescription = likeLabel,
@@ -1499,10 +1627,10 @@ private fun StoryFooter(
                 modifier = Modifier.size(24.dp),
             )
         }
-        IconButton(onClick = onShare, modifier = Modifier.size(44.dp)) {
+        IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.fold_feed_share), tint = palette.icon, modifier = Modifier.size(24.dp))
         }
-        StoryMenu(item, onReact)
+        StoryMenu(item, saved, onReact)
     }
 }
 
@@ -1517,19 +1645,24 @@ private fun shareStory(host: FeedHost, item: FeedItem) {
 }
 
 @Composable
-private fun StoryMenu(item: FeedItem, onReact: (Reaction) -> Unit) {
+private fun StoryMenu(item: FeedItem, saved: Boolean, onReact: (Reaction) -> Unit) {
     val context = LocalContext.current
     val palette = LocalFeedPalette.current
     var open by remember { mutableStateOf(false) }
     val shown = LocalFeedShown.current
     LaunchedEffect(shown) { if (!shown) open = false }
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(44.dp)) {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.fold_feed_more_options), tint = palette.icon, modifier = Modifier.size(24.dp))
         }
         DropdownMenu(expanded = open && shown, onDismissRequest = { open = false }) {
             val label = remember(item.id) { FeedLearning.sourceLabel(FeedStore.get(context), item) }
             listOf(
+                if (saved) {
+                    Triple(Reaction.SAVE, Icons.Rounded.BookmarkRemove, stringResource(R.string.feed_unsave_story))
+                } else {
+                    Triple(Reaction.SAVE, Icons.Rounded.BookmarkAdd, stringResource(R.string.feed_save_story))
+                },
                 Triple(Reaction.WHY, Icons.Rounded.Info, stringResource(R.string.feed_why_this_story)),
                 Triple(Reaction.LESS, Icons.Rounded.ThumbDown, stringResource(R.string.fold_feed_less_like_this)),
                 Triple(Reaction.MUTE, Icons.Rounded.Block, stringResource(R.string.fold_feed_not_interested, label)),

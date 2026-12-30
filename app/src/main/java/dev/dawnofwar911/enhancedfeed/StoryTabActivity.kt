@@ -28,6 +28,9 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.FEED_TAG
+import dev.dawnofwar911.enhancedfeed.feed.FeedItem
+import dev.dawnofwar911.enhancedfeed.feed.SaveStoryReceiver
+import org.json.JSONObject
 import dev.dawnofwar911.enhancedfeed.overlay.StoryTab
 import dev.dawnofwar911.enhancedfeed.overlay.StoryTabs
 
@@ -100,7 +103,9 @@ class StoryTabActivity : ComponentActivity() {
         val provider = StoryTabs.provider(this)
         try {
             launchedAt = SystemClock.elapsedRealtime()
-            tab.launch(StoryTab.intent(uri, spec, session, provider))
+            // A story's tab has "Save story" in its menu (SaveStoryReceiver).
+            val story = intent?.getStringExtra(EXTRA_STORY)?.let { runCatching { FeedItem.fromJson(JSONObject(it)) }.getOrNull() }
+            tab.launch(StoryTab.intent(uri, spec, session, provider) { b -> if (story != null) SaveStoryReceiver.addMenuItem(this, b, story) })
             launched = true
             Log.i(FEED_TAG, "overlay: story opened full screen (window ${bounds.width()}x${bounds.height()}, session ${session != null}, browser $provider)")
         } catch (e: ActivityNotFoundException) {
@@ -123,11 +128,15 @@ class StoryTabActivity : ComponentActivity() {
         /** True for a story (its close counts the dwell via [StoryTabs.onClosed]); false for other links. */
         private const val EXTRA_TRACK_DWELL = "track_dwell"
 
+        /** The story (FeedItem JSON) for the tab's "Save story" menu item; absent for other links. */
+        private const val EXTRA_STORY = "story"
+
         /** For OverlayActivityStarter, which adds FLAG_ACTIVITY_NEW_TASK. */
-        fun intent(context: Context, uri: Uri, trackDwell: Boolean = false): Intent =
+        fun intent(context: Context, uri: Uri, trackDwell: Boolean = false, story: FeedItem? = null): Intent =
             Intent(context, StoryTabActivity::class.java)
                 .setData(uri)
                 .putExtra(EXTRA_TRACK_DWELL, trackDwell)
+                .apply { if (story != null) putExtra(EXTRA_STORY, story.toJson().toString()) }
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
     }
 }

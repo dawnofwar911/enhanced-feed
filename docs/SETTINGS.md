@@ -47,10 +47,11 @@ change: the layout never depends on how settings were opened.)
 | Page | What is on it |
 | --- | --- |
 | **Home** | The categories below, each with its current values (topics and publications followed, interests learned, pills on, glass and background opacity, which launcher has the feed, version). Search button: finds any setting by name or keyword and opens its page. |
-| **Your feed** ("What you follow") | Topics as chips: Following (tap to stop), Suggested (presets and topics switched off; tap to follow), add any topic. Publications (RSS/Atom) with on/off, remove your own, add by URL. **Customise** (and the footer's "Customise feed") in the feed opens this page on its own, so back returns to the feed. |
+| **Your feed** ("What you follow") | Saved stories (opens the list). Topics as chips: Following (tap to stop), Suggested (presets and topics switched off; tap to follow), add any topic. Publications (RSS/Atom) with on/off, remove your own, add by URL. **Customise** (and the footer's "Customise feed") in the feed opens this page on its own, so back returns to the feed. |
 | **Interests & learning** | Your interests (opens the list: followed, people/teams/companies/places, topics, outlets, muted; follow, mute or reset any), what "Why this story?" shows, Start over: Fresh start, Reset all learning. "Why this story? › Your interests" in the feed opens Your interests on its own, so back returns to the feed. |
-| **Top strip** | Pills: Football (switch, and the row opens Football teams), Formula 1, Weather (asks for approximate location when switched on). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
-| **Look** | Glass background, Glass style (Standard / Liquid glass), Background opacity (shows the launcher's value when it sends one). Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku, frame rate). Theme & greeting: light and dark (follows the launcher's theme on its -1 page, else the system's; shows which now) and greet you by name (contacts). A note says when the launcher's glass overrides these. |
+| **Saved stories** (inside Your feed; the strip's Saved pill opens it on its own, so back returns to the feed) | Saved stories, newest first: picture, title, source, when saved. Tap to read (browser), the bookmark button removes one (Undo). Stored on the phone (`saved_stories`), so the list shows offline. |
+| **Top strip** | Pills: Football (switch, and the row opens Football teams), Formula 1, Weather (asks for approximate location when switched on), Saved (`strip_saved`, on by default; the pill shows only while something is saved). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
+| **Look** | Reading comfort: Text size (`text_size`: small / default / large, card titles and summaries), Lighter feed (`lighter_feed`: no pictures, no picture lookups, compact cards without the summary), Vibrate on taps (`haptics`, on by default: switches, pills, chips, the heart). Glass background, Glass style (Standard / Liquid glass), Background opacity (shows the launcher's value when it sends one). Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku, frame rate). Theme & greeting: light and dark (follows the launcher's theme on its -1 page, else the system's; shows which now) and greet you by name (contacts). A note says when the launcher's glass overrides these. |
 | **Launcher** | Adapts to the phone's home app (re-read on resume; `LauncherHosts`, JVM-tested). Status: when the home app is the launcher that last bound the feed, which launcher shows it as its -1 page (and whether it is showing now); otherwise "<Home app> isn't using Enhanced Feed" with what to do for that launcher: One UI Home, Pixel Launcher and other launchers without third-party -1 pages can't show it (open Enhanced Feed from your apps or use Origami); Origami, Lawnchair-based and Neo get their own steps; others the AIDL Bridge. Home app row. Set up: only the home app's steps (Origami / feed provider picker / AIDL Bridge), the rest under "Other launchers". Permissions: display over other apps (for launchers that block activity starts). |
 | **About & troubleshooting** | Version, source code; Updates (installed build, Check for updates, Download and install with progress then Android's install prompt, daily check with a notification, Allow notifications when needed); Share debug logs, Copy feed diagnostics. |
 
@@ -90,6 +91,16 @@ Removed strings: `feed_allow_location*`, `feed_liquid_glass`, `fold_feed_backgro
 three-dot menu's "Settings" (December 2026) opens the settings home (categories), translucent over
 the -1 page, the normal activity in the standalone reader; back from it returns to the feed.
 
+## Accessibility
+
+Every icon-only button has a content description (the bookmark on a saved story names the story);
+the feed's greeting, "For you" and each card's headline are headings, as are settings page titles
+and group headings, so TalkBack can jump between them. Footer actions on cards (heart, share, menu)
+and the pills are at least 48 dp; pills and the header menu announce themselves as buttons, a card
+as "double-tap to open story". Haptics (Settings › Look › Vibrate on taps) on switches, pills,
+topic chips and the heart, through the view's haptics so the system's touch feedback setting still
+applies.
+
 ## Code
 
 - `FeedSettingsActivity` / `OverlaySettingsActivity`: hosts; `intent(context, overlay, route)` (default
@@ -102,3 +113,6 @@ the -1 page, the normal activity in the standalone reader; back from it returns 
 - One file per page: `SettingsHome`, `YourFeedSettings`, `InterestsSettings`, `TopStripSettings`,
   `FootballTeamsSettings`, `LookSettings`, `LauncherSettings`, `AboutSettings`, `SettingsSearchScreen`.
 - `feed/StripOrder.kt`, `feed/TopicChips.kt`: pure, tested in `StripOrderAndTopicsTest`.
+- `feed/SavedStories.kt` (`SavedStory`, `SavedStories`: newest first, one per id or link, at most
+  500, JSON), `feed/ReadingComfort.kt` (`TextSize`): pure, tested in `SavedStoriesTest`.
+  `feed/SaveStoryReceiver.kt`: "Save story" in a story's Custom Tab menu. `ui/Haptics.kt`.

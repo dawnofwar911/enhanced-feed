@@ -58,8 +58,16 @@ internal object StoryTab {
      * tab, and an app that starts in its own task answered startActivityForResult with
      * RESULT_CANCELED at once (a bogus ~0 ms dwell). A session's own browser wins ([packageFor]).
      */
-    fun intent(uri: Uri, spec: Spec, session: CustomTabsSession?, provider: String? = null): Intent {
-        val intent = builder(spec, session).build().intent.setData(uri)
+    fun intent(
+        uri: Uri,
+        spec: Spec,
+        session: CustomTabsSession?,
+        provider: String? = null,
+        configure: ((CustomTabsIntent.Builder) -> Unit)? = null,
+    ): Intent {
+        val b = builder(spec, session)
+        configure?.invoke(b)
+        val intent = b.build().intent.setData(uri)
         packageFor(intent.`package`, provider)?.let { intent.setPackage(it) }
         return intent
     }

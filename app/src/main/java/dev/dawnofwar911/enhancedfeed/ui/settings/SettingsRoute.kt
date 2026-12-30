@@ -22,6 +22,7 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
 enum class SettingsRoute(val parent: SettingsRoute?) {
     HOME(null),
     YOUR_FEED(HOME),
+    SAVED(YOUR_FEED),
     INTERESTS(HOME),
     YOUR_INTERESTS(INTERESTS),
     TOP_STRIP(HOME),
