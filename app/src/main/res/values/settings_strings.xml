@@ -101,6 +101,17 @@
     <string name="settings_launcher_origami">Origami</string>
     <string name="settings_launcher_origami_steps">Settings › Home screen › Show feed, then Feed provider › Enhanced Feed. Swipe right from your first home screen.</string>
     <string name="settings_launcher_others">Other launchers</string>
+    <string name="settings_launcher_others_show">Show the steps for other launchers</string>
+    <string name="settings_launcher_others_hide">Hide the steps for other launchers</string>
+    <string name="settings_launcher_home_not_using">%1$s isn\'t using Enhanced Feed</string>
+    <string name="settings_launcher_home_cannot_host">%1$s can\'t show a third-party -1 page. Open Enhanced Feed from your apps, or use Origami as your home app to have it as your -1 page.</string>
+    <string name="settings_launcher_home_other">If %1$s has a feed or -1 page picker, choose Enhanced Feed there. Otherwise it may work through the AIDL Bridge app, or open Enhanced Feed from your apps.</string>
+    <string name="settings_launcher_last_used_by">Last shown as the -1 page in %1$s.</string>
+    <string name="settings_launcher_picker">Lawnchair and Neo Launcher</string>
+    <string name="settings_launcher_picker_steps">In %1$s\'s settings, turn on the feed (-1 page) and choose Enhanced Feed as the feed provider. Then swipe right from your first home screen.</string>
+    <string name="settings_launcher_picker_generic">Lawnchair-based launchers and Neo Launcher have a feed provider picker in their settings: turn on the feed and choose Enhanced Feed.</string>
+    <string name="settings_launcher_bridge">AIDL Bridge</string>
+    <string name="settings_launcher_bridge_steps">For launchers that only show Google\'s feed: install the AIDL Bridge app and choose Enhanced Feed in it. Not every launcher works with it.</string>
     <string name="settings_launcher_others_steps">Launchers with a feed or -1 page picker (Lawnchair-based launchers, Neo Launcher) list Enhanced Feed there. Others can reach it through the AIDL Bridge app.</string>
 
     <!-- About & troubleshooting -->
