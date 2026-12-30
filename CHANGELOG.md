@@ -14,6 +14,15 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   with secrets, locations and long lists left out) and strips emails and coordinates from the log;
   still one text file through the share sheet, with the app version, phone and Android version.
 
+### Units & formats
+- Look › Units & formats: times (kick-off, session and rain times) in 12-hour or 24-hour, and
+  temperatures (the weather pill and the greeting) in °C or °F. Both follow the phone by default.
+
+### Backup & restore
+- About › Backup & restore: export your settings, topics, publications, football teams and saved
+  stories (with their details, or links only) to a JSON file you choose, and import one with a
+  preview of what it holds before anything changes. No passwords, keys, location or learning.
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers

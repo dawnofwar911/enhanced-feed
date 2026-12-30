@@ -259,6 +259,21 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   `DebugRedactionTest`) and this process's logcat with the same scrubbing, as one file through the
   share sheet (FileProvider `.debugreport`).
 
+- [x] **Units & formats, Backup & restore** (nightly only, `units-backup`): Look › Units & formats
+  (`time_format`: phone / 12 / 24, `temperature_unit`: phone / c / f, both in `fold_feed`;
+  `feed/Units.kt`, JVM-tested in `UnitsTest`): "Phone" follows `DateFormat.is24HourFormat` and
+  androidx `LocalePreferences.getTemperatureUnit()` (Android 14+ regional preference, else the
+  locale's). Times use `getBestDateTimePattern(locale, "Hm" / "hm")`; temperatures are converted
+  from the Celsius the strip stores. About › **Backup & restore** (new page `BACKUP`): a versioned
+  JSON file (`feed/Backup.kt`, schema version 1, JVM-tested in `BackupTest`) written and read
+  through the Storage Access Framework (`CreateDocument` / `OpenDocument`, `feed/BackupIo.kt`).
+  Only whitelisted settings are carried, each typed (`Backup.SETTINGS`; a test checks none is
+  secret- or place-named); topics and publications (`sources`), football teams, and saved stories
+  either in full or as links only (`backup_saved_content`). Import parses first and shows a
+  preview (counts, when and by which version it was made); Restore replaces settings, sources and
+  teams and adds the saved stories; a built-in source newer than the backup is kept (switched as on
+  an existing install). A newer schema is refused; unknown or mistyped keys are skipped.
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use

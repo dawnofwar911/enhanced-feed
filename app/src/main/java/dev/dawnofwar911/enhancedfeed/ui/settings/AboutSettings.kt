@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -83,6 +84,12 @@ fun AboutSettings(navigator: SettingsNavigator) {
                 summary = updatesSummary(),
                 icon = Icons.Rounded.SystemUpdate,
                 onClick = { navigator.open(SettingsRoute.UPDATES) },
+            )
+            PagePreference(
+                label = stringResource(R.string.backup_heading),
+                summary = stringResource(R.string.backup_summary),
+                icon = Icons.Rounded.SettingsBackupRestore,
+                onClick = { navigator.open(SettingsRoute.BACKUP) },
             )
         }
         val health by remember { SetupPrefs.healthCard(context) }.collectAsState()
