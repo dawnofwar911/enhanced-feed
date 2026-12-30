@@ -274,6 +274,17 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   teams and adds the saved stories; a built-in source newer than the backup is kept (switched as on
   an existing install). A newer schema is refused; unknown or mistyped keys are skipped.
 
+- [x] **Share to Feed** (nightly only, `share-to-feed`): `share/ShareToFeedActivity` takes
+  `ACTION_SEND` `text/plain` (label "Save to Feed", translucent `Theme.App.Share`, its own task,
+  excluded from recents). The first http(s) link in `EXTRA_TEXT` (else the subject) and a title
+  (the subject, else the text around the link, else the host) come from `feed/ShareLink.kt`
+  (JVM-tested in `ShareLinkTest`). The bottom sheet offers **Save story** (`FeedStore.saveShared`:
+  a `SavedStory` with the link as id; deduped by id or link) and **Add publication**:
+  `share/ShareFeeds` tries the link as a feed, then the feeds its page announces
+  (`<link rel="alternate" type="application/rss+xml|atom+xml">`), then the site's home page's,
+  validating each like Publications › Add by link; a feed already followed is shown as such.
+  `ACTION_VIEW` isn't handled (not needed).
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use

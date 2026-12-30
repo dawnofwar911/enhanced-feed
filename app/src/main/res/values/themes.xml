@@ -59,6 +59,17 @@
         <item name="android:windowAnimationStyle">@style/Animation.App.StoryTab</item>
     </style>
 
+    <!-- Share to Feed (ShareToFeedActivity): a transparent window whose only content is the bottom
+         sheet (with its own scrim) over the app that shared. -->
+    <style name="Theme.App.Share">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
     <style name="Animation.App.StoryTab" parent="@android:style/Animation.Activity">
         <item name="android:activityOpenEnterAnimation">@anim/story_tab_hold</item>
         <item name="android:activityOpenExitAnimation">@anim/story_tab_hold</item>
