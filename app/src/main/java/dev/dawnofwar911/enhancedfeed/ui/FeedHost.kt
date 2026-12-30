@@ -21,14 +21,12 @@ import android.content.Intent
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.ui.platform.LocalContext
 import dev.dawnofwar911.enhancedfeed.feed.FeedItem
 import dev.dawnofwar911.enhancedfeed.ui.theme.FeedShapes
 import dev.dawnofwar911.enhancedfeed.ui.theme.FeedTypography
+import dev.dawnofwar911.enhancedfeed.ui.theme.rememberSystemColorScheme
 
 /**
  * What the feed UI needs from whatever shows it. In Origami this was the launcher's overlay
@@ -106,13 +104,13 @@ interface FeedHost {
 /**
  * Origami's LawnchairTheme for the feed: Material 3 Expressive with Origami's Google Sans Flex
  * typography and shapes, so headlines, pills and buttons have Origami's font, weights and corners.
- * Colours are the wallpaper's dynamic colours, light or dark (Origami used its launcher theme's
- * colours, which only change the accent here).
+ * Colours are Origami's own scheme (ui/theme/SystemColorScheme.kt): the system tonal palettes
+ * mapped like Origami's default "System" accent, read from this window's context and recomputed
+ * on configuration change, so they match Origami on the screen the feed is on.
  */
 @Composable
 fun FeedTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val scheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val scheme = rememberSystemColorScheme(dark)
     MaterialExpressiveTheme(
         colorScheme = scheme,
         typography = FeedTypography,

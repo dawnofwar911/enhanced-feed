@@ -10,6 +10,17 @@ Fold: 840 dp wide and 480 dp tall or more) the home page stays on the left at 42
 two panes do, with the open category highlighted and shown on the right. Enhanced Glance's settings
 use the same components, so the two apps look alike.
 
+Colours (feed and settings, `ui/theme/SystemColorScheme.kt`, used by `FeedTheme` in
+`ui/FeedHost.kt`): the same scheme as Origami's default accent ("System", Tonal spot style). The
+system's Monet tonal palettes (`android:color/system_accent1..3_*`, `system_neutral1..2_*`) are
+read from the context of the window the feed draws in (activity or overlay window) and mapped onto
+Material roles exactly as Origami's `toComposeColorScheme` does (surfaces from neutral tone 40
+re-lit to their L*). They are read again on every configuration change (fold/unfold, display move,
+wallpaper or theme change), so the colours follow the screen in use. androidx's
+`dynamicDark/LightColorScheme` is only the fallback when the palettes can't be read: on API 34+ it
+reads the newer role resources (`system_primary_dark`, ...), which One UI can fill from another
+source (grey on a Fold whose cover and inner wallpapers differ, while Origami is orange).
+
 Opened from the launcher's -1 page, settings run in the translucent `OverlaySettingsActivity`, so the
 feed stays where it was underneath and back uncovers it with no wallpaper flash; from the app they
 run in `FeedSettingsActivity`. The page itself always paints an opaque background, including behind
