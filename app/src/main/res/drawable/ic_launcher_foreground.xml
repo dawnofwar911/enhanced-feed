@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Enhanced Feed launcher icon, drawn in Origami's style (folded paper in Origami's cream tones on its deep indigo): a stack of folded paper stories. Adaptive icon foreground, 108dp, inside the 66dp safe zone. -->
+<!-- Enhanced Feed launcher icon, drawn in Origami's style (flat folded paper in Origami's cream tones on its deep indigo): newspaper boat: The classic boat folded from a newspaper: faceted sail and hull, coral masthead and story lines printed on the hull. Adaptive icon foreground, 108dp, inside the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -7,26 +7,35 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#B7AE9C"
-        android:pathData="M39,33 L69,33 L69,37.5 L39,37.5 Z" />
-    <path
-        android:fillColor="#CFC7B7"
-        android:pathData="M34,39 L74,39 L74,43.5 L34,43.5 Z" />
+        android:pathData="M25.20,55.80 L54.00,52.20 L82.80,55.80 L54.00,60.30 Z" />
     <path
         android:fillColor="#FBF8F2"
-        android:pathData="M29,45 L69,45 L79,55 L79,59.0 L29,59.0 Z" />
+        android:pathData="M54.00,27.90 L38.70,57.60 L54.00,59.40 Z" />
+    <path
+        android:fillColor="#D1C9B9"
+        android:pathData="M54.00,27.90 L54.00,59.40 L69.30,57.60 Z" />
+    <path
+        android:fillColor="#FBF8F2"
+        android:pathData="M25.20,55.80 L54.00,60.30 L54.00,74.70 L36.00,74.70 Z" />
     <path
         android:fillColor="#E6E0D4"
-        android:pathData="M29,59.0 L79,59.0 L79,73 L29,73 Z" />
+        android:pathData="M82.80,55.80 L54.00,60.30 L54.00,74.70 L72.00,74.70 Z" />
+    <path
+        android:fillColor="#E07A5F"
+        android:pathData="M36.00,61.20 L51.30,63.54 L51.30,67.14 L37.08,64.80 Z" />
     <path
         android:fillColor="#B7AE9C"
-        android:pathData="M69,45 L69,55 L79,55 Z" />
+        android:pathData="M39.15,68.40 L51.30,70.02 L51.30,72.18 L40.14,70.56 Z" />
+    <path
+        android:fillColor="#B3AA97"
+        android:pathData="M56.70,63.54 L71.10,61.38 L70.20,63.72 L56.70,65.70 Z" />
+    <path
+        android:fillColor="#B3AA97"
+        android:pathData="M56.70,68.40 L67.50,66.96 L66.78,69.12 L56.70,70.56 Z" />
     <path
         android:fillColor="#B7AE9C"
-        android:pathData="M35,51 L61,51 L61,55 L35,55 Z" />
+        android:pathData="M46.35,45.00 L52.20,45.00 L52.20,47.34 L45.18,47.34 Z" />
     <path
         android:fillColor="#B7AE9C"
-        android:pathData="M35,63 L67,63 L67,66 L35,66 Z" />
-    <path
-        android:fillColor="#B7AE9C"
-        android:pathData="M35,68.5 L55,68.5 L55,70.5 L35,70.5 Z" />
+        android:pathData="M43.92,49.95 L52.20,49.95 L52.20,52.29 L42.75,52.29 Z" />
 </vector>
