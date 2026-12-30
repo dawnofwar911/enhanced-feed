@@ -104,7 +104,7 @@ class SettingsCatalogTest {
             "pref_colourSource", "text_size", "lighter_feed", "haptics",
             "pref_glassBlurEnabled", "pref_glassBlurStyle", "background_opacity",
             "pref_glassLiveWallpaperCapture", "pref_glassLiveWallpaperFps",
-            "health_card", "settings_motion_debug", "whats_new_enabled", "auto_check",
+            "health_card", "settings_motion_debug", "whats_new_enabled", "auto_check", "update_channel",
         )
         val catalogued = SettingsOption.entries.flatMap { it.prefKeys }.toSet()
         assertEquals(stored, catalogued)
