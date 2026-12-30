@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings › Your feed › Edition: the country and language the feed is for. -->
+<resources>
+    <string name="edition_heading">Edition</string>
+    <string name="edition_label">Edition</string>
+    <string name="edition_search">The country and language for Google News topics and built-in publications</string>
+    <string name="edition_entry">%1$s · %2$s</string>
+    <string name="edition_note">Topics are searched in this edition of Google News, and built-in publications are the ones for this region. Your own publications never change.</string>
+    <string name="edition_confirm_title">Switch to %1$s?</string>
+    <string name="edition_confirm_body">Topics will follow Google News %1$s, and the built-in publications for your current region are replaced by ones for %1$s. Publications you added stay as they are.</string>
+    <string name="edition_confirm_switch">Switch</string>
+</resources>

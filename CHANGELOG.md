@@ -49,6 +49,13 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   back. Each language downloads once (about 30 MB), on Wi-Fi only unless Look › Reading & touch ›
   "Download languages on mobile data" is on; "Remove downloaded languages" frees the space.
 
+### Regional editions
+- Your feed › Edition: pick the country and language the feed is for (13 editions, including
+  Ireland, US, Canada, Australia, India, Germany, France, Spain, Italy, Brazil, the Netherlands and
+  Poland). Topics follow that edition of Google News and each edition has its own built-in national
+  news. A new install starts from your phone's region; existing installs stay on United Kingdom with
+  their publications untouched until you change it. Included in backups and settings search.
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers

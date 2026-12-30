@@ -336,6 +336,21 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   have added ~60 MB. Pure logic in `feed/StoryLanguage.kt`
   (`StoryLanguageTest`).
 
+- [x] **Regional editions** (nightly only, `regional-editions`): `feed/Editions.kt` `Edition`
+  (13: GB, IE, US, CA, AU, IN, DE, FR, ES, IT, BR, NL, PL; key, country, language, Google News
+  `hl`/`gl`/`ceid`, each checked with curl). `FeedStore.edition` (`edition`): stored, else
+  `Edition.LEGACY` (UK) on an install that already has `sources` (so an update changes nothing),
+  else `Edition.fromLocale` (country + language, then language, then country, then UK). Built-in
+  publications carry region tags (`FeedDefaults.PUBLICATIONS`: null = every edition, e.g. The Verge;
+  BBC and Autocar UK; one national news feed per other edition, two for DE, every URL checked with
+  curl); `FeedDefaults.sources(edition)` is the topics in that edition plus its publications, and
+  `sources(UK)` is exactly the previous list (`EditionsTest`). `known_defaults` now stores
+  `FeedDefaults.ALL_IDS`, so another edition's built-in is never added as "new". Switching
+  (`Edition.switch`, after a confirmation dialog) moves every Google News topic's URL, drops
+  built-ins not available in the new edition, adds its built-ins as shipped, keeps user-added
+  publications and choices on international built-ins. `edition` is in `Backup.SETTINGS`;
+  restore merges with the restored edition's built-ins. New topics use the current edition.
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use

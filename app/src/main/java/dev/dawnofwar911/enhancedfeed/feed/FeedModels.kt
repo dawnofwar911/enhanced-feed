@@ -74,16 +74,17 @@ data class FeedSource(
             )
         }
 
-        fun googleNewsUrl(query: String): String =
-            "https://news.google.com/rss/search?q=${URLEncoder.encode(query.trim(), "UTF-8")}&hl=en-GB&gl=GB&ceid=GB:en"
+        /** A Google News search feed in [edition] (Settings › Your feed › Edition). */
+        fun googleNewsUrl(query: String, edition: Edition = Edition.LEGACY): String =
+            "https://news.google.com/rss/search?q=${URLEncoder.encode(query.trim(), "UTF-8")}&${edition.googleNewsParams}"
 
-        fun googleNews(query: String, builtIn: Boolean = false, enabled: Boolean = true): FeedSource {
+        fun googleNews(query: String, builtIn: Boolean = false, enabled: Boolean = true, edition: Edition = Edition.LEGACY): FeedSource {
             val q = query.trim()
             return FeedSource(
                 id = "gnews:" + q.lowercase(),
                 kind = Kind.GOOGLE_NEWS,
                 title = q,
-                url = googleNewsUrl(q),
+                url = googleNewsUrl(q, edition),
                 topic = q,
                 enabled = enabled,
                 builtIn = builtIn,
