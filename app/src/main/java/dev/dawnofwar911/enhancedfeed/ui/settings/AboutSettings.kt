@@ -43,6 +43,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedDebugReport
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
 import dev.dawnofwar911.enhancedfeed.setup.SetupActivity
 import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
+import dev.dawnofwar911.enhancedfeed.update.UpdateVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -55,7 +56,8 @@ import kotlinx.coroutines.withContext
 fun AboutSettings(navigator: SettingsNavigator) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val version = remember { "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})" }
+    // "1.0.0" for a stable release; "1.0.0-abc1234 (151)" for a nightly
+    val version = remember { UpdateVersion.versionText(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME) }
     PreferenceLayout(label = stringResource(R.string.settings_about_troubleshooting), onBack = navigator.back) {
         PreferenceGroup(heading = stringResource(R.string.app_name)) {
             PreferenceTemplate(

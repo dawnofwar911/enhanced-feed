@@ -16,7 +16,9 @@
 package dev.dawnofwar911.enhancedfeed.ui.settings
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.size
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -50,9 +53,11 @@ import dev.dawnofwar911.enhancedfeed.update.UpdateVersion
 
 /**
  * Settings › About & troubleshooting › Updates (Origami's in-app updater): Check for updates with the
- * installed build, Download and install with progress (then Android's install prompt) and What's
- * new; then what happens automatically: What's new after an update, the daily check, and the
- * notification permission the daily check needs to tell you. The update notification opens here.
+ * installed build, Download and install with progress (then Android's install prompt), What's
+ * new and the channel's latest release on GitHub; then what happens automatically: What's new
+ * after an update, the daily check, and the notification permission the daily check needs to tell
+ * you. The update notification opens here. Enhanced Glance's Updates page has the same layout,
+ * labels and strings.
  */
 @Composable
 fun UpdateSettings(navigator: SettingsNavigator) {
@@ -94,7 +99,7 @@ fun UpdateSettings(navigator: SettingsNavigator) {
             ClickablePreference(
                 label = stringResource(R.string.update_check),
                 icon = Icons.Rounded.SystemUpdate,
-                subtitle = updateStateText(state, installed.label),
+                subtitle = updateStateText(state, installed.display),
                 enabled = state !is UpdateState.Checking && state !is UpdateState.Downloading,
                 modifier = Modifier.searchTarget(SettingsOption.CHECK_FOR_UPDATES),
                 onClick = { updater.check() },
@@ -105,7 +110,7 @@ fun UpdateSettings(navigator: SettingsNavigator) {
                     icon = Icons.Rounded.Download,
                     subtitle = stringResource(
                         R.string.update_download_install_description,
-                        listOf(s.latest.label, UpdateVersion.sizeLabel(s.size)).filter { it.isNotEmpty() }.joinToString(" · "),
+                        listOf(s.latest.display, UpdateVersion.sizeLabel(s.size)).filter { it.isNotEmpty() }.joinToString(" · "),
                     ),
                     onClick = { updater.downloadAndInstall() },
                 )
@@ -131,10 +136,22 @@ fun UpdateSettings(navigator: SettingsNavigator) {
             }
             ClickablePreference(
                 label = stringResource(R.string.whats_new_title),
-                subtitle = stringResource(R.string.whats_new_row_description, installed.label),
+                subtitle = stringResource(R.string.whats_new_row_description, installed.display),
                 icon = Icons.Rounded.NewReleases,
                 modifier = Modifier.searchTarget(SettingsOption.WHATS_NEW),
                 onClick = { whatsNew = true },
+            )
+            // The update channel's newest build on GitHub: the latest release, or the rolling nightly.
+            val stable = channel == UpdateVersion.Channel.STABLE
+            ClickablePreference(
+                label = stringResource(if (stable) R.string.update_latest_release else R.string.update_latest_nightly),
+                subtitle = stringResource(if (stable) R.string.update_latest_release_description else R.string.update_latest_nightly_description),
+                icon = Icons.Rounded.Public,
+                modifier = Modifier.searchTarget(SettingsOption.LATEST_RELEASE),
+                onClick = {
+                    val url = UpdateVersion.releasePage(channel, "https://github.com/${AppUpdater.OWNER}/${AppUpdater.REPO}", AppUpdater.TAG_NAME)
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                },
             )
         }
         PreferenceGroup(heading = stringResource(R.string.settings_updates_automatic)) {
@@ -172,13 +189,13 @@ fun UpdateSettings(navigator: SettingsNavigator) {
     }
 }
 
-/** The update check's state in words, with the installed build. */
+/** The update check's state in words, with the installed build ("1.0.0", or "build 151 · abc1234"). */
 @Composable
 private fun updateStateText(state: UpdateState, installed: String): String = when (state) {
     UpdateState.Idle -> stringResource(R.string.update_installed, installed)
     UpdateState.Checking -> stringResource(R.string.update_checking)
     is UpdateState.UpToDate -> stringResource(R.string.update_up_to_date, installed)
-    is UpdateState.AheadOfStable -> stringResource(R.string.update_ahead_of_stable, state.latest.label)
+    is UpdateState.AheadOfStable -> stringResource(R.string.update_ahead_of_stable, state.latest.display)
     is UpdateState.Available -> availableText(state.latest)
     is UpdateState.Downloading -> availableText(state.latest)
     is UpdateState.ReadyToInstall -> availableText(state.latest)
@@ -193,7 +210,7 @@ fun updatesSummary(): String {
     val state by updater.state.collectAsState()
     val resumes by FeedSettingsActivity.resumes.collectAsState()
     val auto = remember(resumes) { UpdatePrefs.autoCheck(context) }
-    return updateStateText(state, updater.installed.label) + " · " +
+    return updateStateText(state, updater.installed.display) + " · " +
         stringResource(if (auto) R.string.settings_updates_checks_daily else R.string.settings_updates_no_daily_check)
 }
 

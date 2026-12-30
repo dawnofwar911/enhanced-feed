@@ -80,6 +80,7 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     UPDATE_CHANNEL(SettingsRoute.UPDATES, "update channel stable nightly release beta", listOf("update_channel")),
     CHECK_FOR_UPDATES(SettingsRoute.UPDATES, "update download install new build version"),
     WHATS_NEW(SettingsRoute.UPDATES, "release notes changelog changes update"),
+    LATEST_RELEASE(SettingsRoute.UPDATES, "github release download nightly latest build"),
     WHATS_NEW_AFTER_UPDATE(SettingsRoute.UPDATES, "release notes changelog after update automatic", listOf("whats_new_enabled")),
     DAILY_UPDATE_CHECK(SettingsRoute.UPDATES, "update daily automatic notification", listOf("auto_check")),
     UPDATE_NOTIFICATIONS(SettingsRoute.UPDATES, "notifications permission allow update"),
