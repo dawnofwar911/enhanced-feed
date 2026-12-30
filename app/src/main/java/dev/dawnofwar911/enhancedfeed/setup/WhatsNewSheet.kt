@@ -52,8 +52,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.dawnofwar911.enhancedfeed.BuildConfig
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.update.AppUpdater
+import dev.dawnofwar911.enhancedfeed.update.UpdateVersion
 import kotlinx.coroutines.launch
 
 /** Opens [WhatsNewSheet] once after an update (SetupPrefs.takeWhatsNew), in the reader or settings. */
@@ -80,6 +82,7 @@ private sealed interface Notes {
 fun WhatsNewSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val build = SetupPrefs.installedBuild
+    val installedId = remember { UpdateVersion.installed(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME) }
     val notes by produceState<Notes>(Notes.Loading, build) {
         val body = if (build > 0) AppUpdater.get(context).notesFor(build) else null
         value = if (body == null) {
@@ -98,7 +101,11 @@ fun WhatsNewSheet(onDismiss: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.NewReleases, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(
-                    text = if (build > 0) stringResource(R.string.whats_new_title_build, build) else stringResource(R.string.whats_new_title),
+                    text = when {
+                        installedId.isStable -> stringResource(R.string.whats_new_title_version, installedId.version)
+                        build > 0 -> stringResource(R.string.whats_new_title_build, build)
+                        else -> stringResource(R.string.whats_new_title)
+                    },
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(start = 12.dp).semantics { heading() },
                 )
@@ -134,7 +141,10 @@ fun WhatsNewSheet(onDismiss: () -> Unit) {
             ) {
                 OutlinedButton(onClick = {
                     runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.RELEASE_PAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                                // a stable release's own page (its tag), else the rolling nightly
+                                if (installedId.isStable) "https://github.com/${AppUpdater.OWNER}/${AppUpdater.REPO}/releases/tag/v${installedId.version}" else AppUpdater.RELEASE_PAGE,
+                            )).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                 }) { Text(stringResource(R.string.whats_new_release_page)) }
                 Button(onClick = { close() }) { Text(stringResource(R.string.whats_new_ok)) }

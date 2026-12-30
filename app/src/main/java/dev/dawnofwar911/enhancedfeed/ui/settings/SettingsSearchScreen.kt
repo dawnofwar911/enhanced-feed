@@ -172,6 +172,7 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.UPDATE_CHANNEL -> R.string.update_source to R.string.update_source_description
     SettingsOption.CHECK_FOR_UPDATES -> R.string.update_check to R.string.settings_check_updates_search
     SettingsOption.WHATS_NEW -> R.string.whats_new_title to R.string.whats_new_switch_description
+    SettingsOption.LATEST_RELEASE -> R.string.update_latest_release to R.string.update_latest_release_description
     SettingsOption.WHATS_NEW_AFTER_UPDATE -> R.string.whats_new_switch to R.string.whats_new_switch_description
     SettingsOption.DAILY_UPDATE_CHECK -> R.string.update_auto to R.string.update_auto_description
     SettingsOption.UPDATE_NOTIFICATIONS -> R.string.update_allow_notifications to R.string.update_allow_notifications_description
