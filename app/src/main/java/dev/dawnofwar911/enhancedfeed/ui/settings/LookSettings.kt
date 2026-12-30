@@ -62,6 +62,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -378,7 +379,7 @@ private fun LanguageGroup(resumes: Int) {
             null
         }
     }
-    val current = context.resources.configuration.locales[0]
+    val current = LocalConfiguration.current.locales[0]
     val summary = when {
         !perApp -> stringResource(R.string.settings_language_old_android)
         picked != null -> picked.getDisplayName(picked).replaceFirstChar { it.titlecase(picked) }
@@ -392,10 +393,12 @@ private fun LanguageGroup(resumes: Int) {
             enabled = perApp,
             modifier = Modifier.searchTarget(SettingsOption.LANGUAGE),
             onClick = {
-                runCatching {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-                    )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                        )
+                    }
                 }
             },
         )
