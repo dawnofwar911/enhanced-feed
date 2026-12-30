@@ -297,6 +297,18 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   offers the title's names (runs of capitalised words: "House of the Dragon", "Max Verstappen") as
   chips and pre-fills the first.
 
+- [x] **OPML** (nightly only, `opml`): Publications gains an OPML group: Import OPML (SAF
+  `OpenDocument`) and Export OPML (`CreateDocument`, `enhanced-feed-publications-<date>.opml`).
+  `feed/Opml.kt` (no XML parser, JVM-tested in `OpmlTest`): OPML 2.0 export of the switched-on
+  RSS/Atom publications (`text`, `title`, `xmlUrl`, `htmlUrl`, `category` = topic; Google News
+  topics aren't feeds a reader can use, so they're left out); import reads every outline with an
+  http(s) `xmlUrl` at any depth (a parent folder's name becomes the topic) and dedupes by a
+  normalised URL key (scheme, `www.` and a trailing slash ignored) against the publications,
+  switched on or off, and within the file. The preview lists the new feeds (first 8, then "and N
+  more"), how many are already there and how many have no feed link; Add adds them switched on
+  (`FeedStore.addSources`). Feeds aren't fetched at import; one that never loads shows in the
+  health check's "Sources keep failing".
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use
