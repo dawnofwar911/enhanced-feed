@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/strings_update.xml; corrections welcome -->
+<resources>
+    <string name="update_heading">Aggiornamenti</string>
+    <string name="update_check">Cerca aggiornamenti</string>
+    <string name="update_installed">Installata: %1$s</string>
+    <string name="update_checking">Verifica…</string>
+    <string name="update_up_to_date">Aggiornata (%1$s)</string>
+    <string name="update_available">La build %1$d è disponibile</string>
+    <string name="update_failed">Impossibile verificare o aggiornare: %1$s</string>
+    <string name="update_download_install">Scarica e installa</string>
+    <string name="update_download_install_description">Scarica %1$s. Android ti chiederà di confermare l’aggiornamento.</string>
+    <string name="update_downloading">Download in corso… %1$d%%</string>
+    <string name="update_ready">Installa la build %1$d</string>
+    <string name="update_ready_description">Scaricata e verificata. Tocca di nuovo se la richiesta di installazione di Android non è comparsa.</string>
+    <string name="update_auto">Cerca aggiornamenti ogni giorno</string>
+    <string name="update_auto_description">Ti avvisa quando esce una nuova build</string>
+    <string name="update_unknown_apps_note">Le build arrivano dalle release GitHub dell’app e vengono verificate con la chiave di firma di questa app. La prima volta, Android ti chiede di consentire l’installazione di app sconosciute da %1$s.</string>
+    <string name="update_release_page">Ultima build su GitHub</string>
+    <string name="update_allow_notifications">Consenti notifiche</string>
+    <string name="update_allow_notifications_description">Così il controllo quotidiano può avvisarti delle nuove build</string>
+    <string name="update_channel">Aggiornamenti dell’app</string>
+    <string name="update_notification_title">La build %1$d è disponibile</string>
+    <string name="update_notification_text">Tocca per scaricarla e installarla</string>
+    <string name="whats_new_title">Novità</string>
+    <string name="whats_new_title_build">Novità della build %1$d</string>
+    <string name="whats_new_title_version">Novità della versione %1$s</string>
+    <string name="whats_new_row_description">Le modifiche della versione %1$s</string>
+    <string name="whats_new_switch">Mostra le novità dopo gli aggiornamenti</string>
+    <string name="whats_new_switch_description">Apre le note di rilascio una volta dopo ogni aggiornamento</string>
+    <string name="whats_new_unavailable">Le note di questa build non possono essere caricate ora (offline, o è uscita una build più recente). Si trovano nella pagina della release.</string>
+    <string name="whats_new_none">Nessuna nota per questa build.</string>
+    <string name="whats_new_release_page">Pagina della release</string>
+    <string name="whats_new_ok">Ho capito</string>
+    <string name="update_source">Canale di aggiornamento</string>
+    <string name="update_source_description">Stabile riceve release testate; Nightly riceve ogni nuova build appena viene unita</string>
+    <string name="update_source_stable">Stabile</string>
+    <string name="update_source_nightly">Nightly</string>
+    <string name="update_ahead_of_stable">Sei più avanti dell’ultima release stabile (%1$s)</string>
+    <string name="update_available_version">La versione %1$s è disponibile</string>
+    <string name="update_ready_version">Installa la versione %1$s</string>
+    <string name="update_latest_release">Ultima release</string>
+    <string name="update_latest_release_description">La release stabile più recente su GitHub</string>
+    <string name="update_latest_nightly">Ultima build nightly</string>
+    <string name="update_latest_nightly_description">La release continua feed-nightly su GitHub</string>
+</resources>

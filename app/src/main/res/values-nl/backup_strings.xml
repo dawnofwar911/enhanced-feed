@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/backup_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_units">Eenheden en notaties</string>
+    <string name="settings_units_phone">Telefoon</string>
+    <string name="settings_units_phone_now">\'Telefoon\' volgt de instelling van je telefoon (nu %1$s)</string>
+    <string name="settings_time_format">Tijd</string>
+    <string name="settings_time_12">12-uurs</string>
+    <string name="settings_time_24">24-uurs</string>
+    <string name="settings_time_format_search">Aftrap-, sessie- en regentijden in 12- of 24-uursnotatie</string>
+    <string name="settings_temperature">Temperatuur</string>
+    <string name="settings_temperature_c">°C</string>
+    <string name="settings_temperature_f">°F</string>
+    <string name="settings_temperature_search">De weerindicator en de begroeting in Celsius of Fahrenheit</string>
+    <string name="backup_heading">Back-up en herstel</string>
+    <string name="backup_summary">Je instellingen en opgeslagen artikelen exporteren of importeren</string>
+    <string name="backup_export_heading">Back-up maken</string>
+    <string name="backup_export_note">Het bestand bevat je instellingen, onderwerpen, publicaties, voetbalteams en opgeslagen artikelen. Nooit wachtwoorden, sleutels, je locatie of wat de feed heeft geleerd.</string>
+    <string name="backup_saved_content">Opgeslagen artikelen in de back-up</string>
+    <string name="backup_saved_full">Alle details</string>
+    <string name="backup_saved_links">Alleen links</string>
+    <string name="backup_saved_full_description">Titel, publicatie, afbeelding en wanneer je elk artikel hebt opgeslagen</string>
+    <string name="backup_saved_links_description">Alleen de link van elk artikel en wanneer je het hebt opgeslagen</string>
+    <string name="backup_export">Exporteren naar een bestand</string>
+    <string name="backup_export_description">Kies waar je een JSON-bestand opslaat</string>
+    <string name="backup_exported">Back-up opgeslagen</string>
+    <string name="backup_export_failed">Kan de back-up niet opslaan</string>
+    <string name="backup_import_heading">Herstellen</string>
+    <string name="backup_import_note">Bij herstellen worden je instellingen, onderwerpen, publicaties en voetbalteams vervangen door die uit de back-up, en worden de opgeslagen artikelen eruit aan de jouwe toegevoegd.</string>
+    <string name="backup_import">Importeren uit een bestand</string>
+    <string name="backup_import_description">Laat zien wat erin staat voordat er iets verandert</string>
+    <string name="backup_import_not_backup">Dat bestand is geen Enhanced Feed-back-up</string>
+    <string name="backup_import_newer">Die back-up is gemaakt met een nieuwere versie van Enhanced Feed. Werk de app bij en probeer het opnieuw.</string>
+    <string name="backup_import_failed">Kan de back-up niet herstellen</string>
+    <string name="backup_imported">Back-up hersteld</string>
+    <string name="backup_preview_title">Deze back-up herstellen?</string>
+    <string name="backup_preview_made">Gemaakt %1$s met Enhanced Feed %2$s</string>
+    <plurals name="backup_preview_settings">
+        <item quantity="one">%d instelling</item>
+        <item quantity="other">%d instellingen</item>
+    </plurals>
+    <plurals name="backup_preview_topics">
+        <item quantity="one">%d onderwerp</item>
+        <item quantity="other">%d onderwerpen</item>
+    </plurals>
+    <plurals name="backup_preview_publications">
+        <item quantity="one">%d publicatie</item>
+        <item quantity="other">%d publicaties</item>
+    </plurals>
+    <plurals name="backup_preview_teams">
+        <item quantity="one">%d voetbalteam</item>
+        <item quantity="other">%d voetbalteams</item>
+    </plurals>
+    <plurals name="backup_preview_saved">
+        <item quantity="one">%d opgeslagen artikel</item>
+        <item quantity="other">%d opgeslagen artikelen</item>
+    </plurals>
+    <plurals name="backup_preview_saved_links">
+        <item quantity="one">%d opgeslagen artikel (alleen link)</item>
+        <item quantity="other">%d opgeslagen artikelen (alleen links)</item>
+    </plurals>
+    <string name="backup_preview_what_changes">\nJe instellingen, onderwerpen, publicaties en teams worden vervangen; de opgeslagen artikelen worden aan de jouwe toegevoegd.</string>
+    <string name="backup_preview_restore">Herstellen</string>
+    <string name="backup_search">Een JSON-bestand met je instellingen exporteren of importeren</string>
+</resources>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/backup_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_units">Unités et formats</string>
+    <string name="settings_units_phone">Téléphone</string>
+    <string name="settings_units_phone_now">« Téléphone » suit le réglage de votre téléphone (actuellement %1$s)</string>
+    <string name="settings_time_format">Heure</string>
+    <string name="settings_time_12">12 heures</string>
+    <string name="settings_time_24">24 heures</string>
+    <string name="settings_time_format_search">Heures des coups d’envoi, des séances et de la pluie au format 12 h ou 24 h</string>
+    <string name="settings_temperature">Température</string>
+    <string name="settings_temperature_c">°C</string>
+    <string name="settings_temperature_f">°F</string>
+    <string name="settings_temperature_search">La pastille météo et le message d’accueil en Celsius ou Fahrenheit</string>
+    <string name="backup_heading">Sauvegarde et restauration</string>
+    <string name="backup_summary">Exporter ou importer vos réglages et articles enregistrés</string>
+    <string name="backup_export_heading">Sauvegarder</string>
+    <string name="backup_export_note">Le fichier contient vos réglages, sujets, publications, équipes de football et articles enregistrés. Jamais de mots de passe, de clés, votre position ni ce que le fil a appris.</string>
+    <string name="backup_saved_content">Articles enregistrés dans la sauvegarde</string>
+    <string name="backup_saved_full">Détails complets</string>
+    <string name="backup_saved_links">Liens uniquement</string>
+    <string name="backup_saved_full_description">Titre, publication, image et date d’enregistrement de chacun</string>
+    <string name="backup_saved_links_description">Seulement le lien de chaque article et sa date d’enregistrement</string>
+    <string name="backup_export">Exporter vers un fichier</string>
+    <string name="backup_export_description">Choisir où enregistrer un fichier JSON</string>
+    <string name="backup_exported">Sauvegarde enregistrée</string>
+    <string name="backup_export_failed">Impossible d’enregistrer la sauvegarde</string>
+    <string name="backup_import_heading">Restaurer</string>
+    <string name="backup_import_note">La restauration remplace vos réglages, sujets, publications et équipes de football par ceux de la sauvegarde, et ajoute ses articles enregistrés aux vôtres.</string>
+    <string name="backup_import">Importer depuis un fichier</string>
+    <string name="backup_import_description">Affiche son contenu avant toute modification</string>
+    <string name="backup_import_not_backup">Ce fichier n’est pas une sauvegarde Enhanced Feed</string>
+    <string name="backup_import_newer">Cette sauvegarde a été créée par une version plus récente d’Enhanced Feed. Mettez l’application à jour, puis réessayez.</string>
+    <string name="backup_import_failed">Impossible de restaurer la sauvegarde</string>
+    <string name="backup_imported">Sauvegarde restaurée</string>
+    <string name="backup_preview_title">Restaurer cette sauvegarde ?</string>
+    <string name="backup_preview_made">Créée %1$s par Enhanced Feed %2$s</string>
+    <plurals name="backup_preview_settings">
+        <item quantity="one">%d réglage</item>
+        <item quantity="many">%d réglages</item>
+        <item quantity="other">%d réglages</item>
+    </plurals>
+    <plurals name="backup_preview_topics">
+        <item quantity="one">%d sujet</item>
+        <item quantity="many">%d sujets</item>
+        <item quantity="other">%d sujets</item>
+    </plurals>
+    <plurals name="backup_preview_publications">
+        <item quantity="one">%d publication</item>
+        <item quantity="many">%d publications</item>
+        <item quantity="other">%d publications</item>
+    </plurals>
+    <plurals name="backup_preview_teams">
+        <item quantity="one">%d équipe de football</item>
+        <item quantity="many">%d équipes de football</item>
+        <item quantity="other">%d équipes de football</item>
+    </plurals>
+    <plurals name="backup_preview_saved">
+        <item quantity="one">%d article enregistré</item>
+        <item quantity="many">%d articles enregistrés</item>
+        <item quantity="other">%d articles enregistrés</item>
+    </plurals>
+    <plurals name="backup_preview_saved_links">
+        <item quantity="one">%d article enregistré (lien uniquement)</item>
+        <item quantity="many">%d articles enregistrés (liens uniquement)</item>
+        <item quantity="other">%d articles enregistrés (liens uniquement)</item>
+    </plurals>
+    <string name="backup_preview_what_changes">\nVos réglages, sujets, publications et équipes seront remplacés ; les articles enregistrés s’ajoutent aux vôtres.</string>
+    <string name="backup_preview_restore">Restaurer</string>
+    <string name="backup_search">Exporter ou importer un fichier JSON de vos réglages</string>
+</resources>

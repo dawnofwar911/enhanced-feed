@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/opml_strings.xml; corrections welcome -->
+<resources>
+    <string name="opml_heading">OPML</string>
+    <string name="opml_note">OPML è il file che gli altri lettori di notizie usano per trasferire i loro feed. Gli argomenti non sono inclusi: sono ricerche su Google News.</string>
+    <string name="opml_import">Importa OPML</string>
+    <string name="opml_import_description">Aggiungi pubblicazioni da un altro lettore; mostra prima le novità</string>
+    <string name="opml_export">Esporta OPML</string>
+    <string name="opml_export_description">Salva in un file le pubblicazioni attive</string>
+    <string name="opml_file_title">Pubblicazioni di Enhanced Feed</string>
+    <string name="opml_export_failed">Impossibile salvare il file</string>
+    <string name="opml_not_opml">Nessun feed trovato in quel file</string>
+    <string name="opml_preview_more">e altre %1$d</string>
+    <string name="opml_preview_add">Aggiungi</string>
+    <string name="opml_search">Importa o esporta le pubblicazioni come file OPML</string>
+    <plurals name="opml_exported">
+        <item quantity="one">%d pubblicazione salvata</item>
+        <item quantity="many">%d pubblicazioni salvate</item>
+        <item quantity="other">%d pubblicazioni salvate</item>
+    </plurals>
+    <plurals name="opml_preview_title">
+        <item quantity="one">Aggiungere %d pubblicazione?</item>
+        <item quantity="many">Aggiungere %d pubblicazioni?</item>
+        <item quantity="other">Aggiungere %d pubblicazioni?</item>
+    </plurals>
+    <plurals name="opml_preview_duplicates">
+        <item quantity="one">%d è già tra le tue pubblicazioni</item>
+        <item quantity="many">%d sono già tra le tue pubblicazioni</item>
+        <item quantity="other">%d sono già tra le tue pubblicazioni</item>
+    </plurals>
+    <plurals name="opml_preview_invalid">
+        <item quantity="one">%d non ha un link al feed e viene saltata</item>
+        <item quantity="many">%d non hanno un link al feed e vengono saltate</item>
+        <item quantity="other">%d non hanno un link al feed e vengono saltate</item>
+    </plurals>
+    <plurals name="opml_imported">
+        <item quantity="one">%d pubblicazione aggiunta</item>
+        <item quantity="many">%d pubblicazioni aggiunte</item>
+        <item quantity="other">%d pubblicazioni aggiunte</item>
+    </plurals>
+</resources>

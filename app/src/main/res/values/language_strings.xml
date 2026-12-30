@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Look › Language (Android's per-app language screen) and other strings that had been hardcoded -->
+<resources>
+    <string name="settings_language">Language</string>
+    <!-- Summary when no app language is picked: "Phone's language (English)" -->
+    <string name="settings_language_system">Phone\'s language (%1$s)</string>
+    <string name="settings_language_old_android">Follows the phone\'s language. Choosing one for this app needs Android 13 or newer.</string>
+    <string name="settings_language_search">The app\'s language, in Android\'s settings for this app</string>
+    <string name="debug_report_write_failed">Couldn\'t write the debug report</string>
+    <string name="debug_report_share_failed">Couldn\'t open the share sheet</string>
+</resources>

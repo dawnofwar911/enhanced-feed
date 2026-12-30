@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/language_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_language">Język</string>
+    <string name="settings_language_system">Język telefonu (%1$s)</string>
+    <string name="settings_language_old_android">Stosuje język telefonu. Wybór języka dla tej aplikacji wymaga Androida 13 lub nowszego.</string>
+    <string name="settings_language_search">Język aplikacji, w ustawieniach Androida dla tej aplikacji</string>
+    <string name="debug_report_write_failed">Nie udało się zapisać raportu debugowania</string>
+    <string name="debug_report_share_failed">Nie udało się otworzyć menu udostępniania</string>
+</resources>

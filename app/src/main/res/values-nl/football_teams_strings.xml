@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/football_teams_strings.xml; corrections welcome -->
+<resources>
+    <string name="glance_football_teams">Voetbalteams</string>
+    <string name="glance_football_teams_none">Nog geen teams</string>
+    <string name="glance_football_no_teams">Nog geen teams. Zoek hieronder of blader door een competitie om er een toe te voegen.</string>
+    <string name="glance_football_your_teams">Je teams (bovenaan = eerst getoond)</string>
+    <string name="glance_football_search">Clubs en nationale teams zoeken</string>
+    <string name="glance_football_clear">Zoekopdracht wissen</string>
+    <string name="glance_football_browse">Of blader</string>
+    <string name="glance_football_error">Kan ESPN niet bereiken. Controleer je verbinding.</string>
+    <string name="glance_football_retry">Opnieuw proberen</string>
+    <string name="glance_football_no_results">Geen voetbalteams gevonden</string>
+    <string name="glance_football_add">Team toevoegen</string>
+    <string name="glance_football_added">Gevolgd</string>
+    <string name="glance_football_national">Nationaal team</string>
+    <string name="glance_football_club">Club</string>
+    <string name="glance_football_card_name">%1$s · %2$s</string>
+    <string name="glance_football_move_up">Omhoog</string>
+    <string name="glance_football_move_down">Omlaag</string>
+    <string name="glance_football_edit_short_name">Korte naam bewerken</string>
+    <string name="glance_football_remove">Verwijderen</string>
+    <string name="glance_football_short_name">Korte naam op kaarten</string>
+    <string name="smartspace_sample_football_away_national">Noorwegen</string>
+    <string name="smartspace_sample_football_competition_national">Nations League</string>
+</resources>

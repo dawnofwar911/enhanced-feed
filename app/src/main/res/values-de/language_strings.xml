@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/language_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system">Sprache des Telefons (%1$s)</string>
+    <string name="settings_language_old_android">Folgt der Sprache des Telefons. Eine eigene Sprache für diese App braucht Android 13 oder neuer.</string>
+    <string name="settings_language_search">Die Sprache der App, in den Android-Einstellungen für diese App</string>
+    <string name="debug_report_write_failed">Debug-Bericht konnte nicht geschrieben werden</string>
+    <string name="debug_report_share_failed">Teilen-Menü konnte nicht geöffnet werden</string>
+</resources>
