@@ -52,6 +52,8 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     TEXT_SIZE(SettingsRoute.LOOK, "font larger smaller reading accessibility text size", listOf("text_size")),
     LIGHTER_FEED(SettingsRoute.LOOK, "compact no images pictures data saver reading", listOf("lighter_feed")),
     HAPTICS(SettingsRoute.LOOK, "vibration vibrate haptic touch feedback", listOf("haptics")),
+    TIME_FORMAT(SettingsRoute.LOOK, "time 12-hour 24-hour clock am pm format units", listOf("time_format")),
+    TEMPERATURE_UNIT(SettingsRoute.LOOK, "temperature celsius fahrenheit degrees units weather", listOf("temperature_unit")),
     GREETING(SettingsRoute.LOOK, "greeting name contacts permission greet"),
     GLASS_BACKGROUND(SettingsRoute.GLASS, "blur frosted transparency wallpaper glass", listOf("pref_glassBlurEnabled")),
     GLASS_STYLE(SettingsRoute.GLASS, "liquid standard blur glass style", listOf("pref_glassBlurStyle")),
@@ -67,7 +69,7 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     OPEN_FROM_LAUNCHER(SettingsRoute.LAUNCHER, "display over other apps permission blocked overlay"),
     OTHER_LAUNCHERS(SettingsRoute.OTHER_LAUNCHERS, "lawnchair neo aidl bridge one ui pixel launcher"),
 
-    // About & troubleshooting › Updates
+    // About & troubleshooting › Updates / Backup & restore
     VERSION(SettingsRoute.ABOUT, "version build about"),
     SOURCE_CODE(SettingsRoute.ABOUT, "github source code about"),
     RUN_SETUP(SettingsRoute.ABOUT, "first run welcome onboarding setup wizard"),
@@ -82,6 +84,11 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     WHATS_NEW_AFTER_UPDATE(SettingsRoute.UPDATES, "release notes changelog after update automatic", listOf("whats_new_enabled")),
     DAILY_UPDATE_CHECK(SettingsRoute.UPDATES, "update daily automatic notification", listOf("auto_check")),
     UPDATE_NOTIFICATIONS(SettingsRoute.UPDATES, "notifications permission allow update"),
+
+    // About › Backup & restore
+    BACKUP_EXPORT(SettingsRoute.BACKUP, "backup export save file json settings copy"),
+    BACKUP_SAVED_CONTENT(SettingsRoute.BACKUP, "backup saved stories links offline content", listOf("backup_saved_content")),
+    BACKUP_IMPORT(SettingsRoute.BACKUP, "restore import backup file json settings new phone"),
 }
 
 /**

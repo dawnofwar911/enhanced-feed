@@ -78,6 +78,20 @@ class FeedPrefs private constructor(context: Context) {
     /** Every stored value by key name (the debug report's settings dump, [DebugRedaction]). */
     suspend fun snapshot(): Map<String, Any?> = store.data.first().asMap().mapKeys { it.key.name }
 
+    /** Writes a backup's DataStore settings (already whitelisted and typed by [Backup]) in one edit. */
+    suspend fun importValues(values: Map<String, Any>) {
+        if (values.isEmpty()) return
+        store.edit { p ->
+            for ((key, v) in values) {
+                when (v) {
+                    is Boolean -> p[booleanPreferencesKey(key)] = v
+                    is Int -> p[intPreferencesKey(key)] = v
+                    is String -> p[stringPreferencesKey(key)] = v
+                }
+            }
+        }
+    }
+
     companion object {
         const val GLASS_STYLE_STANDARD = "standard"
         const val GLASS_STYLE_LIQUID = "liquid_glass"

@@ -23,7 +23,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import android.text.format.DateFormat
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.text.util.LocalePreferences
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,7 +66,10 @@ import dev.dawnofwar911.enhancedfeed.blur.hasWallpaperAccess
 import dev.dawnofwar911.enhancedfeed.blur.isLiveWallpaper
 import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.feed.TemperatureUnit
 import dev.dawnofwar911.enhancedfeed.feed.TextSize
+import dev.dawnofwar911.enhancedfeed.feed.TimeFormat
+import dev.dawnofwar911.enhancedfeed.feed.Units
 import dev.dawnofwar911.enhancedfeed.overlay.HostGlass
 import dev.dawnofwar911.enhancedfeed.ui.FeedDarkness
 import dev.dawnofwar911.enhancedfeed.ui.rememberColourPref
@@ -76,8 +81,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Settings > Look: Colours (only while Origami is home), light and dark, the background (Glass &
- * wallpaper, its own page), reading and touch (text size, the lighter feed, vibrate on taps) and the
- * greeting.
+ * wallpaper, its own page), reading and touch (text size, the lighter feed, vibrate on taps), units
+ * and formats (time, temperature) and the greeting.
  */
 @Composable
 fun LookSettings(navigator: SettingsNavigator) {
@@ -140,6 +145,8 @@ fun LookSettings(navigator: SettingsNavigator) {
         }
 
         ReadingTouchGroup(store)
+
+        UnitsGroup(store)
 
         PreferenceGroup(heading = stringResource(R.string.settings_greeting)) {
             PreferenceTemplate(
@@ -275,6 +282,51 @@ private fun ReadingTouchGroup(store: FeedStore) {
             label = stringResource(R.string.settings_haptics),
             icon = Icons.Rounded.Vibration,
             modifier = Modifier.searchTarget(SettingsOption.HAPTICS),
+        )
+    }
+}
+
+/**
+ * Units & formats: times (the strip's kick-off, session and rain times) and temperatures (the weather
+ * pill and the header). "Phone" follows the phone's setting, and says what it is now.
+ */
+@Composable
+private fun UnitsGroup(store: FeedStore) {
+    val context = LocalContext.current
+    val units by store.units.collectAsState()
+    val resumes by FeedSettingsActivity.resumes.collectAsState()
+    val phone24 = remember(resumes) { DateFormat.is24HourFormat(context) }
+    val phoneTemp = remember(resumes) { Units.resolve(TemperatureUnit.PHONE, LocalePreferences.getTemperatureUnit()) }
+    PreferenceGroup(heading = stringResource(R.string.settings_units)) {
+        SegmentedPreference(
+            label = stringResource(R.string.settings_time_format),
+            description = stringResource(
+                R.string.settings_units_phone_now,
+                stringResource(if (phone24) R.string.settings_time_24 else R.string.settings_time_12),
+            ),
+            entries = listOf(
+                ListPreferenceEntry(TimeFormat.PHONE, stringResource(R.string.settings_units_phone)),
+                ListPreferenceEntry(TimeFormat.H12, stringResource(R.string.settings_time_12)),
+                ListPreferenceEntry(TimeFormat.H24, stringResource(R.string.settings_time_24)),
+            ),
+            value = units.time,
+            onValueChange = { store.setTimeFormat(it) },
+            modifier = Modifier.searchTarget(SettingsOption.TIME_FORMAT),
+        )
+        SegmentedPreference(
+            label = stringResource(R.string.settings_temperature),
+            description = stringResource(
+                R.string.settings_units_phone_now,
+                stringResource(if (phoneTemp == TemperatureUnit.FAHRENHEIT) R.string.settings_temperature_f else R.string.settings_temperature_c),
+            ),
+            entries = listOf(
+                ListPreferenceEntry(TemperatureUnit.PHONE, stringResource(R.string.settings_units_phone)),
+                ListPreferenceEntry(TemperatureUnit.CELSIUS, stringResource(R.string.settings_temperature_c)),
+                ListPreferenceEntry(TemperatureUnit.FAHRENHEIT, stringResource(R.string.settings_temperature_f)),
+            ),
+            value = units.temperature,
+            onValueChange = { store.setTemperatureUnit(it) },
+            modifier = Modifier.searchTarget(SettingsOption.TEMPERATURE_UNIT),
         )
     }
 }

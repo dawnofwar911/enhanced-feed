@@ -350,6 +350,7 @@ private fun SettingsPage(route: SettingsRoute, navigator: SettingsNavigator) {
         SettingsRoute.OTHER_LAUNCHERS -> OtherLaunchersSettings(navigator)
         SettingsRoute.ABOUT -> AboutSettings(navigator)
         SettingsRoute.UPDATES -> UpdateSettings(navigator)
+        SettingsRoute.BACKUP -> BackupSettings(navigator)
         SettingsRoute.SEARCH -> SettingsSearchScreen(navigator)
     }
 }

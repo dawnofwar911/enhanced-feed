@@ -99,6 +99,70 @@ class FeedStore private constructor(private val context: Context) {
         _haptics.value = on
     }
 
+    private fun loadUnits() = UnitsSettings(
+        time = TimeFormat.fromKey(prefs.getString(KEY_TIME_FORMAT, null)),
+        temperature = TemperatureUnit.fromKey(prefs.getString(KEY_TEMPERATURE_UNIT, null)),
+    )
+
+    private val _units = MutableStateFlow(loadUnits())
+
+    /** Settings › Look › Units & formats: time format and temperature unit ([Units]). */
+    val units: StateFlow<UnitsSettings> = _units.asStateFlow()
+
+    fun setTimeFormat(format: TimeFormat) {
+        prefs.edit { putString(KEY_TIME_FORMAT, format.key) }
+        _units.value = _units.value.copy(time = format)
+    }
+
+    fun setTemperatureUnit(unit: TemperatureUnit) {
+        prefs.edit { putString(KEY_TEMPERATURE_UNIT, unit.key) }
+        _units.value = _units.value.copy(temperature = unit)
+    }
+
+    private val _backupLinksOnly = MutableStateFlow(prefs.getString(KEY_BACKUP_SAVED, null) == "links")
+
+    /** Settings › About › Backup & restore: saved stories go into a backup as links only. */
+    val backupLinksOnly: StateFlow<Boolean> = _backupLinksOnly.asStateFlow()
+
+    fun setBackupLinksOnly(on: Boolean) {
+        prefs.edit { putString(KEY_BACKUP_SAVED, if (on) "links" else "full") }
+        _backupLinksOnly.value = on
+    }
+
+    // ---- Backup & restore ([Backup]) ----
+
+    /** The stored values a backup reads its whitelisted "fold_feed" settings from. */
+    fun storedValues(): Map<String, Any?> = prefs.all.toMap()
+
+    /**
+     * Restores "fold_feed" settings from a backup (already whitelisted and typed by [Backup]) and
+     * re-reads every flow they feed, so the feed and settings show them at once.
+     */
+    fun importSettings(values: Map<String, Any>) {
+        if (values.isEmpty()) return
+        prefs.edit(commit = true) {
+            for ((key, v) in values) {
+                when (v) {
+                    is Boolean -> putBoolean(key, v)
+                    is Int -> putInt(key, v)
+                    is String -> putString(key, v)
+                }
+            }
+        }
+        _strip.value = loadStrip()
+        _textSize.value = TextSize.fromKey(prefs.getString(KEY_TEXT_SIZE, null))
+        _lighterFeed.value = prefs.getBoolean(KEY_LIGHTER_FEED, false)
+        _haptics.value = prefs.getBoolean(KEY_HAPTICS, true)
+        _backgroundOpacity.value = prefs.getInt(KEY_BACKGROUND_OPACITY, -1)
+        _units.value = loadUnits()
+    }
+
+    /** Adds a backup's saved stories to the current ones ([Backup.mergeSaved]). */
+    fun importSaved(stories: List<SavedStory>) {
+        if (stories.isEmpty()) return
+        synchronized(this) { saveSaved(Backup.mergeSaved(_saved.value, stories)) }
+    }
+
     private val _backgroundOpacity = MutableStateFlow(prefs.getInt(KEY_BACKGROUND_OPACITY, -1))
 
     /**
@@ -433,6 +497,9 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_TEXT_SIZE = "text_size"
         private const val KEY_LIGHTER_FEED = "lighter_feed"
         private const val KEY_HAPTICS = "haptics"
+        private const val KEY_TIME_FORMAT = "time_format"
+        private const val KEY_TEMPERATURE_UNIT = "temperature_unit"
+        private const val KEY_BACKUP_SAVED = "backup_saved_content"
         private const val KEY_LAST_LAUNCHER = "last_launcher"
         private const val KEY_LAST_LAUNCHER_AT = "last_launcher_at"
         internal const val MAX_HIDDEN = 500

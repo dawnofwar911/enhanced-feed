@@ -161,14 +161,16 @@ Enhanced Feed                          [search]
     Football                           main switch "Football pill"; Your teams; Add a team ▸
       Add a team                       search; league chips; results
   Look                                 Colours (only while Origami is home); Light and dark;
-                                       Background: Glass & wallpaper ▸; Reading & touch; Greeting
+                                       Background: Glass & wallpaper ▸; Reading & touch; Units & formats; Greeting
     Glass & wallpaper                  launcher note; main switch Glass background; Glass: style, opacity;
                                        Wallpaper (while glass needs something)
   Launcher                             Status, Home app; Set up: the home app's steps, Other launchers ▸; Permissions
     Other launchers                    the other launchers' steps; One UI Home / Pixel Launcher (can't)
-  About & troubleshooting              Enhanced Feed: Version, Source code; Updates ▸; Help; Troubleshooting
+  About & troubleshooting              Enhanced Feed: Version, Source code; Updates ▸, Backup & restore ▸; Help; Troubleshooting
     Updates                            Update channel (Stable / Nightly), Check for updates (download / install), What's new, Latest release / Latest nightly build;
                                        Automatic: What's new after updates, Check daily, Allow notifications
+    Backup & restore                   Back up: Saved stories in the backup (Full details / Links only), Export to a file;
+                                       Restore: Import from a file (preview, then Restore)
 ```
 
 | Page | What is on it |
@@ -182,11 +184,12 @@ Enhanced Feed                          [search]
 | **Top strip** | Pills: Football (two-target row: the switch toggles the pill, the name opens Football), Formula 1, Weather (asks for approximate location when switched on), Saved (`strip_saved`, on by default; the pill shows only while something is saved). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
 | **Top strip › Football** | Main switch "Football pill" (`strip_football`, the same as the Top strip row). Your teams (`smartspace_football_teams`): order is priority (arrows), edit a team's short name, remove; Add a team (disabled at the maximum). The same page as Enhanced Glance's Football. |
 | **Top strip › Football › Add a team** | Search ESPN's teams (debounced), or browse a league's chips; tap a result to add it. Network failures show a retry. |
-| **Look** | Colours (see Colours; the group exists only while Origami is the home app). Light and dark (read-only: follows the launcher's theme on its -1 page, else the system's; shows which now). Background: Glass & wallpaper (its summary: glass follows your launcher, solid, or the style and opacity). Reading & touch: Text size (`text_size`: Small / Default / Large as segmented buttons, card titles and summaries), Lighter feed (`lighter_feed`: no pictures, no picture lookups, compact cards without the summary), Vibrate on taps (`haptics`, on by default: switches, pills, chips, the heart). Greeting: greet you by name (contacts). |
+| **Look** | Colours (see Colours; the group exists only while Origami is the home app). Light and dark (read-only: follows the launcher's theme on its -1 page, else the system's; shows which now). Background: Glass & wallpaper (its summary: glass follows your launcher, solid, or the style and opacity). Reading & touch: Text size (`text_size`: Small / Default / Large as segmented buttons, card titles and summaries), Lighter feed (`lighter_feed`: no pictures, no picture lookups, compact cards without the summary), Vibrate on taps (`haptics`, on by default: switches, pills, chips, the heart). Units & formats: Time (`time_format`: Phone / 12-hour / 24-hour as segmented buttons; the strip's kick-off, session and rain times) and Temperature (`temperature_unit`: Phone / °C / °F; the weather pill and the greeting's temperature); "Phone" follows the phone's setting and the row says what that is now. Greeting: greet you by name (contacts). |
 | **Look › Glass & wallpaper** | A note when the launcher's glass overrides these. Main switch Glass background (`pref_glassBlurEnabled`). Glass: Glass style (`pref_glassBlurStyle`: Standard / Liquid glass as segmented buttons), Background opacity (`background_opacity`; shows the launcher's value when it sends one); both disabled while glass is off. Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku `pref_glassLiveWallpaperCapture`, frame rate `pref_glassLiveWallpaperFps`). |
 | **Launcher** | Adapts to the phone's home app (re-read on resume; `LauncherHosts`, JVM-tested). Status: when the home app is the launcher that last bound the feed, which launcher shows it as its -1 page (and whether it is showing now); otherwise "<Home app> isn't using Enhanced Feed" with what to do for that launcher: One UI Home, Pixel Launcher and other launchers without third-party -1 pages can't show it (open Enhanced Feed from your apps or use Origami); Origami, Lawnchair-based and Neo get their own steps; others the AIDL Bridge. Home app row. Set up: only the home app's steps (Origami / feed provider picker / AIDL Bridge), then Other launchers (a page, summary lists them). Permissions: display over other apps (for launchers that block activity starts). |
 | **Launcher › Other launchers** | The steps for the launchers that aren't the home app, and One UI Home / Pixel Launcher, which can't show a third-party -1 page. |
 | **About & troubleshooting** | Enhanced Feed: Version ("1.0.0" on a stable release; "1.0.0-abc1234 (151)", versionName and build, on any other build; `UpdateVersion.versionText`), Source code. Updates (its summary: the update state and whether it checks daily). Help: Run setup again, Health check switch (`health_card`). Troubleshooting: Share debug logs (one text file through the share sheet: version, phone and Android version, the feed's diagnostics, every stored setting with secrets, locations and long values left out (`DebugRedaction`), and this app's logcat with emails and coordinates removed), Motion log, Copy feed diagnostics. |
+| **About › Backup & restore** | Back up: Saved stories in the backup (`backup_saved_content`: Full details, the default, or Links only), Export to a file (Android's file picker; `enhanced-feed-backup-<date>.json`). Restore: Import from a file: the file is read and checked first, then a dialog lists what it holds (settings, topics, publications, football teams, saved stories; when and by which version it was made); Restore replaces the settings, topics, publications and teams and adds the saved stories to yours. See "Backup & restore" below. |
 | **About › Updates** | Update channel (`update_channel`: Stable / Nightly as segmented buttons; see "Update channel" below). Check for updates (installed build), Download and install with progress then Android's install prompt, What's new (the installed build's release notes in a sheet), **Latest release** (Stable: GitHub's `/releases/latest`) or **Latest nightly build** (Nightly: the `feed-nightly` release), following the channel. The installed build reads "1.0.0" on a stable release and "build 151 · abc1234" on a nightly (`BuildId.display`). The same layout, labels and strings as Enhanced Glance's About and Updates. Automatic: Show what's new after updates (`whats_new_enabled`), daily check with a notification (`auto_check`), Allow notifications when needed. The update notification opens this page. |
 
 ### Old → new
@@ -320,6 +323,26 @@ The installer also refuses a downloaded APK whose versionCode isn't above the in
 release without the build line is never offered. What's new strips the build line from the notes.
 Logic in `UpdateVersion` (`Channel`, `verdict`, `parseStable`, `installAllowed`), JVM-tested in
 `UpdateVersionTest`.
+
+## Backup & restore
+
+About › Backup & restore writes one JSON file (`feed/Backup.kt`, `"format": "enhanced-feed-backup"`,
+`"version": 1`) with: `app` (versionName, versionCode), `exportedAt`, `settings` (file → key →
+value, only the keys in `Backup.SETTINGS`, each with its type: the strip switches and order, text
+size, lighter feed, haptics, background opacity, time format, temperature unit, glass background,
+style, radius and live capture, colours, update channel and daily check, What's new after updates,
+health check card), `sources` (topics and publications as stored), `footballTeams` (the football
+pill's teams) and `savedStories` (`content` `full` or `links`; links-only entries carry the link and
+when it was saved). Never in a backup: logins or keys (Enhanced Feed stores none), location, the
+learning (`learning_v2`), hidden and liked stories, caches, first-run and updater state.
+
+Import reads the file (at most 8 MB), refuses one that isn't a backup or comes from a newer schema,
+skips any key that isn't whitelisted or has the wrong type, and shows the preview; nothing changes
+until Restore. Restoring goes through each store's setters (`FeedStore.importSettings` re-reads its
+flows, `FeedPrefs.importValues`, `UpdatePrefs`, `SetupPrefs`), so the feed and settings change at
+once. Sources: the backup's list, plus any built-in this version ships that the backup doesn't have
+(as it would appear on an existing install). Saved stories: added to the current list, one per
+story, newest first.
 
 ## What's new
 
