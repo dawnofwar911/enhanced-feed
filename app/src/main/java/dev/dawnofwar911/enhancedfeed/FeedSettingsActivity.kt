@@ -59,6 +59,22 @@ open class FeedSettingsActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Re-applies the window's attributes once the window is attached, so the system sends the back
+     * gesture's progress to the settings' predictive back. On Android 15+ enableEdgeToEdge() changes
+     * the window's layout attributes in place before the window is attached and never re-applies
+     * them; on some Android 17 builds the system then sends only the start and the end of a back
+     * gesture, with no progress in between (the page didn't shrink, it only faded once you let go).
+     */
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        window.decorView.post {
+            if (!isDestroyed && window.decorView.isAttachedToWindow) {
+                runCatching { windowManager.updateViewLayout(window.decorView, window.attributes) }
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         // Access and permissions are granted in the system's own screens: re-read them.

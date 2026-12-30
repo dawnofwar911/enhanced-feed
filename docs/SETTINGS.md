@@ -44,6 +44,11 @@ The same spec as Enhanced Glance's settings, so the two apps move alike (`ui/set
   simply stays, scroll position and collapsed title included. The pop and the end of the gesture
   are written in one frame, so nothing flashes in between.
 - **Cancel**: the page springs back to full size and the page behind is removed.
+- **Gesture progress**: the progress reaches the app only if the window's attributes are applied
+  after the window attaches. `enableEdgeToEdge()` changes them before, so `FeedSettingsActivity`
+  (and `OverlaySettingsActivity`) re-apply them in `onAttachedToWindow()`; without that, some
+  Android 17 builds send only the start and end of the gesture and the page fades on release
+  without ever shrinking.
 - **State**: each page keeps its scroll position and title while a page is open on top of it
   (`rememberSaveableStateHolder`, keyed by route) and starts at the top when opened again after
   back left it. On the settings home (and from a category in two panes) back is the system's own
