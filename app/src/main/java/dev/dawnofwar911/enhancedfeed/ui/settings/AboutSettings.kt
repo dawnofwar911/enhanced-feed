@@ -26,7 +26,10 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +38,8 @@ import dev.dawnofwar911.enhancedfeed.BuildConfig
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.feed.FeedDebugReport
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
+import dev.dawnofwar911.enhancedfeed.setup.SetupActivity
+import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,6 +69,21 @@ fun AboutSettings(navigator: SettingsNavigator) {
             )
         }
         UpdatesGroup()
+        val health by remember { SetupPrefs.healthCard(context) }.collectAsState()
+        PreferenceGroup(heading = stringResource(R.string.settings_help)) {
+            ClickablePreference(
+                label = stringResource(R.string.setup_run_again),
+                subtitle = stringResource(R.string.setup_run_again_description),
+                icon = Icons.Rounded.RestartAlt,
+                onClick = { runCatching { context.startActivity(SetupActivity.intent(context)) } },
+            )
+            SwitchPreference(
+                checked = health,
+                onCheckedChange = { SetupPrefs.setHealthCard(context, it) },
+                label = stringResource(R.string.health_switch),
+                description = stringResource(R.string.health_switch_description),
+            )
+        }
         PreferenceGroup(
             heading = stringResource(R.string.settings_troubleshooting),
             description = stringResource(R.string.settings_troubleshooting_note),

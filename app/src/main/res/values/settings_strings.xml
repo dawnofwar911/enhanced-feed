@@ -135,4 +135,69 @@
     <string name="settings_haptics_description">A light vibration on switches, pills and chips</string>
     <string name="settings_strip_saved">Saved</string>
     <string name="settings_strip_saved_description">A pill that opens your saved stories, shown while you have some</string>
+
+    <!-- Health check (settings home) -->
+    <string name="health_heading">Health check</string>
+    <string name="health_all_good">Everything looks good</string>
+    <string name="health_all_good_description">Nothing is getting in the way of your feed</string>
+    <string name="health_launcher_title">%1$s isn\'t showing Enhanced Feed</string>
+    <string name="health_launcher_description">Your home app can have Enhanced Feed as its -1 page. It takes a couple of taps in its settings.</string>
+    <string name="health_capture_title">Glass needs the live wallpaper capture</string>
+    <string name="health_capture_description">You have a live wallpaper, so glass can only blur it with the capture through Shizuku. Turn it on.</string>
+    <string name="health_capture_no_shizuku">You have a live wallpaper, so glass can only blur it with the capture, which needs Shizuku running. Open Look to set it up.</string>
+    <string name="health_location_title">Weather needs your location</string>
+    <string name="health_location_description">The weather pill is on, but Enhanced Feed can\'t see your approximate location.</string>
+    <plurals name="health_sources_title">
+        <item quantity="one">%1$d source keeps failing</item>
+        <item quantity="other">%1$d sources keep failing</item>
+    </plurals>
+    <string name="health_sources_description">%1$s couldn\'t be fetched in the last refreshes. Switch them off, or check them in Your feed.</string>
+    <string name="health_fix_set_up">Set up</string>
+    <string name="health_fix_turn_on">Turn on</string>
+    <string name="health_fix_allow">Allow</string>
+    <string name="health_fix_switch_off">Switch off</string>
+    <string name="health_switch">Health check</string>
+    <string name="health_switch_description">Show problems and their fixes at the top of Settings</string>
+
+    <!-- About › Help, first-run setup -->
+    <string name="settings_help">Help</string>
+    <string name="setup_label">Set up Enhanced Feed</string>
+    <string name="setup_run_again">Run setup again</string>
+    <string name="setup_run_again_description">Topics, the top strip, the -1 page and permissions, step by step</string>
+    <string name="setup_skip">Skip</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_done">Start reading</string>
+    <string name="setup_step_of">Step %1$d of %2$d</string>
+    <string name="setup_welcome_title">Welcome to Enhanced Feed</string>
+    <string name="setup_welcome_description">A news feed that learns what you like, on your phone. Let\'s set it up: it takes a minute, and you can change everything later in Settings.</string>
+    <string name="setup_welcome_private">Private</string>
+    <string name="setup_welcome_private_description">What you read stays on this phone. No account.</string>
+    <string name="setup_welcome_yours">Yours to change</string>
+    <string name="setup_welcome_yours_description">See what the feed has learned, and follow, mute or reset anything.</string>
+    <string name="setup_welcome_free">Free</string>
+    <string name="setup_welcome_free_description">Free sources only: Google News topics and the publications you pick.</string>
+    <string name="setup_topics_title">Topics and publications</string>
+    <string name="setup_topics_description">Follow the topics you care about and pick publications. The feed learns the rest as you read.</string>
+    <string name="setup_topics_more">Add any site\'s RSS feed later in Settings › Your feed.</string>
+    <string name="setup_strip_title">The top strip</string>
+    <string name="setup_strip_description">Small pills above your stories: live football scores, Formula 1 and the weather. Turn on the ones you want.</string>
+    <string name="setup_allow_location">Allow location</string>
+    <string name="setup_launcher_title">Your -1 page</string>
+    <string name="setup_launcher_description">Enhanced Feed can be the page to the left of your first home screen, in launchers that allow it, or you can open it like any app.</string>
+    <string name="setup_launcher_page">Set up as my -1 page</string>
+    <string name="setup_launcher_page_description">Swipe right on your home screen to read. Your home app: %1$s</string>
+    <string name="setup_launcher_app">Just use the app</string>
+    <string name="setup_launcher_app_description">Open Enhanced Feed from your apps whenever you like</string>
+    <string name="setup_launcher_steps">Steps for %1$s</string>
+    <string name="setup_overlay_permission">Lets the -1 page open stories and settings in launchers that block it</string>
+    <string name="setup_permissions_title">Permissions</string>
+    <string name="setup_permissions_description">Only what the things you chose need.</string>
+    <string name="setup_permissions_none">Nothing else needed</string>
+    <string name="setup_permissions_none_description">You\'re all set</string>
+    <string name="setup_permission_notifications">Notifications</string>
+    <string name="setup_permission_notifications_description">For alerts, such as a new version being out</string>
+    <string name="setup_permission_location">Approximate location</string>
+    <string name="setup_permission_location_description">For the weather pill</string>
+    <string name="setup_permissions_later">You can change all of this later in Settings.</string>
 </resources>

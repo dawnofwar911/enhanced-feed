@@ -46,14 +46,14 @@ change: the layout never depends on how settings were opened.)
 
 | Page | What is on it |
 | --- | --- |
-| **Home** | The categories below, each with its current values (topics and publications followed, interests learned, pills on, glass and background opacity, which launcher has the feed, version). Search button: finds any setting by name or keyword and opens its page. |
+| **Home** | The health check card at the top (switchable in About › Help): problems with a one-tap fix each (see below), or "Everything looks good". The categories below, each with its current values (topics and publications followed, interests learned, pills on, glass and background opacity, which launcher has the feed, version). Search button: finds any setting by name or keyword and opens its page. |
 | **Your feed** ("What you follow") | Saved stories (opens the list). Topics as chips: Following (tap to stop), Suggested (presets and topics switched off; tap to follow), add any topic. Publications (RSS/Atom) with on/off, remove your own, add by URL. **Customise** (and the footer's "Customise feed") in the feed opens this page on its own, so back returns to the feed. |
 | **Interests & learning** | Your interests (opens the list: followed, people/teams/companies/places, topics, outlets, muted; follow, mute or reset any), what "Why this story?" shows, Start over: Fresh start, Reset all learning. "Why this story? › Your interests" in the feed opens Your interests on its own, so back returns to the feed. |
 | **Saved stories** (inside Your feed; the strip's Saved pill opens it on its own, so back returns to the feed) | Saved stories, newest first: picture, title, source, when saved. Tap to read (browser), the bookmark button removes one (Undo). Stored on the phone (`saved_stories`), so the list shows offline. |
 | **Top strip** | Pills: Football (switch, and the row opens Football teams), Formula 1, Weather (asks for approximate location when switched on), Saved (`strip_saved`, on by default; the pill shows only while something is saved). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
 | **Look** | Reading comfort: Text size (`text_size`: small / default / large, card titles and summaries), Lighter feed (`lighter_feed`: no pictures, no picture lookups, compact cards without the summary), Vibrate on taps (`haptics`, on by default: switches, pills, chips, the heart). Glass background, Glass style (Standard / Liquid glass), Background opacity (shows the launcher's value when it sends one). Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku, frame rate). Theme & greeting: light and dark (follows the launcher's theme on its -1 page, else the system's; shows which now) and greet you by name (contacts). A note says when the launcher's glass overrides these. |
 | **Launcher** | Adapts to the phone's home app (re-read on resume; `LauncherHosts`, JVM-tested). Status: when the home app is the launcher that last bound the feed, which launcher shows it as its -1 page (and whether it is showing now); otherwise "<Home app> isn't using Enhanced Feed" with what to do for that launcher: One UI Home, Pixel Launcher and other launchers without third-party -1 pages can't show it (open Enhanced Feed from your apps or use Origami); Origami, Lawnchair-based and Neo get their own steps; others the AIDL Bridge. Home app row. Set up: only the home app's steps (Origami / feed provider picker / AIDL Bridge), the rest under "Other launchers". Permissions: display over other apps (for launchers that block activity starts). |
-| **About & troubleshooting** | Version, source code; Updates (installed build, Check for updates, Download and install with progress then Android's install prompt, daily check with a notification, Allow notifications when needed); Share debug logs, Copy feed diagnostics. |
+| **About & troubleshooting** | Version, source code; Updates (installed build, Check for updates, Download and install with progress then Android's install prompt, What's new (the installed build's release notes in a sheet), Show what's new after updates (`whats_new_enabled`), daily check with a notification, Allow notifications when needed); Help (Run setup again, Health check switch `health_card`); Share debug logs, Copy feed diagnostics. |
 
 ## Audit (December 2026)
 
@@ -91,6 +91,48 @@ Removed strings: `feed_allow_location*`, `feed_liquid_glass`, `fold_feed_backgro
 three-dot menu's "Settings" (December 2026) opens the settings home (categories), translucent over
 the -1 page, the normal activity in the standalone reader; back from it returns to the feed.
 
+## Health check
+
+At the top of the settings home (`HealthCard`, rules in `HealthRules`, JVM-tested in
+`HealthRulesTest`); re-read on every resume, since fixes happen in system screens.
+
+| Problem | When | One-tap fix |
+| --- | --- | --- |
+| The launcher isn't showing the feed | The home app can host it (Origami, Lawnchair-based, Neo) but isn't the launcher that last bound the feed | Set up: opens Launcher with its steps |
+| Glass needs the live wallpaper capture | Glass on (own or the launcher's), a live wallpaper on this or the other screen, capture off | Turn on: switches it on (asking Shizuku's permission if needed); without Shizuku running, opens Look |
+| Weather needs your location | Weather pill on, no approximate location | Allow: Android's prompt |
+| Sources keep failing | A switched-on source failed in 2 refreshes in a row (`SourceHealth`; a refresh where every source failed is offline and counts for none; `source_failures`) | Switch off |
+
+## First-run setup
+
+`setup/SetupActivity` + `SetupScreen`: swipeable steps (a `HorizontalPager`, Back/Next, Skip, a
+step indicator whose current step is a wider pill) built from the settings components, so it looks
+like settings. Steps: Welcome; Topics and publications (the Your feed chips card and publication
+switches, live); Top strip (football with its teams picker, F1, weather; the teams row and the
+location row appear only when their pill is on); Your -1 page (Set up as my -1 page, preselected
+when the home app can host it, or Just use the app; the steps for the current home app from
+`LauncherHosts`: Origami's, the Lawnchair/Neo picker, the AIDL Bridge, or One UI's "can't show a
+third-party -1 page" note; display over other apps); Permissions (notifications when the daily
+update check is on, location when weather is on, else "Nothing else needed").
+
+Shown by itself only on a fresh install's first launch of the reader: `SetupPrefs.init` decides
+once, in `Application.onCreate` before the feed store exists (`FirstRun`, JVM-tested): feed data on
+the device (`sources`, `learning_v2`, `last_launcher`) or an install updated in place means an
+existing user, who never sees it automatically. Finishing, Skip or back all mark it done. About ›
+Help › Run setup again opens it any time.
+
+## What's new
+
+After an update the reader (or settings, whichever opens first) shows a sheet with the installed
+build's release notes, once (`SetupPrefs.takeWhatsNew`, `WhatsNewGate`): a fresh install starts at
+its own build and sees nothing; an install from before this feature sees its first update's notes.
+The notes are the feed-nightly release body, which CI writes from the titles of the pull requests
+merged since the previous nightly (`build.yml`, "Write release notes"); the app lists its "- "
+lines (`ReleaseNotes`). The updater caches the body when it checks, so the sheet works offline
+right after an update; otherwise it reads the release, and says so when the nightly has moved on.
+Also under About › Updates › What's new; "Show what's new after updates" switches the automatic
+sheet off.
+
 ## Accessibility
 
 Every icon-only button has a content description (the bookmark on a saved story names the story);
@@ -113,6 +155,9 @@ applies.
 - One file per page: `SettingsHome`, `YourFeedSettings`, `InterestsSettings`, `TopStripSettings`,
   `FootballTeamsSettings`, `LookSettings`, `LauncherSettings`, `AboutSettings`, `SettingsSearchScreen`.
 - `feed/StripOrder.kt`, `feed/TopicChips.kt`: pure, tested in `StripOrderAndTopicsTest`.
+- `setup/`: `FirstRun`, `WhatsNewGate`, `ReleaseNotes` (pure, `FirstRunTest`), `SetupPrefs`,
+  `SetupActivity`, `SetupScreen`, `WhatsNewSheet`. `ui/settings/HealthRules.kt` (pure),
+  `HealthCard.kt`, `feed/SourceHealth.kt` (pure; both in `HealthRulesTest`).
 - `feed/SavedStories.kt` (`SavedStory`, `SavedStories`: newest first, one per id or link, at most
   500, JSON), `feed/ReadingComfort.kt` (`TextSize`): pure, tested in `SavedStoriesTest`.
   `feed/SaveStoryReceiver.kt`: "Save story" in a story's Custom Tab menu. `ui/Haptics.kt`.

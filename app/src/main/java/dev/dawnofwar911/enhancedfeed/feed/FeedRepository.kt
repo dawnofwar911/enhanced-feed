@@ -255,7 +255,9 @@ class FeedRepository private constructor(private val context: Context) {
             val stripLoad = async { runCatching { FeedStrip.load(context, store.strip.value) }.getOrNull() }
             val enabledSources = store.sources.value.filter { it.enabled }
             val failures = java.util.concurrent.ConcurrentHashMap<String, String>()
-            val fetched = fetchAll(enabledSources, failures)
+            val failedIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+            val fetched = fetchAll(enabledSources, failures, failedIds)
+            store.noteFetch(enabledSources.map { it.id }, failedIds)
             val strip = stripLoad.await()?.let { acceptStrip(it) }
             noteRefresh(enabledSources.size, fetched.size, failures, userInitiated)
             val newIds = if (fetched.isNotEmpty()) PendingStories.newStories(raw, fetched) else emptySet()
@@ -337,10 +339,14 @@ class FeedRepository private constructor(private val context: Context) {
         return loaded
     }
 
-    private suspend fun fetchAll(sources: List<FeedSource>, failures: MutableMap<String, String>): List<FeedItem> = coroutineScope {
+    private suspend fun fetchAll(
+        sources: List<FeedSource>,
+        failures: MutableMap<String, String>,
+        failedIds: MutableSet<String>,
+    ): List<FeedItem> = coroutineScope {
         val gate = Semaphore(4)
         sources.map { source ->
-            async { gate.withPermit { fetch(source, failures) } }
+            async { gate.withPermit { fetch(source, failures, failedIds) } }
         }.awaitAll().flatten()
     }
 
@@ -373,7 +379,7 @@ class FeedRepository private constructor(private val context: Context) {
     private fun isParseError(name: String) = name.contains("Parse") || name.contains("XmlPull") || name.contains("Json") ||
         name.contains("NumberFormat")
 
-    private suspend fun fetch(source: FeedSource, failures: MutableMap<String, String>): List<FeedItem> = try {
+    private suspend fun fetch(source: FeedSource, failures: MutableMap<String, String>, failedIds: MutableSet<String>): List<FeedItem> = try {
         val xml = GlanceNet.get(context, source.url, maxAgeMs = 10 * 60_000L)
         val parsed = withContext(Dispatchers.Default) { FeedParser.parse(xml) }
         val now = System.currentTimeMillis()
@@ -383,6 +389,7 @@ class FeedRepository private constructor(private val context: Context) {
     } catch (e: Exception) {
         Log.w(FEED_TAG, "source ${source.title} failed: ${e.javaClass.simpleName}: ${e.message?.take(120)}")
         failures[source.title] = e.javaClass.simpleName
+        failedIds += source.id
         emptyList()
     }
 

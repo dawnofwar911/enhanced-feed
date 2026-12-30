@@ -152,7 +152,7 @@ fun LauncherSettings(navigator: SettingsNavigator) {
 
 /** The usual status: the launcher that last bound the feed is the home app (or there is none). */
 @Composable
-private fun ConnectedRow(status: LauncherStatus) {
+internal fun ConnectedRow(status: LauncherStatus) {
     val connected = status.connectedLabel != null
     PreferenceTemplate(
         title = {
@@ -211,7 +211,7 @@ private fun HomeNotUsingRow(status: LauncherStatus) {
 
 /** One launcher's steps; [launcherName] names the picker launcher when it is the home app. */
 @Composable
-private fun SetupRow(setup: LauncherHosts.Setup, launcherName: String?) {
+internal fun SetupRow(setup: LauncherHosts.Setup, launcherName: String?) {
     when (setup) {
         LauncherHosts.Setup.ORIGAMI -> PreferenceTemplate(
             title = { Text(stringResource(R.string.settings_launcher_origami)) },

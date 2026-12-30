@@ -54,6 +54,12 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.FeedViewMemory
 import dev.dawnofwar911.enhancedfeed.feed.SaveStoryReceiver
 import dev.dawnofwar911.enhancedfeed.ui.FeedHost
+import dev.dawnofwar911.enhancedfeed.ui.FeedTheme
+import dev.dawnofwar911.enhancedfeed.setup.FirstRun
+import dev.dawnofwar911.enhancedfeed.setup.SetupActivity
+import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
+import dev.dawnofwar911.enhancedfeed.setup.WhatsNewAfterUpdate
+import androidx.compose.foundation.isSystemInDarkTheme
 import dev.dawnofwar911.enhancedfeed.ui.FeedScreen
 import java.util.function.Consumer
 import kotlin.math.roundToInt
@@ -134,11 +140,21 @@ class FeedActivity : ComponentActivity(), FeedHost {
             GlassPowerSave.isOn(this)
             GlassPowerSave.addListener(powerSaveListener)
         }
-        val compose = ComposeView(this).apply { setContent { FeedScreen(host = this@FeedActivity) } }
+        val compose = ComposeView(this).apply {
+            setContent {
+                FeedScreen(host = this@FeedActivity)
+                // Once after an update (switchable in About › Updates).
+                FeedTheme(dark = isSystemInDarkTheme()) { WhatsNewAfterUpdate() }
+            }
+        }
         val root = BackdropFrame(this) { backdrop?.onWindowSizeChanged() }
         root.addView(compose, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         frame = root
         setContentView(root)
+        // A fresh install's first launch: the first-run setup (never for existing users).
+        if (savedInstanceState == null && FirstRun.shouldShow(SetupPrefs.state(this))) {
+            runCatching { startActivity(SetupActivity.intent(this)) }
+        }
     }
 
     /**
