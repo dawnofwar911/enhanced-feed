@@ -30,14 +30,24 @@ a page shrinking under a predictive back swipe.
 
 The same spec as Enhanced Glance's settings, so the two apps move alike (`ui/settings/SettingsApp.kt`).
 
-- **Between pages**: Material's shared axis X (Origami's `materialSharedAxisXIn/Out`). Both pages
-  slide 30 dp over 300 ms (fast-out-slow-in); the old page fades out in the first 90 ms and the new
-  one fades in over the remaining 210 ms (linear-out-slow-in), so their text never overlaps.
-- **Predictive back** (`PredictiveBackHandler`): as soon as the gesture starts, the page back will
+- **Between pages**: Material's shared axis X with an overlapping fade. Both pages slide 30 dp over
+  300 ms (fast-out-slow-in); the new page, on top, fades in over the first 150 ms
+  (linear-out-slow-in) while the old page stays opaque under it, so every frame shows a page. (Until
+  build 125 it was a sequential fade-through, the old page gone in 90 ms before the new one
+  appeared: the frames in between showed almost only the background, which read as a dark flash,
+  and the new page's text showed before its cards, whose colour matched the floor.)
+- **Predictive back** (`PredictiveBackHandler`): from the gesture's first progress event, the page back will
   return to (`SettingsStack.previous`: the page below; in two panes the right pane's previous page)
   is drawn behind the current one. While you drag, the current page scales to 90% at full
   progress, its corners round to 28 dp and it moves 24 dp toward the edge the swipe started from,
-  uncovering the previous page around it.
+  uncovering the previous page around it. The progress is the system's; some One UI builds
+  (Galaxy Z Fold8 Ultra, Android 17) keep it at 0 and draw the system's back chevron, and then the
+  finger's travel from where the gesture started, over 240 dp (at most half the window), is the
+  progress (`SettingsBackProgress`, the same as Enhanced Glance's).
+- **No progress** (the back key, or a gesture whose progress never moves): the app plays the same
+  motion on release: the previous page is drawn behind, the page shrinks to 90% / 28 dp / 24 dp over
+  100 ms (fast-out-slow-in), then the commit below (200 ms), 300 ms in all. The header's back button
+  uses the shared-axis slide.
 - **Commit**: the page carries on 48 dp further and fades out over 200 ms (Material's emphasized
   accelerate, 0.3, 0, 0.8, 0.15), then the stack pops with no second transition: the page that was
   behind is the same composition (each page is keyed by its route and moves between roles), so it
@@ -48,12 +58,13 @@ The same spec as Enhanced Glance's settings, so the two apps move alike (`ui/set
   after the window attaches. `enableEdgeToEdge()` changes them before, so `FeedSettingsActivity`
   (and `OverlaySettingsActivity`) re-apply them in `onAttachedToWindow()`; without that, some
   Android 17 builds send only the start and end of the gesture and the page fades on release
-  without ever shrinking.
+  without ever shrinking. On a Fold8 Ultra that alone wasn't enough (progress stayed 0), hence the
+  finger-travel progress and the played shrink above.
 - **State**: each page keeps its scroll position and title while a page is open on top of it
   (`rememberSaveableStateHolder`, keyed by route) and starts at the top when opened again after
   back left it. On the settings home (and from a category in two panes) back is the system's own
   back-to-the-feed animation, since the settings close.
-- Every page paints its own opaque background over an opaque `surfaceContainer` floor, so nothing
+- Every page paints its own opaque background over an opaque floor of the same colour, so nothing
   but the previous page shows around a shrinking page.
 
 ## Opening and back
