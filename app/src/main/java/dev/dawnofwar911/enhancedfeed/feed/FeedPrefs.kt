@@ -61,6 +61,11 @@ class FeedPrefs private constructor(context: Context) {
     val glassBlurStyle = Pref(store, stringPreferencesKey("pref_glassBlurStyle"), GLASS_STYLE_STANDARD)
     val glassBlurRadius = Pref(store, intPreferencesKey("pref_glassBlurRadius"), 24)
 
+    // Settings › Look › Colours: "system" (the default: the system palettes) or "launcher" (Origami's
+    // published scheme, only while Origami is the default home app; kept when it isn't, so it comes
+    // back with Origami). See ui/theme/LauncherColorsPayload.kt.
+    val colourSource = Pref(store, stringPreferencesKey("pref_colourSource"), "system")
+
     // Origami's Glass & blur: copies a live wallpaper through Shizuku (see LiveWallpaperCapture),
     // and the frame rate of that copy (0 follows the display).
     val glassLiveWallpaperCapture = Pref(store, booleanPreferencesKey("pref_glassLiveWallpaperCapture"), false)
