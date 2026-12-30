@@ -93,6 +93,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.SpeakerNotesOff
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Cloud
@@ -594,6 +595,11 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                 }
                 return@react
             }
+            if (reaction == Reaction.MUTE_WORDS) {
+                // Settings › Your feed › Muted words, with this story's names offered as chips.
+                host.openMuteWords(item.title)
+                return@react
+            }
             if (reaction == Reaction.WHY) {
                 // Feed learning v2: why this card is here, with a way to the interests behind it.
                 val why = FeedLearning.why(store, cluster)
@@ -628,7 +634,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                     FeedLearning.hide(store, cluster)
                     context.getString(R.string.fold_feed_done_hidden)
                 }
-                Reaction.WHY, Reaction.SAVE -> return@react
+                Reaction.WHY, Reaction.SAVE, Reaction.MUTE_WORDS -> return@react
             }
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
@@ -881,7 +887,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
     }
 }
 
-enum class Reaction { MORE, LESS, MUTE, HIDE, WHY, SAVE }
+enum class Reaction { MORE, LESS, MUTE, HIDE, WHY, SAVE, MUTE_WORDS }
 
 /** Story cards shown at once when the feed opens; later ones wait for their picture. */
 private const val FIRST_SCREEN = 6
@@ -1685,6 +1691,7 @@ private fun StoryMenu(item: FeedItem, saved: Boolean, onReact: (Reaction) -> Uni
                 Triple(Reaction.WHY, Icons.Rounded.Info, stringResource(R.string.feed_why_this_story)),
                 Triple(Reaction.LESS, Icons.Rounded.ThumbDown, stringResource(R.string.fold_feed_less_like_this)),
                 Triple(Reaction.MUTE, Icons.Rounded.Block, stringResource(R.string.fold_feed_not_interested, label)),
+                Triple(Reaction.MUTE_WORDS, Icons.Rounded.SpeakerNotesOff, stringResource(R.string.mute_story_menu)),
                 Triple(Reaction.HIDE, Icons.Rounded.VisibilityOff, stringResource(R.string.fold_feed_hide_story)),
             ).forEach { (reaction, icon, text) ->
                 DropdownMenuItem(

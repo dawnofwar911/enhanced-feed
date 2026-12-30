@@ -119,6 +119,25 @@ class FeedStore private constructor(private val context: Context) {
         _units.value = _units.value.copy(temperature = unit)
     }
 
+    private val _mutedWords = MutableStateFlow(MuteWords.pruned(MuteWords.decode(prefs.getString(KEY_MUTED_WORDS, null)), System.currentTimeMillis()))
+
+    /** Settings › Your feed › Muted words ([MuteWords]): stories with one of these are hidden. */
+    val mutedWords: StateFlow<List<MutedWord>> = _mutedWords.asStateFlow()
+
+    private fun saveMutedWords(words: List<MutedWord>) {
+        synchronized(this) {
+            prefs.edit { putString(KEY_MUTED_WORDS, MuteWords.encode(words)) }
+            _mutedWords.value = words
+        }
+    }
+
+    fun addMutedWord(phrase: String, duration: MuteWords.Duration) {
+        val now = System.currentTimeMillis()
+        saveMutedWords(MuteWords.add(MuteWords.pruned(_mutedWords.value, now), phrase, duration.until(now), now))
+    }
+
+    fun removeMutedWord(phrase: String) = saveMutedWords(MuteWords.remove(_mutedWords.value, phrase))
+
     private val _backupLinksOnly = MutableStateFlow(prefs.getString(KEY_BACKUP_SAVED, null) == "links")
 
     /** Settings › About › Backup & restore: saved stories go into a backup as links only. */
@@ -155,6 +174,7 @@ class FeedStore private constructor(private val context: Context) {
         _haptics.value = prefs.getBoolean(KEY_HAPTICS, true)
         _backgroundOpacity.value = prefs.getInt(KEY_BACKGROUND_OPACITY, -1)
         _units.value = loadUnits()
+        _mutedWords.value = MuteWords.pruned(MuteWords.decode(prefs.getString(KEY_MUTED_WORDS, null)), System.currentTimeMillis())
     }
 
     /** Adds a backup's saved stories to the current ones ([Backup.mergeSaved]). */
@@ -509,6 +529,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_TIME_FORMAT = "time_format"
         private const val KEY_TEMPERATURE_UNIT = "temperature_unit"
         private const val KEY_BACKUP_SAVED = "backup_saved_content"
+        private const val KEY_MUTED_WORDS = "muted_words"
         private const val KEY_LAST_LAUNCHER = "last_launcher"
         private const val KEY_LAST_LAUNCHER_AT = "last_launcher_at"
         internal const val MAX_HIDDEN = 500

@@ -285,6 +285,18 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   validating each like Publications › Add by link; a feed already followed is shown as such.
   `ACTION_VIEW` isn't handled (not needed).
 
+- [x] **Muted words** (nightly only, `mute-words`): Your feed › Muted words (new page
+  `MUTED_WORDS`, key `muted_words` in `fold_feed`, carried by Backup). `feed/MuteWords.kt`
+  (JVM-tested in `MuteWordsTest`): case-insensitive whole-word matching (no letter or digit either
+  side; inner spaces match any whitespace; special characters literal), per-word expiry (1 day,
+  1 week, forever; entries that ended over a day ago are pruned), title suggestions for the story
+  menu. `FeedRepository.rerank` drops matching stories before ranking, and a card already on
+  screen goes when its lead matches (`visible`); a change to the list re-ranks at once. A story's
+  menu gains **Mute words…** (`Reaction.MUTE_WORDS` → `FeedHost.openMuteWords(title)` →
+  `FeedSettingsActivity.muteWordsIntent`, deep-linked so back returns to the feed): the page
+  offers the title's names (runs of capitalised words: "House of the Dragon", "Max Verstappen") as
+  chips and pre-fills the first.
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use
