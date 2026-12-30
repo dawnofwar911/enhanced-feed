@@ -128,6 +128,7 @@ class FeedStore private constructor(private val context: Context) {
         // Built-in sources added in a later version appear (switched as shipped); removed ones stay gone.
         val known = prefs.getStringSet(KEY_KNOWN_DEFAULTS, emptySet()).orEmpty()
         val added = FeedDefaults.sources().filter { it.id !in known && stored.none { s -> s.id == it.id } }
+            .map(FeedDefaults::forExistingInstall)
         return stored + added
     }
 
@@ -368,46 +369,58 @@ class FeedStore private constructor(private val context: Context) {
     }
 }
 
-/** Fold Launcher: the sources a new install starts with, from a neutral starter set. Every URL checked with curl. */
+/**
+ * Fold Launcher: the sources a new install starts with, a neutral starter set (technology,
+ * science, Formula 1, football, games). Every URL checked with curl.
+ *
+ * Changed in Dec 2026 from a personal list: the sources added by that change ([ADDED_DEC_2026])
+ * appear switched OFF on an install that already has a saved list, so an update never changes
+ * what an existing feed shows; a fresh install gets them as listed here.
+ */
 object FeedDefaults {
     val PRESET_TOPICS = listOf(
-        "McLaren F1",
         "Formula 1",
-        "Tottenham Hotspur",
-        "England football",
+        "Football",
         "Premier League",
+        "Technology",
+        "Science",
+        "Space",
         "Game development",
         "Godot Engine",
         "Unreal Engine",
         "Electric cars",
-        "Technology",
-        "Cycling",
         "Android",
         "Samsung Galaxy",
-        "Engineering",
         "UK news",
-        "Oxford",
+        "World news",
+    )
+
+    private val BBC_FOOTBALL = FeedSource.rss(
+        "https://feeds.bbci.co.uk/sport/football/rss.xml",
+        "BBC Sport · Football",
+        "Football",
+        "https://www.bbc.co.uk/sport/football",
+        builtIn = true,
+    )
+    private val BBC_SCIENCE = FeedSource.rss(
+        "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+        "BBC News · Science",
+        "Science",
+        "https://www.bbc.co.uk/news/science_and_environment",
+        builtIn = true,
     )
 
     fun sources(): List<FeedSource> = listOf(
-        FeedSource.googleNews("McLaren F1", builtIn = true),
-        FeedSource.googleNews("Tottenham Hotspur", builtIn = true),
-        FeedSource.googleNews("England football", builtIn = true),
+        FeedSource.googleNews("Formula 1", builtIn = true),
+        FeedSource.googleNews("Premier League", builtIn = true),
         FeedSource.googleNews("Game development", builtIn = true),
         FeedSource.googleNews("Electric cars", builtIn = true),
-        FeedSource.googleNews("Technology", builtIn = true),
-        FeedSource.googleNews("Cycling", builtIn = true, enabled = false),
         FeedSource.googleNews("Android", builtIn = true),
         FeedSource.rss("https://feeds.bbci.co.uk/news/rss.xml", "BBC News", "UK news", "https://www.bbc.co.uk/news", builtIn = true),
         FeedSource.rss("https://feeds.bbci.co.uk/sport/formula1/rss.xml", "BBC Sport · Formula 1", "Formula 1", "https://www.bbc.co.uk/sport/formula1", builtIn = true),
-        FeedSource.rss(
-            "https://feeds.bbci.co.uk/sport/football/teams/tottenham-hotspur/rss.xml",
-            "BBC Sport · Tottenham Hotspur",
-            "Tottenham Hotspur",
-            "https://www.bbc.co.uk/sport/football/teams/tottenham-hotspur",
-            builtIn = true,
-        ),
+        BBC_FOOTBALL,
         FeedSource.rss("https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC News · Technology", "Technology", "https://www.bbc.co.uk/news/technology", builtIn = true),
+        BBC_SCIENCE,
         FeedSource.rss("https://www.theverge.com/rss/index.xml", "The Verge", "Technology", "https://www.theverge.com", builtIn = true),
         FeedSource.rss("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", "Technology", "https://arstechnica.com", builtIn = true),
         FeedSource.rss("https://www.gamedeveloper.com/rss.xml", "Game Developer", "Game development", "https://www.gamedeveloper.com", builtIn = true),
@@ -417,4 +430,17 @@ object FeedDefaults {
         FeedSource.rss("https://www.androidpolice.com/feed/", "Android Police", "Android", "https://www.androidpolice.com", builtIn = true),
         FeedSource.rss("https://www.motorsport.com/rss/f1/news/", "Motorsport.com · F1", "Formula 1", "https://www.motorsport.com/f1", builtIn = true, enabled = false),
     )
+
+    /** The built-ins the Dec 2026 neutral set added; on an existing install they arrive switched off. */
+    val ADDED_DEC_2026: Set<String> = setOf(
+        FeedSource.googleNews("Formula 1", builtIn = true).id,
+        FeedSource.googleNews("Premier League", builtIn = true).id,
+        FeedSource.googleNews("Electric cars", builtIn = true).id,
+        BBC_FOOTBALL.id,
+        BBC_SCIENCE.id,
+    )
+
+    /** A built-in that appears on an install with a saved list: switched off if [ADDED_DEC_2026]. */
+    fun forExistingInstall(source: FeedSource): FeedSource =
+        if (source.id in ADDED_DEC_2026) source.copy(enabled = false) else source
 }
