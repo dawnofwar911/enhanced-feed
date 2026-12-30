@@ -58,6 +58,9 @@ object FeedDiagnostics {
     @Volatile var storiesCount = -1
     @Volatile var cardsCount = -1
     @Volatile var stripCount = -1
+
+    /** What the last weather load did (FeedStrip), never the place. */
+    @Volatile var weather = "weather: not loaded yet"
     @Volatile var recoveries = 0
     @Volatile var lastError = ""
     @Volatile var lastErrorAt = 0L
@@ -143,6 +146,7 @@ object FeedDiagnostics {
             appendLine("last open attempt: ${time(lastOpenAt)}, last fully opened: ${time(lastOpenedAt)}")
             appendLine("last refresh: ${time(lastRefreshAt)} $lastRefreshResult")
             appendLine("stories: $storiesCount, cards: $cardsCount, strip items: $stripCount")
+            appendLine(weather)
             appendLine("panel recoveries in the last minute: $recoveries")
             appendLine(
                 "overlay activity starts blocked: $blockedStarts (display over other apps: " +

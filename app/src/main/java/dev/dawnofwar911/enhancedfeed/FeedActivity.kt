@@ -165,6 +165,9 @@ class FeedActivity : ComponentActivity(), FeedHost {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         FoldScreenWallpapers.note(this, isLiveWallpaper(this, refresh = true))
+        // Folded or unfolded (the activity handles that itself, so no onResume): weather that
+        // didn't load yet is tried again.
+        repository.refreshStripIfStale()
         if (!glassAtCreate) return
         if (newConfig.densityDpi != backdropDpi) {
             // The copy's blur radius is in pixels of the old density: made again for this one.
