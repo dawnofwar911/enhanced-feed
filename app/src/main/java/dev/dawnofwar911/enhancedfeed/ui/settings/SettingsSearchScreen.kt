@@ -108,6 +108,7 @@ fun routeTitle(route: SettingsRoute): String = stringResource(
         SettingsRoute.OTHER_LAUNCHERS -> R.string.settings_launcher_others
         SettingsRoute.ABOUT -> R.string.settings_about_troubleshooting
         SettingsRoute.UPDATES -> R.string.update_heading
+        SettingsRoute.BACKUP -> R.string.backup_heading
     },
 )
 
@@ -150,6 +151,8 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.TEXT_SIZE -> R.string.settings_text_size to R.string.settings_text_size_search
     SettingsOption.LIGHTER_FEED -> R.string.settings_lighter_feed to R.string.settings_lighter_feed_description
     SettingsOption.HAPTICS -> R.string.settings_haptics to R.string.settings_haptics_description
+    SettingsOption.TIME_FORMAT -> R.string.settings_time_format to R.string.settings_time_format_search
+    SettingsOption.TEMPERATURE_UNIT -> R.string.settings_temperature to R.string.settings_temperature_search
     SettingsOption.GREETING -> R.string.feed_allow_contacts to R.string.feed_allow_contacts_description
     SettingsOption.GLASS_BACKGROUND -> R.string.feed_glass_background to R.string.feed_glass_background_description
     SettingsOption.GLASS_STYLE -> R.string.settings_glass_style to R.string.settings_glass_style_liquid_description
@@ -175,4 +178,7 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.WHATS_NEW_AFTER_UPDATE -> R.string.whats_new_switch to R.string.whats_new_switch_description
     SettingsOption.DAILY_UPDATE_CHECK -> R.string.update_auto to R.string.update_auto_description
     SettingsOption.UPDATE_NOTIFICATIONS -> R.string.update_allow_notifications to R.string.update_allow_notifications_description
+    SettingsOption.BACKUP_EXPORT -> R.string.backup_export to R.string.backup_search
+    SettingsOption.BACKUP_SAVED_CONTENT -> R.string.backup_saved_content to R.string.backup_saved_full_description
+    SettingsOption.BACKUP_IMPORT -> R.string.backup_import to R.string.backup_import_note
 }

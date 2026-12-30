@@ -37,6 +37,7 @@ enum class SettingsRoute(val parent: SettingsRoute?) {
     OTHER_LAUNCHERS(LAUNCHER),
     ABOUT(HOME),
     UPDATES(ABOUT),
+    BACKUP(ABOUT),
     SEARCH(HOME),
     ;
 
