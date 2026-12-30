@@ -8,6 +8,14 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### Fixes (1.0.1)
+- Weather (the pill and the greeting's temperature) now loads when the feed opens, comes back or
+  changes screen, including right after installing or updating the app, on the cover and inner
+  screens alike, instead of staying empty or old until a Refresh. The first load after an install or
+  update runs in the background, where Android gives no location; the feed now tries again within
+  seconds when it opens, remembers the approximate place of the last fix (rounded to about a
+  kilometre, on the phone only: never backed up, exported or in a debug report, and forgotten if
+  location is turned off for the app), and keeps the weather already shown for up to 3 hours when
+  one load can't get it. The debug report gains a "weather:" line saying what the last load did.
 - Faster start: a baseline profile for the reader and the -1 page, installed on first launch
   (also for sideloaded builds), so their start-up code runs compiled ahead of time.
 - About › Troubleshooting › Share debug logs now also includes your settings (every stored option,
