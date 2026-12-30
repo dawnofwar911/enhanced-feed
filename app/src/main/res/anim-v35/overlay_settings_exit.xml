@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feed settings leaving the launcher's -1 page (Android 15+): as anim/overlay_settings_exit,
+     plus the window's top edge extended by the drop (6%), so while the page sinks and fades the
+     strip above it is the page's own top edge fading with it, not a band of bare feed. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/fast_out_linear_in"
+    android:shareInterpolator="true">
+    <alpha
+        android:duration="200"
+        android:fromAlpha="1"
+        android:toAlpha="0" />
+    <translate
+        android:duration="200"
+        android:fromYDelta="0"
+        android:toYDelta="6%" />
+    <extend
+        android:duration="200"
+        android:fromExtendBottom="0"
+        android:fromExtendLeft="0"
+        android:fromExtendRight="0"
+        android:fromExtendTop="6%"
+        android:toExtendBottom="0"
+        android:toExtendLeft="0"
+        android:toExtendRight="0"
+        android:toExtendTop="6%" />
+</set>

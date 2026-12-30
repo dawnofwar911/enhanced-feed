@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feed settings over the launcher's -1 page (Android 15+): as anim/overlay_settings_enter, plus
+     the window's top edge extended by the rise (6%) for the whole rise, as Android's own activity
+     transitions extend the edge a sliding window uncovers: the strip between the top of the screen
+     and the rising page is the page's own top edge, never the feed underneath. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <alpha
+        android:duration="100"
+        android:fromAlpha="0"
+        android:interpolator="@android:interpolator/linear"
+        android:toAlpha="1" />
+    <translate
+        android:duration="300"
+        android:fromYDelta="6%"
+        android:interpolator="@android:interpolator/fast_out_slow_in"
+        android:toYDelta="0" />
+    <extend
+        android:duration="300"
+        android:fromExtendBottom="0"
+        android:fromExtendLeft="0"
+        android:fromExtendRight="0"
+        android:fromExtendTop="6%"
+        android:interpolator="@android:interpolator/fast_out_slow_in"
+        android:toExtendBottom="0"
+        android:toExtendLeft="0"
+        android:toExtendRight="0"
+        android:toExtendTop="6%" />
+</set>

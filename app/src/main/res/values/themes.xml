@@ -6,6 +6,14 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
+    <!-- The settings (FeedSettingsActivity): the window's own
+         background, shown while the activity opens and before Compose's first frame, is the
+         pages' colour in light and dark (Material You neutral, as the settings' background), so
+         opening them has no differently coloured frame before the page. -->
+    <style name="Theme.App.Settings">
+        <item name="android:windowBackground">@color/settings_window_background</item>
+    </style>
+
     <!-- Glass background: the wallpaper shows behind the feed, blurred by the compositor
          (FeedActivity sets the blur radius), under the feed's own scrim. -->
     <style name="Theme.App.Glass">
