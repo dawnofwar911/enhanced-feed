@@ -69,6 +69,16 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   the phone's language; on Android 13 and newer, Look › Language picks one for Enhanced Feed only.
   The translations are AI-written: corrections are welcome as issues or pull requests.
 
+### Film & TV and Gaming
+- New built-in topics **Film & TV** and **Gaming** (Google News searches in your edition) and new
+  built-in publications: Collider, IGN · Movies, Deadline, Variety, The Hollywood Reporter, Screen
+  Rant, /Film, IGN · Games and VGC in every edition, plus Empire, BBC News · Entertainment & Arts,
+  BBC Culture, The Guardian · Film and Eurogamer in the United Kingdom edition. Every feed checked.
+- They all arrive **switched off**, so nothing in your feed changes until you choose: the topics
+  are suggestions in Your feed › Topics (and in the first-run setup), and after an update the new
+  ones are marked **New** in Your feed › Topics and Publications (listed first, counted in the Your
+  feed summaries) until you have seen that page once.
+
 ## 1.0.0 (30 December 2026)
 
 The first stable release: a Discover-style news feed as its own app, and the -1 page for launchers

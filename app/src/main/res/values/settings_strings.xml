@@ -218,6 +218,14 @@
     <string name="settings_topics_summary">%1$d following · %2$d suggested</string>
     <string name="settings_topics_note">Tap a topic to stop following it. Built-in topics go back to Suggested; a topic you typed is removed.</string>
     <string name="settings_publications_summary">%1$d on · add any RSS or Atom feed</string>
+    <!-- A small label beside a topic or publication an update added -->
+    <string name="settings_new_badge">New</string>
+    <!-- Appended to the Topics / Publications summary: how many an update added -->
+    <string name="settings_new_count">%1$d new</string>
+    <plurals name="settings_publications_new_note">
+        <item quantity="one">%1$d publication marked New came with this update; it stays off until you switch it on.</item>
+        <item quantity="other">%1$d publications marked New came with this update; they stay off until you switch them on.</item>
+    </plurals>
     <string name="settings_publications_add">Add by link (RSS or Atom)</string>
     <string name="settings_publications_added">Added by you</string>
     <string name="settings_publications_built_in">Built in</string>

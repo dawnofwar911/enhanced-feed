@@ -297,7 +297,33 @@ class FeedStore private constructor(private val context: Context) {
         val known = prefs.getStringSet(KEY_KNOWN_DEFAULTS, emptySet()).orEmpty()
         val added = FeedDefaults.sources(edition).filter { it.id !in known && stored.none { s -> s.id == it.id } }
             .map(FeedDefaults::forExistingInstall)
+        // Marked New in Topics and Publications until those pages have been seen ([markBuiltInsSeen]).
+        if (added.isNotEmpty()) {
+            val fresh = prefs.getStringSet(KEY_NEW_BUILTINS, emptySet()).orEmpty() + added.map { it.id }
+            prefs.edit { putStringSet(KEY_NEW_BUILTINS, fresh) }
+        }
         return stored + added
+    }
+
+    private val _newBuiltIns = MutableStateFlow(prefs.getStringSet(KEY_NEW_BUILTINS, emptySet()).orEmpty().toSet())
+
+    /**
+     * Built-ins an update added to this install (ids), shown as New in Your feed › Topics and
+     * Publications until that page has been left once. A new install and an edition switch add none.
+     */
+    val newBuiltIns: StateFlow<Set<String>> = _newBuiltIns.asStateFlow()
+
+    /** Clears New from [ids] (a page with them was seen) and settles the list they arrived in. */
+    fun markBuiltInsSeen(ids: Collection<String>) {
+        synchronized(this) {
+            val current = _newBuiltIns.value
+            if (ids.none { it in current }) return
+            val left = current - ids.toSet()
+            prefs.edit { putStringSet(KEY_NEW_BUILTINS, left) }
+            _newBuiltIns.value = left
+            // Saves the list with them in it, so they're not offered as new again.
+            saveSources(_sources.value)
+        }
     }
 
     // ---- Edition ([Edition]) ----
@@ -597,6 +623,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val PREFS = "fold_feed"
         private const val KEY_SOURCES = "sources"
         private const val KEY_KNOWN_DEFAULTS = "known_defaults"
+        private const val KEY_NEW_BUILTINS = "new_builtins"
         private const val KEY_EDITION = "edition"
         private const val KEY_WEIGHTS = "weights"
         private const val KEY_LEARNING = "learning_v2"
@@ -653,7 +680,8 @@ class FeedStore private constructor(private val context: Context) {
 
 /**
  * Fold Launcher: the sources a new install starts with, a neutral starter set (technology,
- * science, Formula 1, football, games). Every URL checked with curl.
+ * science, Formula 1, football, games), plus Film & TV and Gaming topics and publications that ship
+ * switched off. Every URL checked with curl.
  *
  * Changed in Dec 2026 from a personal list: the sources added by that change ([ADDED_DEC_2026])
  * appear switched OFF on an install that already has a saved list, so an update never changes
@@ -664,6 +692,8 @@ object FeedDefaults {
         "Formula 1",
         "Football",
         "Premier League",
+        "Film & TV",
+        "Gaming",
         "Technology",
         "Science",
         "Space",
@@ -695,7 +725,17 @@ object FeedDefaults {
     /** Built-in Google News topics: in every edition, searched in that edition. */
     private val TOPICS = listOf("Formula 1", "Premier League", "Game development", "Electric cars", "Android")
 
+    /**
+     * Built-in Google News topics that ship switched off (Dec 2026): suggestions in Topics and the
+     * first-run setup until you follow them. Each search checked with curl in the UK edition.
+     */
+    private val TOPICS_OFF = listOf(FILM_TV, GAMING)
+
     private val UK_ONLY = setOf(Edition.UK)
+
+    /** The topic names the Film & TV and Gaming built-ins count towards (same as their Google News topics). */
+    const val FILM_TV = "Film & TV"
+    const val GAMING = "Gaming"
 
     /**
      * Built-in publications with their region tags: null is every edition (international sites),
@@ -715,6 +755,22 @@ object FeedDefaults {
         FeedSource.rss("https://electrek.co/feed/", "Electrek", "Electric cars", "https://electrek.co", builtIn = true, enabled = false) to null,
         FeedSource.rss("https://www.androidpolice.com/feed/", "Android Police", "Android", "https://www.androidpolice.com", builtIn = true) to null,
         FeedSource.rss("https://www.motorsport.com/rss/f1/news/", "Motorsport.com · F1", "Formula 1", "https://www.motorsport.com/f1", builtIn = true, enabled = false) to null,
+        // Film & TV and Gaming (Dec 2026): shipped switched off, so an update or a new install only
+        // gets them when you switch them on (an update marks them New). Every URL checked with curl.
+        FeedSource.rss("https://collider.com/feed/", "Collider", FILM_TV, "https://collider.com", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://feeds.feedburner.com/ign/movies-articles", "IGN · Movies", FILM_TV, "https://www.ign.com/movies", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://rss.onebauer.media/api/feed-aggregator?hostname=https://www.empireonline.com", "Empire", FILM_TV, "https://www.empireonline.com", builtIn = true, enabled = false) to UK_ONLY,
+        FeedSource.rss("https://deadline.com/feed/", "Deadline", FILM_TV, "https://deadline.com", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://variety.com/feed/", "Variety", FILM_TV, "https://variety.com", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://www.hollywoodreporter.com/feed/", "The Hollywood Reporter", FILM_TV, "https://www.hollywoodreporter.com", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://screenrant.com/feed/", "Screen Rant", FILM_TV, "https://screenrant.com", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://www.slashfilm.com/feed/", "/Film", FILM_TV, "https://www.slashfilm.com", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml", "BBC News · Entertainment & Arts", FILM_TV, "https://www.bbc.co.uk/news/entertainment_and_arts", builtIn = true, enabled = false) to UK_ONLY,
+        FeedSource.rss("https://www.bbc.com/culture/feed.rss", "BBC Culture", FILM_TV, "https://www.bbc.com/culture", builtIn = true, enabled = false) to UK_ONLY,
+        FeedSource.rss("https://www.theguardian.com/uk/film/rss", "The Guardian · Film", FILM_TV, "https://www.theguardian.com/uk/film", builtIn = true, enabled = false) to UK_ONLY,
+        FeedSource.rss("https://feeds.feedburner.com/ign/games-all", "IGN · Games", GAMING, "https://www.ign.com/games", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://www.eurogamer.net/feed", "Eurogamer", GAMING, "https://www.eurogamer.net", builtIn = true, enabled = false) to UK_ONLY,
+        FeedSource.rss("https://www.videogameschronicle.com/feed/", "VGC", GAMING, "https://www.videogameschronicle.com", builtIn = true, enabled = false) to null,
         // Regional editions (Dec 2026): each edition's national news. Every URL checked with curl.
         FeedSource.rss("https://www.rte.ie/feeds/rss/?index=/news/", "RTÉ News", "Ireland news", "https://www.rte.ie/news", builtIn = true) to setOf(Edition.IE),
         FeedSource.rss("https://feeds.npr.org/1001/rss.xml", "NPR News", "US news", "https://www.npr.org", builtIn = true) to setOf(Edition.US),
@@ -740,6 +796,7 @@ object FeedDefaults {
     /** The built-ins a new install in [edition] starts with: the topics, then its publications. */
     fun sources(edition: Edition = Edition.LEGACY): List<FeedSource> =
         TOPICS.map { FeedSource.googleNews(it, builtIn = true, edition = edition) } +
+            TOPICS_OFF.map { FeedSource.googleNews(it, builtIn = true, enabled = false, edition = edition) } +
             PUBLICATIONS.filter { (_, regions) -> regions == null || edition in regions }.map { it.first }
 
     /** Every built-in id in any edition (so one switched away isn't mistaken for a new built-in). */

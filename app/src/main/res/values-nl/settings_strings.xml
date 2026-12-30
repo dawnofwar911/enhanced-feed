@@ -197,6 +197,12 @@
     <string name="settings_topics_summary">%1$d gevolgd · %2$d voorgesteld</string>
     <string name="settings_topics_note">Tik op een onderwerp om het te ontvolgen. Ingebouwde onderwerpen gaan terug naar Suggesties; een onderwerp dat je zelf hebt getypt, wordt verwijderd.</string>
     <string name="settings_publications_summary">%1$d aan · voeg elke RSS- of Atom-feed toe</string>
+    <string name="settings_new_badge">Nieuw</string>
+    <string name="settings_new_count">%1$d nieuw</string>
+    <plurals name="settings_publications_new_note">
+        <item quantity="one">%1$d publicatie met ‘Nieuw’ kwam met deze update; die blijft uit tot je hem aanzet.</item>
+        <item quantity="other">%1$d publicaties met ‘Nieuw’ kwamen met deze update; ze blijven uit tot je ze aanzet.</item>
+    </plurals>
     <string name="settings_publications_add">Toevoegen via link (RSS of Atom)</string>
     <string name="settings_publications_added">Door jou toegevoegd</string>
     <string name="settings_publications_built_in">Ingebouwd</string>

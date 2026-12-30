@@ -344,7 +344,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   publications carry region tags (`FeedDefaults.PUBLICATIONS`: null = every edition, e.g. The Verge;
   BBC and Autocar UK; one national news feed per other edition, two for DE, every URL checked with
   curl); `FeedDefaults.sources(edition)` is the topics in that edition plus its publications, and
-  `sources(UK)` is exactly the previous list (`EditionsTest`). `known_defaults` now stores
+  `sources(UK)` is exactly the previous list (`EditionsTest`; since `film-tv-gaming` plus the switched-off Film & TV and Gaming built-ins). `known_defaults` now stores
   `FeedDefaults.ALL_IDS`, so another edition's built-in is never added as "new". Switching
   (`Edition.switch`, after a confirmation dialog) moves every Google News topic's URL, drops
   built-ins not available in the new edition, adds its built-ins as shipped, keeps user-added
@@ -362,6 +362,23 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   translation as a warning (`MissingTranslation`), so a new English string doesn't fail anything;
   the English value shows until it is translated. Still English in code: the feed's "Updated …"
   ages (`timeAgo`: now / 5m / 2h / 3d) and the debug report's share-sheet subject and text.
+
+- [x] **Film & TV and Gaming** (nightly only, `film-tv-gaming`): `FeedDefaults.TOPICS_OFF`
+  ("Film & TV", "Gaming": built-in Google News searches, every edition, shipped `enabled = false`
+  so they are suggestions) and both in `PRESET_TOPICS` (Topics and the first-run setup's topic card).
+  Built-in publications with topic `FILM_TV` / `GAMING`, all shipped off: international Collider,
+  IGN · Movies (`feeds.feedburner.com/ign/movies-articles`; `feeds.ign.com` answers 403), Deadline,
+  Variety, The Hollywood Reporter, Screen Rant, /Film, IGN · Games, VGC; UK-only Empire (Bauer's
+  feed aggregator, the site has no own feed), BBC News · Entertainment & Arts, BBC Culture, The
+  Guardian · Film (`/uk/film/rss`), Eurogamer. Each URL checked with curl and the app's user agent
+  on 30 Dec 2026. Left out: Little White Lies (its feed redirects to itself), the Guardian's
+  `/film/rss` (geo-redirect), Polygon / Kotaku / GamesRadar (feed URLs redirect, not checked
+  further), PC Gamer (6 MB feed). An update adds them as before (`known_defaults`) and records their
+  ids in `new_builtins` (`FeedStore.newBuiltIns`): Your feed › Topics and Publications mark them
+  New, list new publications first and the Your feed summaries count them (`NewBuiltIns`, pure,
+  `NewBuiltInsTest`); leaving that page clears the marks (`markBuiltInsSeen`). A new install or an
+  edition switch marks nothing. Ranking unchanged: no per-source or per-topic cap applies to them
+  (entity cap and no three in a row of one topic only), so they compete once switched on.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

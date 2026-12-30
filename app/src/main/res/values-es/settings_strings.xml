@@ -203,6 +203,13 @@
     <string name="settings_topics_summary">%1$d seguidos · %2$d sugeridos</string>
     <string name="settings_topics_note">Toca un tema para dejar de seguirlo. Los temas integrados vuelven a Sugeridos; un tema que escribiste se elimina.</string>
     <string name="settings_publications_summary">%1$d activadas · añade cualquier feed RSS o Atom</string>
+    <string name="settings_new_badge">Nuevo</string>
+    <string name="settings_new_count">%1$d nuevas</string>
+    <plurals name="settings_publications_new_note">
+        <item quantity="one">%1$d publicación marcada como Nueva llegó con esta actualización; seguirá desactivada hasta que la actives.</item>
+        <item quantity="many">%1$d publicaciones marcadas como Nuevas llegaron con esta actualización; seguirán desactivadas hasta que las actives.</item>
+        <item quantity="other">%1$d publicaciones marcadas como Nuevas llegaron con esta actualización; seguirán desactivadas hasta que las actives.</item>
+    </plurals>
     <string name="settings_publications_add">Añadir por enlace (RSS o Atom)</string>
     <string name="settings_publications_added">Añadidas por ti</string>
     <string name="settings_publications_built_in">Integradas</string>
