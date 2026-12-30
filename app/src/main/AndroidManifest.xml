@@ -46,7 +46,8 @@
         <activity
             android:name=".FeedActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/launcher_label">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

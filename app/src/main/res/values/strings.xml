@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Enhanced Feed</string>
+    <!-- The home-screen / app drawer label only (the launcher activity's android:label); the app
+         keeps "Enhanced Feed" (app_name) everywhere else: App info, settings, notifications, widgets. -->
+    <string name="launcher_label">Feed</string>
 </resources>
