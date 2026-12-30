@@ -145,3 +145,23 @@ Enhanced Feed once, through an exported `import_settings` content provider
 signature check (Origami's `origami-release` and the retired `fold-ci` pins) and the importer are
 gone from Enhanced Feed too. The local v1 → v2 migration of Enhanced Feed's own learning stays
 ([LEARNING.md](LEARNING.md) §3). What is still shared with launchers: [CONTRACT.md](CONTRACT.md).
+
+## 7. Open Enhanced Feed's settings
+
+A host (or any app) opens Enhanced Feed's settings home with the standard
+`Intent.ACTION_APPLICATION_PREFERENCES`, scoped to the package:
+
+```kotlin
+context.startActivity(
+    Intent(Intent.ACTION_APPLICATION_PREFERENCES)
+        .setPackage("dev.dawnofwar911.enhancedfeed")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+)
+```
+
+It resolves to the exported `activity-alias` `.SettingsEntry` (category `DEFAULT`), which targets
+`FeedSettingsActivity`, the normal opaque settings (not the translucent variant the -1 page's own
+Customise opens). It takes no extras. Origami's Enhanced apps screen uses it (Origami #42
+`cfcb107`); the system's App info page shows a settings gear for the app because of it. A build
+older than this entry point doesn't resolve the intent, so a host should catch
+`ActivityNotFoundException` and fall back to launching the app.

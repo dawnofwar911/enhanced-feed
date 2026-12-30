@@ -1140,7 +1140,7 @@ internal class FeedOverlayWindow(
         openedItem = item
         openedAt = SystemClock.elapsedRealtime()
         StoryTabs.onClosed = storyTabClosed
-        openUrl(item.link)
+        open(item.link, trackDwell = true)
     }
 
     // Every activity start from the overlay goes through OverlayActivityStarter (Android 14+
@@ -1154,10 +1154,23 @@ internal class FeedOverlayWindow(
     // A story opens full screen in a full-height partial Custom Tab from StoryTabActivity
     // (translucent, its own task), so the launcher never stops being visible and back takes the
     // tab away over the feed instead of playing One UI's return-to-home zoom. Without a Custom Tabs browser: the browser, as before.
+    //
+    // A link that isn't a story (strip pills: football, F1, weather) must not be credited to a
+    // story: it drops any story still waiting for its dwell (stale: neither the launcher's resume
+    // nor its tab's close came) and the tab-closed callback, and its tab doesn't report its close.
     fun openUrl(url: String) {
+        if (openedItem != null) {
+            Log.i(FEED_TAG, "overlay: stale story dwell dropped (another link opened)")
+            openedItem = null
+        }
+        if (StoryTabs.onClosed === storyTabClosed) StoryTabs.onClosed = null
+        open(url, trackDwell = false)
+    }
+
+    private fun open(url: String, trackDwell: Boolean) {
         val uri = Uri.parse(url)
         if (StoryTabs.provider(context) != null) {
-            startFromOverlay(StoryTabActivity.intent(context, uri), "story in a full-screen Custom Tab")
+            startFromOverlay(StoryTabActivity.intent(context, uri, trackDwell), "story in a full-screen Custom Tab")
         } else {
             startFromOverlay(Intent(Intent.ACTION_VIEW, uri), "story in the browser")
         }
