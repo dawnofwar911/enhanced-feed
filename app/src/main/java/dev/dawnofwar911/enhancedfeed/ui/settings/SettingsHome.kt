@@ -45,6 +45,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.StripKind
 import dev.dawnofwar911.enhancedfeed.feed.StripOrder
 import dev.dawnofwar911.enhancedfeed.overlay.HostGlass
+import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
 
 /**
  * The settings home (Origami's PreferencesDashboard): one card of categories, each with its icon and
@@ -110,6 +111,8 @@ fun SettingsHome(navigator: SettingsNavigator, selected: SettingsRoute?, twoPane
             }
         },
     ) {
+        val health by remember { SetupPrefs.healthCard(context) }.collectAsState()
+        if (health) HealthCard(navigator)
         PreferenceGroup {
             CATEGORY_ROWS.forEach { (route, icon) ->
                 val (label, summary) = when (route) {

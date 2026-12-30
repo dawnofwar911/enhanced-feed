@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
 import org.json.JSONObject
 
 /** Where the updater is in its check / download / install. */
@@ -110,6 +112,8 @@ class AppUpdater private constructor(private val context: Context) {
                 UpdateState.Failed("no APK in the latest release")
             } else {
                 val a = byName.getValue(name)
+                // What's new reads these after the update installs (SetupPrefs.cachedNotes).
+                SetupPrefs.cacheNotes(context, latest.build, release.optString("body"))
                 val newer = UpdateVersion.isNewer(latest, installed)
                 Log.i(TAG, "check: installed ${installed.label}, latest ${latest.label} -> ${if (newer) "update" else "up to date"}")
                 if (newer) {
@@ -133,6 +137,27 @@ class AppUpdater private constructor(private val context: Context) {
         }
         _state.value = result
         result
+    }
+
+    /**
+     * The release notes of [build] (What's new): from the cache the last check filled, else the
+     * feed-nightly release when it is still that build. Null when they can't be had (offline, or
+     * the nightly has moved on); never throws.
+     */
+    suspend fun notesFor(build: Int): String? = withContext(Dispatchers.IO) {
+        SetupPrefs.cachedNotes(context, build)?.let { return@withContext it }
+        try {
+            val release = JSONObject(httpGetText(RELEASE_API))
+            val assets = release.optJSONArray("assets")
+            val names = (0 until (assets?.length() ?: 0)).mapNotNull { assets?.optJSONObject(it)?.optString("name") }
+            val latest = UpdateVersion.pickAsset(names)?.let(UpdateVersion::parseAsset) ?: return@withContext null
+            val body = release.optString("body")
+            SetupPrefs.cacheNotes(context, latest.build, body)
+            if (latest.build == build) body else null
+        } catch (e: Exception) {
+            Log.w(TAG, "release notes: ${e.javaClass.simpleName}: ${e.message}")
+            null
+        }
     }
 
     /** Settings' "Download and install", and the update notification: check if needed, download, install. */

@@ -122,5 +122,9 @@ private fun settingsIndex(): List<SettingsSearch.Entry> {
         e(R.string.settings_text_size, R.string.settings_text_size_search, SettingsRoute.LOOK, "font larger smaller reading comfort accessibility"),
         e(R.string.settings_lighter_feed, R.string.settings_lighter_feed_description, SettingsRoute.LOOK, "compact no images pictures data saver reading comfort"),
         e(R.string.settings_haptics, R.string.settings_haptics_description, SettingsRoute.LOOK, "vibration vibrate haptic touch feedback"),
+        e(R.string.health_switch, R.string.health_switch_description, SettingsRoute.ABOUT, "status problems fix health check"),
+        e(R.string.setup_run_again, R.string.setup_run_again_description, SettingsRoute.ABOUT, "first run welcome onboarding setup wizard"),
+        e(R.string.whats_new_title, R.string.whats_new_switch_description, SettingsRoute.ABOUT, "release notes changelog changes update"),
+        e(R.string.whats_new_switch, R.string.whats_new_switch_description, SettingsRoute.ABOUT, "release notes changelog after update"),
     )
 }

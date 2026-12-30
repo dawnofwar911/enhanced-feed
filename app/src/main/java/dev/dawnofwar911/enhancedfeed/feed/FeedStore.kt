@@ -340,6 +340,27 @@ class FeedStore private constructor(private val context: Context) {
         synchronized(this) { saveSaved(SavedStories.restore(_saved.value, story)) }
     }
 
+    // ---- Source health (Settings home's health check) ----
+
+    private val _sourceFailures = MutableStateFlow(SourceHealth.decode(prefs.getString(KEY_SOURCE_FAILURES, null)))
+
+    /** Failures in a row per source id ([SourceHealth]). */
+    val sourceFailures: StateFlow<Map<String, Int>> = _sourceFailures.asStateFlow()
+
+    /** After a refresh: which sources were tried and which of them failed. */
+    fun noteFetch(tried: Collection<String>, failed: Collection<String>) {
+        val next = SourceHealth.update(_sourceFailures.value, tried, failed)
+        if (next == _sourceFailures.value) return
+        prefs.edit { putString(KEY_SOURCE_FAILURES, SourceHealth.encode(next)) }
+        _sourceFailures.value = next
+    }
+
+    /** The switched-on sources that keep failing to fetch. */
+    fun failingSources(): List<FeedSource> {
+        val ids = SourceHealth.failing(_sourceFailures.value, _sources.value.filter { it.enabled }.map { it.id }).toSet()
+        return _sources.value.filter { it.id in ids }
+    }
+
     // ---- Launcher (Settings > Launcher) ----
 
     /**
@@ -408,6 +429,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_STRIP_ORDER = "strip_order"
         private const val KEY_STRIP_SAVED = "strip_saved"
         private const val KEY_SAVED = "saved_stories"
+        private const val KEY_SOURCE_FAILURES = "source_failures"
         private const val KEY_TEXT_SIZE = "text_size"
         private const val KEY_LIGHTER_FEED = "lighter_feed"
         private const val KEY_HAPTICS = "haptics"
