@@ -115,7 +115,7 @@
     <string name="settings_source_code">Source code</string>
     <string name="settings_source_code_description">github.com/dawnofwar911/enhanced-feed</string>
     <string name="settings_troubleshooting">Troubleshooting</string>
-    <string name="settings_troubleshooting_note">The report holds the feed\'s state and this app\'s recent log, no stories or accounts. Share it when something isn\'t right.</string>
+    <string name="settings_troubleshooting_note">The report holds the app version, your phone and Android version, the feed\'s state, your settings with secrets and locations left out, and this app\'s recent log; no stories or accounts. Share it when something isn\'t right.</string>
     <string name="settings_copy_diagnostics_description">The feed\'s state only, as text, for a quick paste</string>
 
     <!-- Look › Reading comfort, Top strip › Saved -->

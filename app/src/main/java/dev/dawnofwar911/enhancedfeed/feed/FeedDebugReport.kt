@@ -34,6 +34,10 @@ import kotlinx.coroutines.withContext
  * (FileProvider, EXTRA_STREAM with a read grant), because a few hundred KB of logcat inline in the
  * intent can exceed the Binder transaction limit (TransactionTooLargeException) and the share sheet
  * never opens. The diagnostics header alone goes along as EXTRA_TEXT, for apps that only take text.
+ *
+ * The file: the diagnostics (version, device, Android version, the feed's state), then every stored
+ * setting by file and key with secrets, locations and long values left out ([DebugRedaction]), then
+ * this process's logcat with emails and coordinates taken out.
  */
 object FeedDebugReport {
     /** Logcat kept in the file: the newest part. */
@@ -51,8 +55,10 @@ object FeedDebugReport {
                 val file = File(dir, FILE_NAME)
                 file.bufferedWriter().use { w ->
                     w.write(header)
+                    w.write("\n---- settings (secrets, locations and long values left out) ----\n")
+                    w.write(runCatching { DebugRedaction.dump(settings(context)) }.getOrElse { "settings dump failed: $it\n" })
                     w.write("\n---- logcat (this app) ----\n")
-                    w.write(ownLogcat())
+                    w.write(DebugRedaction.text(ownLogcat()))
                 }
                 Report(summary(header), file)
             }
@@ -82,6 +88,21 @@ object FeedDebugReport {
     }
 
     private class Report(val summary: String, val file: File)
+
+    /**
+     * Every SharedPreferences file in this app's data directory and the feed_prefs DataStore, by file
+     * name. Read only, from the IO dispatcher.
+     */
+    private suspend fun settings(context: Context): Map<String, Map<String, Any?>> {
+        val out = sortedMapOf<String, Map<String, Any?>>()
+        val dir = File(context.applicationInfo.dataDir, "shared_prefs")
+        dir.listFiles { f -> f.isFile && f.name.endsWith(".xml") }.orEmpty().forEach { f ->
+            val name = f.name.removeSuffix(".xml")
+            out[name] = runCatching { context.getSharedPreferences(name, Context.MODE_PRIVATE).all.toMap() }.getOrDefault(emptyMap())
+        }
+        out["feed_prefs (DataStore)"] = runCatching { FeedPrefs.get(context).snapshot() }.getOrDefault(emptyMap())
+        return out
+    }
 
     /** The diagnostics header for EXTRA_TEXT, capped well below the Binder limit. */
     internal fun summary(header: String, maxChars: Int = MAX_SUMMARY_CHARS): String =
