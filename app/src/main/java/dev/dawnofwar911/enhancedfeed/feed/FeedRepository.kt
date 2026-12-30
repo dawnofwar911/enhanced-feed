@@ -191,12 +191,17 @@ class FeedRepository private constructor(private val context: Context) {
         scope.launch {
             val (time, cached) = withContext(Dispatchers.IO) { store.readStripCache() }
             val now = System.currentTimeMillis()
-            val usable = if (now - time in 0..STRIP_CACHE_MAX_MS) stillRelevant(cached, now) else emptyList()
+            // A weather card cached before it carried its own time counts as fetched when the cache was written.
+            val usable = (if (now - time in 0..STRIP_CACHE_MAX_MS) stillRelevant(cached, now) else emptyList())
+                .map { if (it is StripItem.Weather && it.fetchedAt == 0L) it.copy(fetchedAt = time) else it }
             Log.i(FEED_TAG, "strip: cache ${cached.size} items, ${(now - time) / 1000}s old, showing ${usable.size}")
             if (stripLoadedAt == 0L && _state.value.strip.isEmpty() && usable.isNotEmpty()) {
                 _state.value = _state.value.copy(strip = usable)
             }
-            // Fresh scores and weather straight away, not only after a pull to refresh.
+            // Fresh scores and weather straight away, not only after a pull to refresh. This first
+            // load is often in a process the launcher has just bound (after an install or update),
+            // where Android may give no location: the weather is then retried when the feed opens
+            // (WeatherRules.stripStale), not left until a Refresh.
             refreshStrip()
         }
         scope.launch {
@@ -266,7 +271,7 @@ class FeedRepository private constructor(private val context: Context) {
         sourcesChanged = false
         _state.value = _state.value.copy(refreshing = true)
         refreshJob = scope.launch {
-            val stripLoad = async { runCatching { FeedStrip.load(context, store.strip.value) }.getOrNull() }
+            val stripLoad = async { runCatching { FeedStrip.load(context, store.strip.value, previousWeather = shownWeather()) }.getOrNull() }
             val enabledSources = store.sources.value.filter { it.enabled }
             val failures = java.util.concurrent.ConcurrentHashMap<String, String>()
             val failedIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -298,14 +303,29 @@ class FeedRepository private constructor(private val context: Context) {
      * [force] loads even if a load finished less than [STRIP_FRESH_MS] ago.
      */
     fun refreshStrip(force: Boolean = true) {
-        if (stripJob?.isActive == true) return
+        if (stripJob?.isActive == true) {
+            // A forced load (location just allowed, cards switched) runs again once this one ends,
+            // instead of being dropped.
+            if (force) stripAgain = true
+            return
+        }
         // During a live match a strip older than Glance's live reuse window (10 s) is reloaded at once.
         val fresh = if (FeedStrip.liveWindow) GlanceFootball.LIVE_MAX_AGE_MS else STRIP_FRESH_MS
-        if (!force && stripLoadedAt != 0L && SystemClock.elapsedRealtime() - stripLoadedAt < fresh) return
+        // A strip that should show the weather but doesn't is tried again after WeatherRules.RETRY_MS.
+        val stale = WeatherRules.stripStale(
+            force = force,
+            loadedAt = stripLoadedAt,
+            now = SystemClock.elapsedRealtime(),
+            freshMs = fresh,
+            weatherOn = store.strip.value.weather,
+            weatherLive = FeedStrip.weatherLive,
+        )
+        if (!stale) return
+        stripAgain = false
         stripJob = scope.launch {
             val started = SystemClock.elapsedRealtime()
             val strip = try {
-                FeedStrip.load(context, store.strip.value)
+                FeedStrip.load(context, store.strip.value, previousWeather = shownWeather())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -313,15 +333,28 @@ class FeedRepository private constructor(private val context: Context) {
                 null
             }
             Log.i(FEED_TAG, "strip: loaded ${strip?.size ?: -1} items in ${SystemClock.elapsedRealtime() - started}ms")
-            val accepted = strip?.let { acceptStrip(it) } ?: return@launch
-            FeedDiagnostics.stripCount = accepted.size
-            _state.value = _state.value.copy(strip = accepted)
+            val accepted = strip?.let { acceptStrip(it) }
+            if (accepted != null) {
+                FeedDiagnostics.stripCount = accepted.size
+                _state.value = _state.value.copy(strip = accepted)
+            }
+        }.also { job ->
+            job.invokeOnCompletion { cause ->
+                if (cause == null && stripAgain) scope.launch { refreshStrip(force = true) }
+            }
         }
     }
 
+    /** Set when a forced strip load was asked for while one was running. */
+    @Volatile private var stripAgain = false
+
+    /** The weather card on screen now, kept by the next load if that can't get the weather. */
+    private fun shownWeather(): StripItem.Weather? = _state.value.strip.filterIsInstance<StripItem.Weather>().firstOrNull()
+
     /**
-     * The strip if it is older than [STRIP_FRESH_MS] (10 s during a live match): called whenever
-     * the feed opens or comes back.
+     * The strip if it is older than [STRIP_FRESH_MS] (10 s during a live match), or has no fresh
+     * weather and is older than [WeatherRules.RETRY_MS]: called whenever the feed opens, comes back
+     * or changes screen.
      */
     fun refreshStripIfStale() = refreshStrip(force = false)
 
