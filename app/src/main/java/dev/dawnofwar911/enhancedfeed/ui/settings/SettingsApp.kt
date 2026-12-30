@@ -17,11 +17,8 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
 
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -48,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,13 +65,14 @@ class SettingsNavigator(val open: (SettingsRoute) -> Unit, val back: () -> Unit)
  * (the unfolded inner screen of a Fold) the home page stays on the left, 420 dp wide as in Origami,
  * and the open category fills the right.
  *
- * Predictive back (Enhanced Glance's motion spec, docs/SETTINGS.md): while you drag, the page you
- * are going back to is drawn behind, and the current page shrinks toward 90% with its corners
- * rounding to 28 dp and moves toward the edge the swipe started from. Letting go finishes the
- * exit (the page slides on and fades out) and the page behind simply stays: it is the same page,
- * scroll position and all, so nothing slides in again. Cancelling springs back. When the system
- * sends no usable progress (some One UI builds keep it at 0) the finger's travel is the progress
- * ([SettingsBackProgress]); when nothing moves, or for the back key, the shrink is played on release.
+ * Predictive back (the same motion spec as Enhanced Glance, docs/SETTINGS.md): while you drag,
+ * the current page shrinks toward 90% with its corners rounding to 28 dp and moves toward the edge
+ * the swipe started from. Letting go carries the shrink on to 90% while the page fades out, then
+ * the page you are going back to fades in, sliding in like a shared-axis back; it is the same page
+ * (composed behind from the gesture's start), scroll position and all. Cancelling springs back.
+ * When the system sends no usable progress (some One UI builds) the finger's travel is the
+ * progress ([SettingsBackProgress]); when nothing moves, or for the back key, the release plays
+ * the whole shrink from the still page.
  *
  * [start] is where it opens ([SettingsStack.opening]): the settings home opens with normal back
  * inside it; any other page (Customise opens "Your feed", Why this story > Your interests, the
@@ -97,6 +96,10 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     // The finger's travel that counts as full progress when the system sends none.
     val windowWidth = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val touchRange = minOf(windowWidth * 0.5f, with(density) { SettingsFrames.TOUCH_RANGE_DP.dp.toPx() })
+    val touchSlop = with(density) { SettingsFrames.TOUCH_SLOP_DP.dp.toPx() }
+    // The motion log (About › Troubleshooting): a frame counter over the pages, every frame in logcat.
+    val context = LocalContext.current
+    remember { SettingsMotionDebug.load(context) }
 
     fun open(route: SettingsRoute) {
         forward = true
@@ -119,47 +122,47 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     // In-app predictive back while there is a page to go back to; otherwise the system's own
     // back-to-the-feed animation (the activity finishes).
     PredictiveBackHandler(enabled = SettingsStack.pop(stack, twoPane) != null) { events ->
-        val progress = SettingsBackProgress(touchRange)
+        val progress = SettingsBackProgress(touchRange, touchSlop)
+        SettingsMotionDebug.event("back start shown=${stack.last()}")
         try {
             events.collect { e ->
-                motion.active = true
                 motion.edge = e.swipeEdge
+                motion.active = true
                 motion.progress = progress.onEvent(e.progress, e.touchX)
+                SettingsMotionDebug.event(
+                    "back event p=${e.progress} x=${e.touchX} y=${e.touchY} edge=${e.swipeEdge} " +
+                        "-> shown=${motion.progress} system=${progress.followingSystem}",
+                )
             }
-            if (!progress.tracked) {
-                // No usable progress reached us (the back key, or a gesture whose progress this
-                // device doesn't send): play the gesture's shrink ourselves so back looks the same
-                // either way. The page behind is composed first (a frame), then the page shrinks.
-                if (!motion.active) {
-                    motion.edge = if (rtl) BackEventCompat.EDGE_RIGHT else BackEventCompat.EDGE_LEFT
-                    motion.active = true
-                    withFrameNanos { }
-                }
-                // The shrink and the commit as one timeline (SettingsFrames.played).
-                val from = motion.progress
-                val total = SettingsFrames.PLAYED_BACK_MS.toFloat()
-                animate(0f, total, animationSpec = tween(SettingsFrames.PLAYED_BACK_MS, easing = LinearEasing)) { ms, _ ->
-                    val (p, e) = SettingsFrames.played(ms, from)
-                    motion.progress = p
-                    motion.exit = e
-                }
-            } else {
-                // Committed from where the finger left it: the page finishes leaving
-                // (SettingsFrames.commitExit).
-                val total = SettingsFrames.COMMIT_MS.toFloat()
-                animate(0f, total, animationSpec = tween(SettingsFrames.COMMIT_MS, easing = LinearEasing)) { ms, _ ->
-                    motion.exit = SettingsFrames.commitExit(ms)
-                }
+            if (!motion.active) {
+                // The back key, or no events at all: compose the page behind first (a frame; it
+                // isn't drawn yet), so the commit's first frame has nothing new to compose.
+                motion.edge = if (rtl) BackEventCompat.EDGE_RIGHT else BackEventCompat.EDGE_LEFT
+                motion.active = true
+                withFrameNanos { }
+            }
+            // The commit, one timeline from where the gesture left the page
+            // (SettingsFrames.committing / behind): the open page shrinks on to 90% while it fades
+            // out, then the page behind fades in, sliding in like a shared-axis back. With no usable
+            // progress it starts from the still page: the played shrink.
+            motion.commitFrom = motion.progress
+            motion.commitMs = 0f
+            motion.committing = true
+            SettingsMotionDebug.event("back commit from=${motion.commitFrom} tracked=${progress.tracked}")
+            playSettingsTimeline(SettingsFrames.COMMIT_MS) { ms ->
+                motion.commitMs = ms
+                SettingsMotionDebug.frame("commit", ms, "from=${motion.commitFrom}")
             }
             // Then the stack pops with no second transition. Everything below the animation is
             // plain state, written in one go, so the frame that shows the popped stack is the first
-            // without the gesture (no flash in between), and it shows the page that was behind.
+            // without the gesture, and it shows the page that arrived behind.
             motion.instant = true
             back()
             motion.reset()
+            SettingsMotionDebug.event("back done shown=${stack.last()}")
         } catch (e: CancellationException) {
+            SettingsMotionDebug.event("back cancelled at p=${motion.progress}")
             scope.launch {
-                motion.exit = 0f
                 animate(motion.progress, 0f, animationSpec = spring()) { v, _ -> motion.progress = v }
                 motion.reset()
             }
@@ -188,6 +191,7 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
         } else {
             Pages(shown, previous, forward, motion, navigator, pageStates)
         }
+        SettingsMotionDebug.Overlay()
     }
 }
 
@@ -197,36 +201,53 @@ private class BackMotion {
     /** The swipe's progress, 0..1. */
     var progress by mutableFloatStateOf(0f)
 
-    /** The committed page's exit, 0..1. */
-    var exit by mutableFloatStateOf(0f)
-
-    /** A back gesture is running (or finishing): the previous page is drawn behind. */
+    /** A back gesture is running (or finishing): the previous page is composed behind. */
     var active by mutableStateOf(false)
     var edge by mutableIntStateOf(BackEventCompat.EDGE_LEFT)
+
+    /** The back was let go (or is the back key): the commit is playing. */
+    var committing by mutableStateOf(false)
+
+    /** The commit's time, ms since it started (SettingsFrames.COMMIT_MS at the end). */
+    var commitMs by mutableFloatStateOf(0f)
+
+    /** The progress the commit started from: where the finger left the page, 0 for the played shrink. */
+    var commitFrom by mutableFloatStateOf(0f)
 
     /** The next page change is the committed back: no shared-axis transition. */
     var instant by mutableStateOf(false)
 
     fun reset() {
         active = false
+        committing = false
         progress = 0f
-        exit = 0f
+        commitMs = 0f
+        commitFrom = 0f
     }
 }
 
-private class RouteRef(var value: SettingsRoute)
+private class RouteRef(var value: SettingsRoute) {
+    /** How far the page's own shared-axis arrival had got, in ms. */
+    var ms: Float = SettingsFrames.SHARED_AXIS_MS.toFloat()
+}
 
 /**
  * The page stack on screen. Each page keeps its own composition by route ([key]) while it moves
  * between roles (behind the back gesture, then the current page), so the page you go back to is
- * the very page that was drawn behind: same scroll position, same collapsed title. Pages that
+ * the very page that was composed behind: same scroll position, same collapsed title. Pages that
  * leave the screen keep their state in [states] until back removes it.
  *
- * Page changes are Material's shared axis X: the arriving page fades in over the leaving one
- * (opaque by 90 ms, after which the leaving page isn't drawn) while the content of each slides
- * 30 dp on its own full-size background, so the leaving page never shows beside the arriving one
- * and no frame is without a page. Every frame of every page comes from [SettingsFrames] (stepped
- * through frame by frame in SettingsFramesTest); the roles are [SettingsPageLayers].
+ * Every page and the floor are the same colour, and two pages' content never shows at once
+ * (docs/SETTINGS.md, "Motion"):
+ * - page changes are Material's shared axis X: the page being left fades out over the first 105 ms
+ *   while its content slides 30 dp away, then the arriving page fades in while its content slides
+ *   in from 30 dp, both slides 300 ms; the page being left stops being drawn when its alpha is 0;
+ * - while a back gesture runs the open page shrinks toward 90% (corners 28 dp, 24 dp toward the
+ *   swipe edge); the page behind is composed but not drawn, so only the page colour shows around;
+ * - on commit the open page shrinks on to 90% while it fades out (105 ms), then the page behind
+ *   arrives as in a shared-axis back; the stack then pops with no change on screen.
+ * Every frame comes from [SettingsFrames] (stepped through in SettingsFramesTest), each timeline
+ * from one clock ([playSettingsTimeline]); the roles are [SettingsPageLayers].
  */
 @Composable
 private fun Pages(
@@ -241,49 +262,52 @@ private fun Pages(
     val density = LocalDensity.current
     val slide = with(density) { SettingsFrames.SLIDE_DP.dp.toPx() }
     val shift = with(density) { SettingsFrames.GESTURE_SHIFT_DP.dp.toPx() }
-    val exitShift = with(density) { SettingsFrames.COMMIT_SHIFT_DP.dp.toPx() }
 
-    // The page shown before [route], read during composition so a change is seen in its own frame.
+    // The page shown before [route], read during composition so a change is seen in its own frame,
+    // with how far its own arrival had got (a change in the middle of a switch leaves from there).
     val last = remember { RouteRef(route) }
     val instant = motion.instant || route == last.value
     val from = remember(route) { if (instant) null else last.value }
-    val transition = remember(route) { Animatable(if (from == null) 1f else 0f) }
+    val fromAlpha = remember(route) { SettingsFrames.incomingAlpha(last.ms) }
+    val total = SettingsFrames.SHARED_AXIS_MS.toFloat()
+    val transition = remember(route) { mutableFloatStateOf(if (from == null) total else 0f) }
     val sign = if (forward != rtl) 1f else -1f
     SideEffect { last.value = route }
     LaunchedEffect(route) {
-        if (transition.value < 1f) transition.animateTo(1f, tween(SettingsFrames.SHARED_AXIS_MS, easing = LinearEasing))
+        if (transition.floatValue < total) {
+            SettingsMotionDebug.event("axis start ${if (forward) "forward" else "back"} $from > $route")
+            playSettingsTimeline(SettingsFrames.SHARED_AXIS_MS) { ms ->
+                transition.floatValue = ms
+                SettingsMotionDebug.frame("axis", ms, "$from>$route")
+            }
+        }
     }
 
-    val ms = transition.value * SettingsFrames.SHARED_AXIS_MS
-    // The page being left is drawn only until the arriving page is opaque over it.
+    val ms = transition.floatValue
+    last.ms = ms
+    // The page being left is drawn only until it has faded out.
     val outgoing = from?.takeIf { SettingsFrames.outgoingDrawn(ms) }
+    val toward = if (motion.edge == BackEventCompat.EDGE_LEFT) 1f else -1f
     // Clipped to the pages' own area: in two panes nothing slides over the home on the left.
     Box(Modifier.fillMaxSize().clipToBounds()) {
         SettingsPageLayers.layers(route, behind, outgoing).forEach { (page, role) ->
             key(page) {
                 val frame = {
                     when (role) {
-                        // The page back returns to: still and full size, under the shrinking page.
-                        SettingsPageLayers.Role.BEHIND -> SettingsFrames.behind()
-                        // The page being left: opaque, its content sliding away, under the arriving page.
-                        SettingsPageLayers.Role.OUTGOING -> SettingsFrames.outgoing(ms, sign, slide)
-                        // Arriving (shared axis), then predictive back: 90% at full progress,
-                        // toward the swipe's edge; on commit on out, fading.
-                        SettingsPageLayers.Role.CURRENT -> SettingsFrames.current(
-                            ms = ms,
-                            sign = sign,
-                            slidePx = slide,
-                            progress = motion.progress,
-                            exit = motion.exit,
-                            toward = if (motion.edge == BackEventCompat.EDGE_LEFT) 1f else -1f,
-                            shiftPx = shift,
-                            exitShiftPx = exitShift,
-                        )
+                        // The page back returns to: composed while the gesture runs, arriving on commit.
+                        SettingsPageLayers.Role.BEHIND ->
+                            SettingsFrames.behind(if (motion.committing) motion.commitMs else null, toward, slide)
+                        // The page being left: fading out, its content sliding away.
+                        SettingsPageLayers.Role.OUTGOING -> SettingsFrames.outgoing(ms, sign, slide, fromAlpha)
+                        // Arriving (shared axis), then predictive back: toward 90% with the gesture;
+                        // on commit on to 90% while it fades out.
+                        SettingsPageLayers.Role.CURRENT -> if (motion.committing) {
+                            SettingsFrames.committing(motion.commitMs, motion.commitFrom, toward, shift, slide, SettingsFrames.incomingAlpha(ms))
+                        } else {
+                            SettingsFrames.current(ms, sign, slide, motion.progress, toward, shift)
+                        }
                     }
                 }
-                // The page's background is full size and moves only with the back gesture, so the
-                // strip a sliding page's content leaves is still the page's own opaque background:
-                // the page being left never shows beside it.
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
                         val f = frame()
