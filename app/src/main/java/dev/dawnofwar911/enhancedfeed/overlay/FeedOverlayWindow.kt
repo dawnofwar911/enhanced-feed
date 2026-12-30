@@ -48,7 +48,7 @@ import android.window.OnBackInvokedDispatcher
 import androidx.lifecycle.Lifecycle
 import com.google.android.libraries.launcherclient.ILauncherOverlayCallback
 import dev.dawnofwar911.enhancedfeed.FeedSettingsActivity
-import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsDeepLinks
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.StoryTabActivity
 import dev.dawnofwar911.enhancedfeed.blur.EffectiveGlass
@@ -1190,7 +1190,7 @@ internal class FeedOverlayWindow(
     /** The three-dot menu's Settings: the settings home, translucent like [openSettings]. */
     fun openSettingsHome() {
         backFromSettings = true
-        startFromOverlay(FeedSettingsActivity.intent(context, overlay = true, route = SettingsRoute.HOME), "Settings")
+        startFromOverlay(FeedSettingsActivity.intent(context, overlay = true, route = SettingsDeepLinks.MENU), "Settings")
     }
 
     fun openInterests() {
@@ -1201,7 +1201,7 @@ internal class FeedOverlayWindow(
     /** The strip's "Saved" pill: Saved stories on their own, translucent like [openSettings]. */
     fun openSaved() {
         backFromSettings = true
-        startFromOverlay(FeedSettingsActivity.intent(context, overlay = true, route = SettingsRoute.SAVED), "Saved stories")
+        startFromOverlay(FeedSettingsActivity.intent(context, overlay = true, route = SettingsDeepLinks.SAVED_PILL), "Saved stories")
     }
 
     /** Settings were opened from the feed: glass changed there is applied when the launcher resumes. */

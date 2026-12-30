@@ -122,7 +122,15 @@ that page is the root of the back stack, so back, predictive back included, clos
 returns straight to the feed, in both the -1 page's translucent `OverlaySettingsActivity` and the
 standalone reader's `FeedSettingsActivity`. Pages opened from it (if any) walk back to it first. The
 three-dot menu's "Settings" (and the launcher's app-preferences entry) opens the settings home,
-with normal back inside it (a category returns to home, home returns to the feed).
+with normal back inside it (a page returns to the page it was opened from, a category to home,
+home to the feed). The update notification opens About › Updates the same way (deep-linked) and
+downloads and installs the new build. Where each entry lands is `SettingsDeepLinks`
+(`SettingsCatalog.kt`, JVM-tested in `SettingsCatalogTest`).
+
+Inside the settings a page opened from its parent goes on top of it; a health check fix opens its
+page with the pages above it (Pick teams opens Top strip › Football › Add a team, so back walks up
+through Football and Top strip); a search result opens on top of search, so back returns to the
+results (`SettingsStack.push`).
 
 On an expanded screen a deep-linked open keeps the two panes (home on the left, the page on the
 right) like any other open: back from a category already leaves settings in two panes, so back
@@ -132,28 +140,101 @@ change: the layout never depends on how settings were opened.)
 
 ## Structure
 
+Reorganised in December 2026 to the approved mockups (the settings reorganisation proposal shared
+with Enhanced Glance): at most about seven rows to a group and three or four groups to a page; a
+card with options of its own gets a detail page whose first row is the pill **main switch**
+(Origami's / Android Settings' "Use …" header, `MainSwitchPreference`), with the options under it
+shown but disabled while it is off; short choices are **segmented buttons** (`SegmentedPreference`:
+Text size, Glass style); every navigation row carries its current values. The tree
+(`SettingsRoute`, JVM-tested in `SettingsCatalogTest`):
+
+```
+Enhanced Feed                          [search]
+  Health check card
+  Your feed                            What you follow: Topics ▸, Publications ▸; Saved: Saved stories ▸
+    Topics                             Following chips; Suggested chips; Add a topic
+    Publications                       Add by link; Added by you (switch + remove); Built in (switch)
+    Saved stories                      the list
+  Interests & learning                 Your interests ▸, Why this story?; Start over: Fresh start, Reset all learning
+    Your interests
+  Top strip                            Pills: Football ▸ (two-target), Formula 1, Weather, Saved; Order
+    Football                           main switch "Football pill"; Your teams; Add a team ▸
+      Add a team                       search; league chips; results
+  Look                                 Colours (only while Origami is home); Light and dark;
+                                       Background: Glass & wallpaper ▸; Reading & touch; Greeting
+    Glass & wallpaper                  launcher note; main switch Glass background; Glass: style, opacity;
+                                       Wallpaper (while glass needs something)
+  Launcher                             Status, Home app; Set up: the home app's steps, Other launchers ▸; Permissions
+    Other launchers                    the other launchers' steps; One UI Home / Pixel Launcher (can't)
+  About & troubleshooting              Enhanced Feed: Version, Source code; Updates ▸; Help; Troubleshooting
+    Updates                            Check for updates (download / install), What's new;
+                                       Automatic: What's new after updates, Check daily, Allow notifications
+```
+
 | Page | What is on it |
 | --- | --- |
-| **Home** | The health check card at the top (switchable in About › Help): problems with a one-tap fix each (see below), or "Everything looks good". The categories below, each with its current values (topics and publications followed, interests learned, pills on, glass and background opacity, which launcher has the feed, version). Search button: finds any setting by name or keyword and opens its page. |
-| **Your feed** ("What you follow") | Saved stories (opens the list). Topics as chips: Following (tap to stop), Suggested (presets and topics switched off; tap to follow), add any topic. Publications (RSS/Atom) with on/off, remove your own, add by URL. **Customise** (and the footer's "Customise feed") in the feed opens this page on its own, so back returns to the feed. |
-| **Interests & learning** | Your interests (opens the list: followed, people/teams/companies/places, topics, outlets, muted; follow, mute or reset any), what "Why this story?" shows, Start over: Fresh start, Reset all learning. "Why this story? › Your interests" in the feed opens Your interests on its own, so back returns to the feed. |
-| **Saved stories** (inside Your feed; the strip's Saved pill opens it on its own, so back returns to the feed) | Saved stories, newest first: picture, title, source, when saved. Tap to read (browser), the bookmark button removes one (Undo). Stored on the phone (`saved_stories`), so the list shows offline. |
-| **Top strip** | Pills: Football (switch, and the row opens Football teams), Formula 1, Weather (asks for approximate location when switched on), Saved (`strip_saved`, on by default; the pill shows only while something is saved). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
-| **Look** | Reading comfort: Text size (`text_size`: small / default / large, card titles and summaries), Lighter feed (`lighter_feed`: no pictures, no picture lookups, compact cards without the summary), Vibrate on taps (`haptics`, on by default: switches, pills, chips, the heart). Glass background, Glass style (Standard / Liquid glass), Background opacity (shows the launcher's value when it sends one). Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku, frame rate). Theme & greeting: light and dark (follows the launcher's theme on its -1 page, else the system's; shows which now) and greet you by name (contacts). A note says when the launcher's glass overrides these. |
-| **Launcher** | Adapts to the phone's home app (re-read on resume; `LauncherHosts`, JVM-tested). Status: when the home app is the launcher that last bound the feed, which launcher shows it as its -1 page (and whether it is showing now); otherwise "<Home app> isn't using Enhanced Feed" with what to do for that launcher: One UI Home, Pixel Launcher and other launchers without third-party -1 pages can't show it (open Enhanced Feed from your apps or use Origami); Origami, Lawnchair-based and Neo get their own steps; others the AIDL Bridge. Home app row. Set up: only the home app's steps (Origami / feed provider picker / AIDL Bridge), the rest under "Other launchers". Permissions: display over other apps (for launchers that block activity starts). |
-| **About & troubleshooting** | Version, source code; Updates (installed build, Check for updates, Download and install with progress then Android's install prompt, What's new (the installed build's release notes in a sheet), Show what's new after updates (`whats_new_enabled`), daily check with a notification, Allow notifications when needed); Help (Run setup again, Health check switch `health_card`); Share debug logs, Copy feed diagnostics. |
+| **Home** | The health check card at the top (switchable in About › Help): problems with a one-tap fix each (see below), or "Everything looks good". The categories below, each with its current values (topics, publications and saved stories, interests learned, pills on, glass and background opacity, which launcher has the feed, version). Search button (see Search). |
+| **Your feed** ("What you follow") | Topics (following · suggested) and Publications (how many on) as rows that open their pages; Saved: Saved stories (how many, newest first). **Customise** (and the footer's "Customise feed") in the feed opens this page on its own, so back returns to the feed. |
+| **Your feed › Topics** | Following: the topics you follow as chips (tap to stop). Suggested: presets and topics switched off (tap to follow). Add any topic (a Google News search). A built-in topic you stop following goes back to Suggested; one you typed is removed. |
+| **Your feed › Publications** | Add by link (RSS or Atom; fetched and parsed first, so only a real feed is added) at the top; Added by you (switch, remove); Built in (switch). |
+| **Your feed › Saved stories** (the strip's Saved pill opens it on its own, so back returns to the feed) | Saved stories, newest first: picture, title, source, when saved. Tap to read (browser), the bookmark button removes one (Undo). Stored on the phone (`saved_stories`), so the list shows offline. |
+| **Interests & learning** | What the feed has learned: Your interests (opens the list: followed, people/teams/companies/places, topics, outlets, muted; follow, mute or reset any), what "Why this story?" shows. Start over: Fresh start, Reset all learning. "Why this story? › Your interests" in the feed opens Your interests on its own, so back returns to the feed. |
+| **Top strip** | Pills: Football (two-target row: the switch toggles the pill, the name opens Football), Formula 1, Weather (asks for approximate location when switched on), Saved (`strip_saved`, on by default; the pill shows only while something is saved). Order: move each kind up or down; a live match or race always comes first; "Soonest first" puts the original order back. |
+| **Top strip › Football** | Main switch "Football pill" (`strip_football`, the same as the Top strip row). Your teams (`smartspace_football_teams`): order is priority (arrows), edit a team's short name, remove; Add a team (disabled at the maximum). The same page as Enhanced Glance's Football. |
+| **Top strip › Football › Add a team** | Search ESPN's teams (debounced), or browse a league's chips; tap a result to add it. Network failures show a retry. |
+| **Look** | Colours (see Colours; the group exists only while Origami is the home app). Light and dark (read-only: follows the launcher's theme on its -1 page, else the system's; shows which now). Background: Glass & wallpaper (its summary: glass follows your launcher, solid, or the style and opacity). Reading & touch: Text size (`text_size`: Small / Default / Large as segmented buttons, card titles and summaries), Lighter feed (`lighter_feed`: no pictures, no picture lookups, compact cards without the summary), Vibrate on taps (`haptics`, on by default: switches, pills, chips, the heart). Greeting: greet you by name (contacts). |
+| **Look › Glass & wallpaper** | A note when the launcher's glass overrides these. Main switch Glass background (`pref_glassBlurEnabled`). Glass: Glass style (`pref_glassBlurStyle`: Standard / Liquid glass as segmented buttons), Background opacity (`background_opacity`; shows the launcher's value when it sends one); both disabled while glass is off. Wallpaper (only while glass needs something: wallpaper access, live wallpaper capture with Shizuku `pref_glassLiveWallpaperCapture`, frame rate `pref_glassLiveWallpaperFps`). |
+| **Launcher** | Adapts to the phone's home app (re-read on resume; `LauncherHosts`, JVM-tested). Status: when the home app is the launcher that last bound the feed, which launcher shows it as its -1 page (and whether it is showing now); otherwise "<Home app> isn't using Enhanced Feed" with what to do for that launcher: One UI Home, Pixel Launcher and other launchers without third-party -1 pages can't show it (open Enhanced Feed from your apps or use Origami); Origami, Lawnchair-based and Neo get their own steps; others the AIDL Bridge. Home app row. Set up: only the home app's steps (Origami / feed provider picker / AIDL Bridge), then Other launchers (a page, summary lists them). Permissions: display over other apps (for launchers that block activity starts). |
+| **Launcher › Other launchers** | The steps for the launchers that aren't the home app, and One UI Home / Pixel Launcher, which can't show a third-party -1 page. |
+| **About & troubleshooting** | Enhanced Feed: Version, Source code. Updates (its summary: the update state and whether it checks daily). Help: Run setup again, Health check switch (`health_card`). Troubleshooting: Share debug logs, Motion log, Copy feed diagnostics. |
+| **About › Updates** | Check for updates (installed build), Download and install with progress then Android's install prompt, What's new (the installed build's release notes in a sheet). Automatic: Show what's new after updates (`whats_new_enabled`), daily check with a notification (`auto_check`), Allow notifications when needed. The update notification opens this page. |
+
+### Old → new
+
+Every option and stored key stayed; only where it is changed (and two controls).
+
+| Option (key) | Before | Now |
+| --- | --- | --- |
+| Saved stories (`saved_stories`) | Your feed (top row) | Your feed › Saved › Saved stories (same page) |
+| Topic chips, add a topic (`sources`, Google News kind) | Your feed › Topics group | Your feed › **Topics** page |
+| Publications on/off, remove, add by URL (`sources`, RSS kind) | Your feed › Publications group | Your feed › **Publications** page: add field at the top, "Added by you" / "Built in" |
+| Football pill (`strip_football`) | Top strip (the row opened the teams picker) | Top strip (two-target) and the main switch of **Football** |
+| Football teams (`smartspace_football_teams`) | Football teams page (teams + search) | Football › Your teams, and **Add a team** for search and leagues (first-run setup keeps the single combined page) |
+| Colours (`pref_colourSource`) | Look › Colours list sheet with an explanation | Look › Colours radio group: System ("Your wallpaper colours (default)"), Use launcher's colours (no summary) |
+| Light and dark | Look › Theme & greeting | Look, its own card |
+| Glass background, Glass style, Background opacity | Look › Background (style a list sheet; hidden while off) | Look › **Glass & wallpaper**: main switch, style as segmented buttons, both shown disabled while off |
+| Wallpaper access, live capture, frame rate | Look › Wallpaper | Glass & wallpaper › Wallpaper (still only while needed) |
+| "Glass follows your launcher" note | top of Look | top of Glass & wallpaper; Look's row summary says it too |
+| Text size (`text_size`) | Reading comfort, list sheet | Look › Reading & touch, segmented buttons |
+| Lighter feed, Vibrate on taps | Look › Reading comfort | Look › Reading & touch |
+| Greet you by name | Look › Theme & greeting | Look › Greeting |
+| Other launchers | Launcher, expanded inline | Launcher › **Other launchers** page |
+| Updates (check, install, What's new, after-update sheet, daily check, notifications) | About › Updates group | About › **Updates** page |
+| Version | "Enhanced Feed · Version …" row | Enhanced Feed › Version |
+
+### Search
+
+Every option (`SettingsOption` in `SettingsCatalog.kt`: its page, its stored keys and extra search
+words) has a search entry; titles and summaries come from an exhaustive `when` in
+`SettingsSearchScreen`, so an option can't be added without one, and `SettingsCatalogTest` checks
+that every page with settings and every stored key is covered. Each result shows its breadcrumb
+("Look › Glass & wallpaper"). Picking one opens its page on top of search and highlights the row
+(`SettingsHighlight`, `Modifier.searchTarget`): once the page has arrived the row is scrolled into
+view and flashes twice in the primary colour. Colours is left out of search while its group is
+hidden.
 
 ## Colours
 
 Default: **System**. The system's Material You tonal palettes (`android:color/system_{accent1,accent2,accent3,neutral1,neutral2}_*`), read through the Context the screen is drawn in and re-read on every configuration change, mapped to Material roles exactly like Origami's `toComposeColorScheme` (`SystemColorScheme.kt`). Origami's accent option "System" does the same, so on System all three apps show identical colours.
 
-Opt-in: **Use launcher's colours** (`pref_colourSource` = `launcher`). The Colours choice appears only while Origami is the default home app (checked on every resume and when Origami broadcasts `COLORS_CHANGED`); otherwise it is hidden and System is used. The stored choice is kept, so it comes back by itself when Origami is home again. Origami publishes its scheme through origami-core `LauncherColors` (provider `dev.dawnofwar911.foldlauncher.colors`, `getScheme`); an Origami that doesn't publish one leaves the app on System and the setting says so. Code: `LauncherColorsPayload.kt` (pure decision + payload decoding, JVM tests), `LauncherColorScheme.kt` (reader, Compose scheme).
+Opt-in: **Use launcher's colours** (`pref_colourSource` = `launcher`). The Colours choice appears only while Origami is the default home app (checked on every resume and when Origami broadcasts `COLORS_CHANGED`); otherwise it is hidden and System is used. The stored choice is kept, so it comes back by itself when Origami is home again. Origami publishes its scheme through origami-core `LauncherColors` (provider `dev.dawnofwar911.foldlauncher.colors`, `getScheme`); an Origami that doesn't publish one leaves the app on System, silently (no note; the choice still shows as picked). Code: `LauncherColorsPayload.kt` (pure decision + payload decoding, JVM tests), `LauncherColorScheme.kt` (reader, Compose scheme).
 
-Where: Look › Colours (first group). It colours the feed (standalone and as the -1 page) and the settings.
+Where: Look › Colours (first group): a radio group, System ("Your wallpaper colours (default)") and Use launcher's colours (the label only, no summary or note). It colours the feed (standalone and as the -1 page) and the settings.
 
 ## Audit (December 2026)
 
-Every setting the old single page had, and what happened to it. Pref keys of settings that stay are
+Every setting the old single page had, and what happened to it when it became categories (the
+first reorganisation; where each one is now is under Structure). Pref keys of settings that stay are
 unchanged, so nothing needs migrating except where noted.
 
 | Setting (key) | Decision | Why |
@@ -195,8 +276,8 @@ At the top of the settings home (`HealthCard`, rules in `HealthRules`, JVM-teste
 | Problem | When | One-tap fix |
 | --- | --- | --- |
 | The launcher isn't showing the feed | The home app can host it (Origami, Lawnchair-based, Neo) but isn't the launcher that last bound the feed | Set up: opens Launcher with its steps |
-| Glass needs the live wallpaper capture | Glass on (own or the launcher's), a live wallpaper on this or the other screen, capture off | Turn on: switches it on (asking Shizuku's permission if needed); without Shizuku running, opens Look |
-| Football has no teams | Football pill on, no team picked (the strip shows nothing for it) | Pick teams: opens Top strip › Football teams |
+| Glass needs the live wallpaper capture | Glass on (own or the launcher's), a live wallpaper on this or the other screen, capture off | Turn on: switches it on (asking Shizuku's permission if needed); without Shizuku running, opens Look › Glass & wallpaper |
+| Football has no teams | Football pill on, no team picked (the strip shows nothing for it) | Pick teams: opens Top strip › Football › Add a team |
 | Weather needs your location | Weather pill on, no approximate location | Allow: Android's prompt |
 | Sources keep failing | A switched-on source failed in 2 refreshes in a row (`SourceHealth`; a refresh where every source failed is offline and counts for none; `source_failures`) | Switch off |
 
@@ -238,19 +319,24 @@ and group headings, so TalkBack can jump between them. Footer actions on cards (
 and the pills are at least 48 dp; pills and the header menu announce themselves as buttons, a card
 as "double-tap to open story". Haptics (Settings › Look › Vibrate on taps) on switches, pills,
 topic chips and the heart, through the view's haptics so the system's touch feedback setting still
-applies.
+applies. A detail page's main switch is one switch for TalkBack (its label read with its state);
+segmented buttons and the Colours radio rows announce their selection; search results read their
+breadcrumb.
 
 ## Code
 
 - `FeedSettingsActivity` / `OverlaySettingsActivity`: hosts; `intent(context, overlay, route)` (default
-  `YOUR_FEED`; any route but `HOME` opens deep-linked), `interestsIntent` (Your interests).
-- `ui/settings/SettingsRoute.kt`: routes, `SettingsStack` (back stack: `opening(start)` makes a deep-linked
-  page the root, two panes), `SettingsSearch`.
-  Pure, tested in `SettingsNavigationTest`.
+  `SettingsDeepLinks.CUSTOMISE`; any route but `HOME` opens deep-linked), `interestsIntent` (Your interests).
+- `ui/settings/SettingsRoute.kt`: the page tree, `SettingsStack` (back stack: `opening(start)` makes a deep-linked
+  page the root, two panes), `SettingsSearch`. `SettingsCatalog.kt`: `SettingsOption` (every option, its
+  page and stored keys) and `SettingsDeepLinks`. Pure, tested in `SettingsNavigationTest` and `SettingsCatalogTest`.
 - `ui/settings/SettingsApp.kt`: navigation, transitions, predictive back, two panes.
-- `ui/settings/PreferenceComponents.kt`, `PreferenceControls.kt`: Origami's components.
-- One file per page: `SettingsHome`, `YourFeedSettings`, `InterestsSettings`, `TopStripSettings`,
-  `FootballTeamsSettings`, `LookSettings`, `LauncherSettings`, `AboutSettings`, `SettingsSearchScreen`.
+- `ui/settings/PreferenceComponents.kt`, `PreferenceControls.kt`: Origami's components;
+  `PreferenceExtras.kt`: the main switch, segmented and radio rows, page rows and the search highlight.
+- Pages by file: `SettingsHome`; `YourFeedSettings` (Your feed, Topics, Publications); `SavedStoriesScreen`;
+  `InterestsSettings`; `TopStripSettings`; `FootballTeamsSettings` (Football, Add a team, and setup's
+  combined teams page); `LookSettings` (Look, Glass & wallpaper); `LauncherSettings` (Launcher, Other
+  launchers); `AboutSettings`; `UpdateSettings` (Updates); `SettingsSearchScreen`.
 - `feed/StripOrder.kt`, `feed/TopicChips.kt`: pure, tested in `StripOrderAndTopicsTest`.
 - `setup/`: `FirstRun`, `WhatsNewGate`, `ReleaseNotes` (pure, `FirstRunTest`), `SetupPrefs`,
   `SetupActivity`, `SetupScreen`, `WhatsNewSheet`. `ui/settings/HealthRules.kt` (pure),

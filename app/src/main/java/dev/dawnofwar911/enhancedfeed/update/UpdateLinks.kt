@@ -18,14 +18,17 @@ package dev.dawnofwar911.enhancedfeed.update
 import android.content.Context
 import android.content.Intent
 import dev.dawnofwar911.enhancedfeed.FeedSettingsActivity
-import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsDeepLinks
 
-/** Opens Settings › About, optionally downloading and installing the update (the update notification). */
+/**
+ * Opens Settings › About & troubleshooting › Updates on its own (back returns to where you were),
+ * optionally downloading and installing the update (the update notification).
+ */
 object UpdateLinks {
     const val EXTRA_INSTALL_UPDATE = "install_update"
 
     fun aboutIntent(context: Context, install: Boolean): Intent =
-        FeedSettingsActivity.intent(context, overlay = false, route = SettingsRoute.ABOUT)
+        FeedSettingsActivity.intent(context, overlay = false, route = SettingsDeepLinks.UPDATE_NOTIFICATION)
             .putExtra(EXTRA_INSTALL_UPDATE, install)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 }

@@ -135,6 +135,17 @@ parts were replaced:
   (topics listed twice, muted publishers, a second Reset), v1 `weights` deleted after v2 is saved.
   Audit and structure: [SETTINGS.md](SETTINGS.md).
 
+- [x] **Settings reorganised to the approved mockups** (December 2026, shared design with Enhanced
+  Glance): Your feed split into Topics / Publications / Saved stories pages; Look split into
+  Colours (radio group, only while Origami is home, no note), Light and dark, Reading & touch (Text
+  size as segmented buttons, Lighter feed, Vibrate on taps) and Greeting, with Glass & wallpaper on
+  its own page (main switch, Glass style as segmented buttons); Top strip › Football its own page
+  (main switch "Football pill", Your teams) with Add a team below it; Launcher › Other launchers and
+  About › Updates as pages. Every option and stored key kept. Search covers every option
+  (`SettingsOption`) with its breadcrumb and highlights the row it opens; health check fixes and the
+  update notification land on the new pages (`SettingsDeepLinks`); first-run setup unchanged.
+  Tested in `SettingsCatalogTest`. See [SETTINGS.md](SETTINGS.md) "Structure".
+
 - [x] **Settings entry point and story-tab audit** (December 2026): `ACTION_APPLICATION_PREFERENCES`
   opens the settings home (exported alias `.SettingsEntry`, used by Origami #42 and App info;
   [LAUNCHER_INTEGRATION.md](LAUNCHER_INTEGRATION.md) §7). Story tabs are pinned to the Custom Tabs

@@ -83,6 +83,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -341,6 +342,7 @@ fun SwitchPreference(
     description: String? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
+    icon: ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptics = rememberFeedHaptics()
@@ -349,6 +351,7 @@ fun SwitchPreference(
         modifier = modifier,
         enabled = enabled,
         description = description?.let { { Text(text = it) } },
+        startWidget = icon?.let { { PreferenceIcon(it) } },
         endWidget = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onClick != null) VerticalDivider(modifier = Modifier.height(32.dp))
