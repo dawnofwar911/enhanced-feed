@@ -153,6 +153,14 @@ parts were replaced:
   apps), a tab result within 1 s isn't counted as the reader closing it, dwell under 1 s is ignored,
   and strip-pill links no longer report a close that a waiting story could be credited with.
 
+- [x] **Menu Settings always opens the home** (December 2026, `SettingsLaunch`, `SettingsLaunchTest`):
+  the -1 page's `OverlaySettingsActivity` lives in its own task and was started with a bare
+  `FLAG_ACTIVITY_NEW_TASK`; when that task was still alive (settings left with Home), Android only
+  brought it forward (intents compared without extras), so the route was ignored and the last page
+  came back. Every settings intent now carries `SettingsLaunch.flags`: `NEW_TASK | CLEAR_TASK` over
+  the -1 page (a fresh activity at the route), `CLEAR_TOP` in the standalone reader (keeps the feed
+  below). `onNewIntent` restarts the settings at the new route as a fallback. Deep links unchanged.
+
 - [x] **"New stories" pill, Discover style** (December 2026, `PendingStories`, `PendingStoriesTest`):
   the pill shows only when a refresh fetched stories the feed didn't have (new id, and not the same
   headline from the same outlet under another link) and the held-back ranking leads a card with one

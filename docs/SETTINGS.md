@@ -127,6 +127,15 @@ home to the feed). The update notification opens About › Updates the same way 
 downloads and installs the new build. Where each entry lands is `SettingsDeepLinks`
 (`SettingsCatalog.kt`, JVM-tested in `SettingsCatalogTest`).
 
+Every open from the feed lands on the page it asks for, never on the pages left open last time
+(`SettingsLaunch`, JVM-tested in `SettingsLaunchTest`). The -1 page's settings run in their own task
+(`.overlaysettings`); a bare `FLAG_ACTIVITY_NEW_TASK` start would only bring a leftover task (settings
+left with Home rather than back) to the front on its old page, because Android compares intents
+without their extras. So the -1 page's starts add `FLAG_ACTIVITY_CLEAR_TASK` (a fresh activity at the
+route, fresh back stack, nothing restored), and the standalone reader's add `FLAG_ACTIVITY_CLEAR_TOP`
+(replaces an old instance, keeps the feed below). Should an intent still reach a live instance,
+`onNewIntent` starts the settings over at its route.
+
 Inside the settings a page opened from its parent goes on top of it; a health check fix opens its
 page with the pages above it (Pick teams opens Top strip › Football › Add a team, so back walks up
 through Football and Top strip); a search result opens on top of search, so back returns to the
