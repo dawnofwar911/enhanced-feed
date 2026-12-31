@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Card menu Follow / Not interested, Why this story? reasons and story ages. -->
+<resources>
+    <string name="feed_follow">Follow %1$s</string>
+    <string name="feed_following">Following %1$s ✓</string>
+    <string name="feed_not_interested_in">Not interested in %1$s</string>
+    <string name="feed_done_follow">You’re following %1$s</string>
+    <string name="feed_done_unfollow">Stopped following %1$s</string>
+    <string name="feed_done_not_interested">You won’t see stories about %1$s</string>
+    <string name="why_follow">Because you follow %1$s</string>
+    <string name="why_read_about">Because you read about %1$s</string>
+    <string name="why_often_read">Because you often read %1$s</string>
+    <string name="why_latest_from">Latest from %1$s, one of your sources</string>
+    <string name="why_top_stories">From Top stories, headlines beyond your sources</string>
+    <string name="feed_time_now">now</string>
+    <string name="feed_time_minutes">%1$dm</string>
+    <string name="feed_time_hours">%1$dh</string>
+    <string name="feed_time_days">%1$dd</string>
+</resources>

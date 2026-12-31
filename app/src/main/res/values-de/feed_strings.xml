@@ -13,7 +13,7 @@
     <string name="fold_feed_more_options">Weitere Optionen</string>
     <string name="fold_feed_more_like_this">Mehr davon</string>
     <string name="fold_feed_less_like_this">Weniger davon</string>
-    <string name="fold_feed_not_interested">Kein Interesse an %1$s</string>
+    <string name="fold_feed_not_interested">Keine Meldungen von %1$s anzeigen</string>
     <string name="fold_feed_hide_story">Artikel ausblenden</string>
     <string name="fold_feed_share">Teilen</string>
     <string name="fold_feed_undo">Rückgängig</string>

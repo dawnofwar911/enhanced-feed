@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/discover_strings.xml; corrections welcome -->
+<resources>
+    <string name="feed_follow">%1$s folgen</string>
+    <string name="feed_following">Du folgst %1$s ✓</string>
+    <string name="feed_not_interested_in">Kein Interesse an %1$s</string>
+    <string name="feed_done_follow">Du folgst jetzt %1$s</string>
+    <string name="feed_done_unfollow">Du folgst %1$s nicht mehr</string>
+    <string name="feed_done_not_interested">Du siehst keine Meldungen mehr zu %1$s</string>
+    <string name="why_follow">Weil du %1$s folgst</string>
+    <string name="why_read_about">Weil du über %1$s liest</string>
+    <string name="why_often_read">Weil du oft %1$s liest</string>
+    <string name="why_latest_from">Neu von %1$s, einer deiner Quellen</string>
+    <string name="why_top_stories">Aus den Top-Meldungen, Schlagzeilen über deine Quellen hinaus</string>
+    <string name="feed_time_now">jetzt</string>
+    <string name="feed_time_minutes">%1$d Min.</string>
+    <string name="feed_time_hours">%1$d Std.</string>
+    <string name="feed_time_days">%1$d T.</string>
+</resources>

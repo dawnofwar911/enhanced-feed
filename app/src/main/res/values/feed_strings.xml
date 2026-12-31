@@ -14,7 +14,7 @@
     <string name="fold_feed_more_options">More options</string>
     <string name="fold_feed_more_like_this">More like this</string>
     <string name="fold_feed_less_like_this">Less like this</string>
-    <string name="fold_feed_not_interested">Not interested in %1$s</string>
+    <string name="fold_feed_not_interested">Don\'t show stories from %1$s</string>
     <string name="fold_feed_hide_story">Hide story</string>
     <string name="fold_feed_share">Share</string>
     <string name="fold_feed_undo">Undo</string>

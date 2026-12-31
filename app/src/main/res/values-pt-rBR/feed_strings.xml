@@ -13,7 +13,7 @@
     <string name="fold_feed_more_options">Mais opções</string>
     <string name="fold_feed_more_like_this">Mais como esta</string>
     <string name="fold_feed_less_like_this">Menos como esta</string>
-    <string name="fold_feed_not_interested">Não tenho interesse em %1$s</string>
+    <string name="fold_feed_not_interested">Não mostrar notícias de %1$s</string>
     <string name="fold_feed_hide_story">Ocultar notícia</string>
     <string name="fold_feed_share">Compartilhar</string>
     <string name="fold_feed_undo">Desfazer</string>

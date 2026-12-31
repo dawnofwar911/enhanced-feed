@@ -127,6 +127,8 @@ data class FeedItem(
     val fromGoogleNews: Boolean,
     /** One or two lines from the feed's description, HTML stripped; null when it only repeats the title. */
     val summary: String? = null,
+    /** [imageUrl]'s width in pixels when the feed gave it, else null ([FeedImages] looks for a bigger one). */
+    val imageWidth: Int? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
@@ -140,6 +142,7 @@ data class FeedItem(
         .put("imageUrl", imageUrl ?: JSONObject.NULL)
         .put("gnews", fromGoogleNews)
         .put("summary", summary ?: JSONObject.NULL)
+        .put("imageWidth", imageWidth ?: JSONObject.NULL)
 
     companion object {
         fun fromJson(o: JSONObject): FeedItem? {
@@ -156,6 +159,7 @@ data class FeedItem(
                 imageUrl = o.optString("imageUrl").takeIf { it.isNotBlank() && it != "null" },
                 fromGoogleNews = o.optBoolean("gnews"),
                 summary = o.optString("summary").takeIf { it.isNotBlank() && it != "null" },
+                imageWidth = o.optInt("imageWidth", 0).takeIf { it > 0 },
             )
         }
 

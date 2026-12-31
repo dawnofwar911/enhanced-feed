@@ -173,6 +173,12 @@ import dev.dawnofwar911.enhancedfeed.feed.ReadingStyle
 import dev.dawnofwar911.enhancedfeed.feed.StoryLanguage
 import dev.dawnofwar911.enhancedfeed.feed.StoryTranslator
 import dev.dawnofwar911.enhancedfeed.feed.TopStories
+import dev.dawnofwar911.enhancedfeed.feed.PictureSize
+import dev.dawnofwar911.enhancedfeed.learning.StorySubjects
+import dev.dawnofwar911.enhancedfeed.learning.WhyThis
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material3.HorizontalDivider
 import dev.dawnofwar911.enhancedfeed.ui.theme.AtkinsonHyperlegible
@@ -668,7 +674,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
             }
             if (reaction == Reaction.WHY) {
                 // Feed learning v2: why this card is here, with a way to the interests behind it.
-                val why = FeedLearning.why(store, cluster)
+                val why = FeedLearning.why(store, cluster).joinToString(" \u00B7 ") { whyText(context, it) }
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
                     val result = snackbar.showSnackbar(
@@ -699,6 +705,18 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                 Reaction.HIDE -> {
                     FeedLearning.hide(store, cluster)
                     context.getString(R.string.fold_feed_done_hidden)
+                }
+                // Follow / Not interested in the story's strongest entity or its topic (StorySubjects).
+                Reaction.FOLLOW_ENTITY, Reaction.FOLLOW_TOPIC, Reaction.MUTE_ENTITY, Reaction.MUTE_TOPIC -> {
+                    val kind = if (reaction == Reaction.FOLLOW_ENTITY || reaction == Reaction.MUTE_ENTITY) StorySubjects.Kind.ENTITY else StorySubjects.Kind.TOPIC
+                    val subject = FeedLearning.subjects(store, item).firstOrNull { it.kind == kind } ?: return@react
+                    if (reaction == Reaction.MUTE_ENTITY || reaction == Reaction.MUTE_TOPIC) {
+                        FeedLearning.notInterested(store, subject)
+                        context.getString(R.string.feed_done_not_interested, subject.label)
+                    } else {
+                        FeedLearning.follow(store, subject, !subject.following)
+                        context.getString(if (subject.following) R.string.feed_done_unfollow else R.string.feed_done_follow, subject.label)
+                    }
                 }
                 Reaction.WHY, Reaction.SAVE, Reaction.MUTE_WORDS, Reaction.TRANSLATE, Reaction.SHOW_ORIGINAL -> return@react
             }
@@ -1005,7 +1023,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
     }
 }
 
-enum class Reaction { MORE, LESS, MUTE, HIDE, WHY, SAVE, MUTE_WORDS, TRANSLATE, SHOW_ORIGINAL }
+enum class Reaction { MORE, LESS, MUTE, HIDE, WHY, SAVE, MUTE_WORDS, TRANSLATE, SHOW_ORIGINAL, FOLLOW_ENTITY, FOLLOW_TOPIC, MUTE_ENTITY, MUTE_TOPIC }
 
 /** Story cards shown at once when the feed opens; later ones wait for their picture. */
 private const val FIRST_SCREEN = 6
@@ -1350,11 +1368,16 @@ private data class StoryImage(val url: String?, val pending: Boolean)
 private fun rememberStoryImage(item: FeedItem): StoryImage {
     val context = LocalContext.current
     val initial = remember(item.id) {
-        val known = item.imageUrl ?: FeedImages.cached(context, item)?.ifEmpty { null }
+        val known = FeedImages.bestUrl(context, item)?.ifEmpty { null }
         StoryImage(known, known == null && FeedImages.mayFind(context, item))
     }
     val image by produceState(initialValue = initial, item.id) {
-        if (value.url == null && value.pending) value = StoryImage(FeedImages.resolve(context, item), pending = false)
+        if (value.url == null && value.pending) {
+            value = StoryImage(FeedImages.resolve(context, item), pending = false)
+        } else if (FeedImages.mayUpgrade(context, item)) {
+            // A small feed picture: the article's bigger one replaces it once found (PictureSize).
+            FeedImages.resolve(context, item)?.let { if (it != value.url) value = StoryImage(it, pending = false) }
+        }
     }
     return image
 }
@@ -1409,6 +1432,7 @@ private fun StoryCard(
 ) {
     val item = cluster.lead
     val palette = LocalFeedPalette.current
+    val context = LocalContext.current
     var expanded by remember(cluster.id) { mutableStateOf(false) }
     // The lighter feed never looks a picture up (no data, no waiting).
     val image = if (light) StoryImage(null, pending = false) else rememberStoryImage(item)
@@ -1417,17 +1441,26 @@ private fun StoryCard(
     // The card's shape is decided the first time it shows and kept for the session: with a
     // picture slot when the picture is known (or, on the first screen, still being looked up),
     // else as a text card, even if a picture turns up later. Only a first-screen lookup that
-    // finds nothing can still drop its slot.
-    val withSlot = if (light) {
-        false
+    // finds nothing can still drop its slot. A picture known to be small (PictureSize) gets the
+    // square thumbnail beside the headline instead of a stretched 16:9 crop.
+    val layout = if (light) {
+        PictureSize.Layout.NONE
     } else {
         remember(item.id) {
-            FeedImages.layoutFor(item.id) ?: FeedImages.rememberLayout(item.id, image.url != null || (image.pending && allowPendingSlot))
+            FeedImages.layoutFor(item.id) ?: FeedImages.rememberLayout(
+                item.id,
+                when {
+                    !(image.url != null || (image.pending && allowPendingSlot)) -> PictureSize.Layout.NONE
+                    FeedImages.isLarge(context, item) == false -> PictureSize.Layout.THUMB
+                    else -> PictureSize.Layout.LARGE
+                },
+            )
         }
     }
+    val withSlot = layout == PictureSize.Layout.LARGE
+    val thumb = layout == PictureSize.Layout.THUMB && image.url != null
     val showImage = !light && withSlot && (image.pending || image.url != null)
     val pad = if (light) 12.dp else 16.dp
-    val context = LocalContext.current
     val request = remember(image.url) {
         image.url?.let { ImageRequest.Builder(context).data(it).crossfade(150).build() }
     }
@@ -1515,6 +1548,9 @@ private fun StoryCard(
                 else -> 26f
             }
             val (shownTitle, shownSummary) = StoryLanguage.shown(item.title, item.summary, translation)
+            // Thumbnail layout (a small picture, PictureSize): headline and summary beside a square picture.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
             Text(
                 text = shownTitle,
                 style = MaterialTheme.typography.titleLarge.copy(
@@ -1544,6 +1580,32 @@ private fun StoryCard(
                         modifier = Modifier.padding(start = pad, end = pad, top = 6.dp),
                     )
                 }
+            }
+            }
+            if (thumb && request != null) {
+                Box(
+                    Modifier
+                        .padding(top = if (cluster.exploring != null) 4.dp else 18.dp, end = pad)
+                        .size(if (lead && wide) 112.dp else 88.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .shimmer(active = loading, base = palette.placeholder, highlight = palette.shimmer),
+                ) {
+                    if (!failed) {
+                        AsyncImage(
+                            model = request,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            onLoading = { loading = true },
+                            onSuccess = { loading = false },
+                            onError = {
+                                loading = false
+                                failed = true
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
             }
             if (translation != null) TranslationLine(translation, appLanguage, pad) { onReact(Reaction.SHOW_ORIGINAL) }
             StoryFooter(item, cluster.otherSources.ifEmpty { cluster.others.distinctBy { it.publisher.lowercase() } }, expanded, { expanded = !expanded }, liked, saved, onLike, onShare, onReact, compact = light, translation = translation, appLanguage = appLanguage)
@@ -1628,7 +1690,7 @@ private fun TopStoriesCard(
                         Spacer(Modifier.width(6.dp))
                     }
                     Text(
-                        text = story.publisher + " \u00B7 " + timeAgo(story.publishedAt),
+                        text = story.publisher + " \u00B7 " + timeAgo(LocalContext.current, story.publishedAt),
                         style = MaterialTheme.typography.labelMedium,
                         color = palette.textSecondary,
                         maxLines = 1,
@@ -1768,7 +1830,7 @@ private fun OtherCoverage(others: List<FeedItem>, onOpen: (FeedItem) -> Unit) {
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     Text(
-                        text = " \u00B7 " + timeAgo(other.publishedAt),
+                        text = " \u00B7 " + timeAgo(LocalContext.current, other.publishedAt),
                         style = MaterialTheme.typography.labelLarge,
                         color = palette.textSecondary,
                         maxLines = 1,
@@ -1848,7 +1910,7 @@ private fun StoryFooter(
                     modifier = Modifier.widthIn(max = nameMax),
                 )
                 Text(
-                    text = " \u00B7 " + timeAgo(item.publishedAt),
+                    text = " \u00B7 " + timeAgo(LocalContext.current, item.publishedAt),
                     style = MaterialTheme.typography.labelLarge,
                     color = palette.textSecondary,
                     maxLines = 1,
@@ -1948,6 +2010,19 @@ private fun StoryMenu(item: FeedItem, saved: Boolean, onReact: (Reaction) -> Uni
         }
         DropdownMenu(expanded = open && shown, onDismissRequest = { open = false }) {
             val label = remember(item.id) { FeedLearning.sourceLabel(FeedStore.get(context), item) }
+            // Discover's Follow / Not interested in the story's strongest entity and its topic.
+            val subjects = remember(item.id, open) { if (open) FeedLearning.subjects(FeedStore.get(context), item) else emptyList() }
+            val entity = subjects.firstOrNull { it.kind == StorySubjects.Kind.ENTITY }
+            val topic = subjects.firstOrNull { it.kind == StorySubjects.Kind.TOPIC }
+            fun followRow(s: StorySubjects.Subject?, reaction: Reaction) = s?.let {
+                if (it.following) {
+                    Triple(reaction, Icons.Rounded.CheckCircle, context.getString(R.string.feed_following, it.label))
+                } else {
+                    Triple(reaction, Icons.Rounded.AddCircleOutline, context.getString(R.string.feed_follow, it.label))
+                }
+            }
+            fun muteRow(s: StorySubjects.Subject?, reaction: Reaction) =
+                s?.let { Triple(reaction, Icons.Rounded.DoNotDisturbOn, context.getString(R.string.feed_not_interested_in, it.label)) }
             listOf(
                 if (saved) {
                     Triple(Reaction.SAVE, Icons.Rounded.BookmarkRemove, stringResource(R.string.feed_unsave_story))
@@ -1965,7 +2040,11 @@ private fun StoryMenu(item: FeedItem, saved: Boolean, onReact: (Reaction) -> Uni
                     else -> null
                 },
                 Triple(Reaction.WHY, Icons.Rounded.Info, stringResource(R.string.feed_why_this_story)),
+                followRow(entity, Reaction.FOLLOW_ENTITY),
+                followRow(topic, Reaction.FOLLOW_TOPIC),
                 Triple(Reaction.LESS, Icons.Rounded.ThumbDown, stringResource(R.string.fold_feed_less_like_this)),
+                muteRow(entity, Reaction.MUTE_ENTITY),
+                muteRow(topic, Reaction.MUTE_TOPIC),
                 Triple(Reaction.MUTE, Icons.Rounded.Block, stringResource(R.string.fold_feed_not_interested, label)),
                 Triple(Reaction.MUTE_WORDS, Icons.Rounded.SpeakerNotesOff, stringResource(R.string.mute_story_menu)),
                 Triple(Reaction.HIDE, Icons.Rounded.VisibilityOff, stringResource(R.string.fold_feed_hide_story)),
@@ -2054,7 +2133,7 @@ private fun Footer(state: FeedRepository.State, onCustomise: () -> Unit) {
         val sub = if (state.error) {
             stringResource(R.string.fold_feed_offline)
         } else if (state.updatedAt > 0) {
-            stringResource(R.string.fold_feed_updated, timeAgo(state.updatedAt))
+            stringResource(R.string.fold_feed_updated, timeAgo(LocalContext.current, state.updatedAt))
         } else {
             null
         }
@@ -2065,15 +2144,25 @@ private fun Footer(state: FeedRepository.State, onCustomise: () -> Unit) {
     }
 }
 
-/** "now", "5m", "3h", "2d". */
-private fun timeAgo(at: Long): String {
-    val minutes = ((System.currentTimeMillis() - at) / 60_000L).coerceAtLeast(0)
-    return when {
-        minutes < 1 -> "now"
-        minutes < 60 -> "${minutes}m"
-        minutes < 24 * 60 -> "${minutes / 60}h"
-        else -> "${minutes / (24 * 60)}d"
+/** "now", "5m", "3h", "2d" in English, worded in the app's language ([TimeAgo]). */
+private fun timeAgo(context: Context, at: Long): String {
+    val ago = TimeAgo.of(at, System.currentTimeMillis())
+    return when (ago.unit) {
+        TimeAgo.Unit.NOW -> context.getString(R.string.feed_time_now)
+        TimeAgo.Unit.MINUTES -> context.getString(R.string.feed_time_minutes, ago.count.toInt())
+        TimeAgo.Unit.HOURS -> context.getString(R.string.feed_time_hours, ago.count.toInt())
+        TimeAgo.Unit.DAYS -> context.getString(R.string.feed_time_days, ago.count.toInt())
     }
+}
+
+/** One "Why this story?" reason in the app's language. */
+private fun whyText(context: Context, reason: WhyThis.Reason): String = when (reason.kind) {
+    WhyThis.Kind.FOLLOW -> context.getString(R.string.why_follow, reason.name)
+    WhyThis.Kind.READ_ABOUT -> context.getString(R.string.why_read_about, reason.name)
+    WhyThis.Kind.OFTEN_READ -> context.getString(R.string.why_often_read, reason.name)
+    WhyThis.Kind.EXPLORING -> context.getString(R.string.feed_exploring, reason.name)
+    WhyThis.Kind.LATEST_FROM -> context.getString(R.string.why_latest_from, reason.name)
+    WhyThis.Kind.TOP_STORIES -> context.getString(R.string.why_top_stories)
 }
 
 /**

@@ -16,6 +16,18 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   sources again (it used to reuse what they said up to 10 minutes earlier). What you've seen is kept
   on the phone for 48 hours only, isn't backed up, and Reset all learning clears it.
 
+### Discover-style cards
+- **Follow and Not interested from the card**: a story's menu now offers *Follow Lando Norris* (or
+  *Following Lando Norris ✓* to stop) and *Not interested in Lando Norris* for the person, team,
+  company or place it's most about, and the same for its topic (*Follow Formula 1*), each with Undo.
+  They're the same follows and mutes as Interests & learning › Your interests. The site item is now
+  worded like Discover: *Don't show stories from BBC Sport*.
+- **Sharper pictures**: when a feed only gives a small thumbnail (under about 800 px, or no size),
+  the feed reads the article's own picture and uses it when it's bigger, as Discover does. Stories
+  whose picture is still small (or whose site only allows small previews) get a compact card with a
+  square picture beside the headline instead of a blurry stretched one.
+- "Why this story?" and story ages ("5m", "3h", "2d") are now in the app's language.
+
 ### Discover-style ranking
 - **Top stories**: Google News' own headlines and sections (world, business, technology, science,
   film & TV, sport, health) in your edition, from Google's free public RSS. They never fill the

@@ -46,6 +46,8 @@ object FeedParser {
         val sourceUrl: String?,
         /** The description / summary as plain text, trimmed to a couple of lines' worth. */
         val summary: String? = null,
+        /** The picture's width in pixels when the feed says (media:content / media:thumbnail), else null. */
+        val imageWidth: Int? = null,
     )
 
     private const val MAX_ITEMS = 60
@@ -70,16 +72,18 @@ object FeedParser {
         var date: Long? = null
         var image: String? = null
         var imageScore = -1
+        var imageWidth: Int? = null
         var html: String? = null
         var desc: String? = null
         var srcName: String? = null
         var srcUrl: String? = null
 
-        fun offerImage(url: String?, score: Int) {
+        fun offerImage(url: String?, score: Int, width: Int? = null) {
             val u = url?.trim()?.takeIf { it.startsWith("http") } ?: return
             if (score > imageScore) {
                 image = u
                 imageScore = score
+                imageWidth = width?.takeIf { it > 0 }
             }
         }
 
@@ -92,7 +96,7 @@ object FeedParser {
                         if (!inItem && (name == "item" || name == "entry")) {
                             inItem = true
                             depthItem = parser.depth
-                            title = null; link = null; date = null; image = null; imageScore = -1
+                            title = null; link = null; date = null; image = null; imageScore = -1; imageWidth = null
                             html = null; desc = null; srcName = null; srcUrl = null
                         } else if (inItem) {
                             when (name) {
@@ -120,13 +124,15 @@ object FeedParser {
                                     val medium = parser.getAttributeValue(null, "medium")
                                     val type = parser.getAttributeValue(null, "type")
                                     if (medium == null || medium == "image" || type?.startsWith("image") == true) {
-                                        val w = parser.getAttributeValue(null, "width")?.toIntOrNull() ?: 600
-                                        offerImage(parser.getAttributeValue(null, "url"), 10 + minOf(w, 2000) / 100)
+                                        val width = parser.getAttributeValue(null, "width")?.toIntOrNull()
+                                        val w = width ?: 600
+                                        offerImage(parser.getAttributeValue(null, "url"), 10 + minOf(w, 2000) / 100, width)
                                     }
                                 }
                                 "media:thumbnail" -> {
-                                    val w = parser.getAttributeValue(null, "width")?.toIntOrNull() ?: 300
-                                    offerImage(parser.getAttributeValue(null, "url"), 5 + minOf(w, 2000) / 200)
+                                    val width = parser.getAttributeValue(null, "width")?.toIntOrNull()
+                                    val w = width ?: 300
+                                    offerImage(parser.getAttributeValue(null, "url"), 5 + minOf(w, 2000) / 200, width)
                                 }
                                 "enclosure" -> {
                                     if (parser.getAttributeValue(null, "type")?.startsWith("image") == true) {
@@ -170,7 +176,10 @@ object FeedParser {
                             val t = clean(title)
                             val l = link?.trim()
                             if (!t.isNullOrBlank() && !l.isNullOrBlank() && l.startsWith("http")) {
-                                items += Entry(t, l, date, image?.let(::upgradeImage), srcName?.trim(), srcUrl, snippet(desc ?: html))
+                                val shown = image?.let(::upgradeImage)
+                                // An upgraded BBC thumbnail is served at 976 px.
+                                val width = if (shown != null && shown != image) UPGRADED_WIDTH else imageWidth
+                                items += Entry(t, l, date, shown, srcName?.trim(), srcUrl, snippet(desc ?: html), width)
                             }
                         }
                     }
@@ -233,6 +242,9 @@ object FeedParser {
 
     private val NUMERIC = Regex("&#([xX]?[0-9a-fA-F]+);")
     private val WP_FOOTER = Regex("(?i)\\s*(The post .{0,300} appeared first on .*|Continue reading.*|Read more.*)$")
+
+    /** The width [upgradeImage] gives a BBC thumbnail. */
+    const val UPGRADED_WIDTH = 976
 
     /** BBC thumbnails come at 240 px; the same path serves 976 px. */
     fun upgradeImage(url: String): String =
