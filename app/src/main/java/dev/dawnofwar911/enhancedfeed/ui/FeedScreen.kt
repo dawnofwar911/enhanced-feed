@@ -172,6 +172,9 @@ import dev.dawnofwar911.enhancedfeed.feed.ReadingFont
 import dev.dawnofwar911.enhancedfeed.feed.ReadingStyle
 import dev.dawnofwar911.enhancedfeed.feed.StoryLanguage
 import dev.dawnofwar911.enhancedfeed.feed.StoryTranslator
+import dev.dawnofwar911.enhancedfeed.feed.TopStories
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material3.HorizontalDivider
 import dev.dawnofwar911.enhancedfeed.ui.theme.AtkinsonHyperlegible
 import dev.dawnofwar911.enhancedfeed.feed.FeedViewMemory
 import dev.dawnofwar911.enhancedfeed.feed.StripItem
@@ -768,13 +771,15 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                             val shown = FeedViewMemory.revealed.value.coerceAtLeast(FIRST_SCREEN).coerceAtMost(allStories.size)
                             val window = (maxOf(last, shown - 1) + REVEAL_AHEAD).coerceAtMost(allStories.lastIndex)
                             for (i in 0..window) {
+                                // The Top stories card has no picture to get ready.
+                                if (allStories[i].topStories) continue
                                 val item = allStories[i].lead
                                 if (i == 0) FeedImages.prefetch(context, item, leadW, leadH) else FeedImages.prefetch(context, item, laneW, laneH)
                             }
                             var r = shown
                             while (r < allStories.size && r <= window) {
                                 val item = allStories[r].lead
-                                if (!FeedImages.isSettled(context, item) && FeedImages.waitedMs(item) < REVEAL_TIMEOUT_MS) break
+                                if (!allStories[r].topStories && !FeedImages.isSettled(context, item) && FeedImages.waitedMs(item) < REVEAL_TIMEOUT_MS) break
                                 r++
                             }
                             if (r > FeedViewMemory.revealed.value) FeedViewMemory.revealed.value = r
@@ -869,7 +874,38 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                     key = { it.id },
                                     span = { if (it.id == stories.first().id) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane },
                                 ) { cluster ->
-                                    StoryCard(
+                                    if (cluster.topStories) {
+                                        TopStoriesCard(
+                                            cluster = cluster,
+                                            look = look,
+                                            onOpen = { host.openStory(it) },
+                                            onHide = {
+                                                val snapshot = store.snapshot()
+                                                store.hideAll(cluster.items.map { it.id })
+                                                scope.launch {
+                                                    snackbar.currentSnackbarData?.dismiss()
+                                                    val result = snackbar.showSnackbar(
+                                                        context.getString(R.string.feed_top_stories_hidden),
+                                                        actionLabel = context.getString(R.string.fold_feed_undo),
+                                                        duration = SnackbarDuration.Long,
+                                                    )
+                                                    if (result == SnackbarResult.ActionPerformed) store.restore(snapshot)
+                                                }
+                                            },
+                                            onTurnOff = {
+                                                store.setTopStoriesCard(false)
+                                                scope.launch {
+                                                    snackbar.currentSnackbarData?.dismiss()
+                                                    val result = snackbar.showSnackbar(
+                                                        context.getString(R.string.feed_top_stories_off),
+                                                        actionLabel = context.getString(R.string.fold_feed_undo),
+                                                        duration = SnackbarDuration.Long,
+                                                    )
+                                                    if (result == SnackbarResult.ActionPerformed) store.setTopStoriesCard(true)
+                                                }
+                                            },
+                                        )
+                                    } else StoryCard(
                                         cluster = cluster,
                                         look = look,
                                         allowPendingSlot = remember(cluster.id) { stories.indexOfFirst { it.id == cluster.id } in 0 until FIRST_SCREEN },
@@ -1449,8 +1485,14 @@ private fun StoryCard(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (showImage) 12.dp else 16.dp),
                 ) {
                     Icon(Icons.Rounded.Explore, contentDescription = null, tint = palette.accent, modifier = Modifier.size(16.dp))
+                    // From the Top stories pool: says so ("Top stories · Science").
+                    val label = when {
+                        !TopStories.isPool(item.sourceId) -> stringResource(R.string.feed_exploring, topic)
+                        topic.equals(TopStories.TOPIC, ignoreCase = true) -> stringResource(R.string.feed_top_stories_title)
+                        else -> stringResource(R.string.feed_top_stories_exploring, topic)
+                    }
                     Text(
-                        text = stringResource(R.string.feed_exploring, topic),
+                        text = label,
                         style = MaterialTheme.typography.labelMedium,
                         color = palette.accent,
                         maxLines = 1,
@@ -1508,6 +1550,92 @@ private fun StoryCard(
         }
         if (expanded && cluster.others.isNotEmpty()) {
             OtherCoverage(cluster.others, onOpen)
+        }
+    }
+}
+
+/**
+ * The Top stories card ([TopStories]): the biggest headlines right now, one per event, each a row
+ * with its outlet and age that opens the story. Its menu hides these headlines or turns the card
+ * off (Settings › Your feed › Topics), each with Undo.
+ */
+@Composable
+private fun TopStoriesCard(
+    cluster: FeedCluster,
+    look: FeedLook,
+    onOpen: (FeedItem) -> Unit,
+    onHide: () -> Unit,
+    onTurnOff: () -> Unit,
+) {
+    val palette = LocalFeedPalette.current
+    val shown = LocalFeedShown.current
+    var menu by remember { mutableStateOf(false) }
+    LaunchedEffect(shown) { if (!shown) menu = false }
+    Column(Modifier.fillMaxWidth().feedSurface(look, CardShape).padding(bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, top = 4.dp)) {
+            Icon(Icons.Rounded.Newspaper, contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
+            Text(
+                text = stringResource(R.string.feed_top_stories_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.text,
+                modifier = Modifier.weight(1f).padding(start = 8.dp).semantics { heading() },
+            )
+            Box {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.feed_top_stories_options), tint = palette.icon, modifier = Modifier.size(24.dp))
+                }
+                DropdownMenu(expanded = menu && shown, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.feed_top_stories_hide)) },
+                        leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
+                        onClick = {
+                            menu = false
+                            onHide()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.feed_top_stories_turn_off)) },
+                        leadingIcon = { Icon(Icons.Rounded.Block, null) },
+                        onClick = {
+                            menu = false
+                            onTurnOff()
+                        },
+                    )
+                }
+            }
+        }
+        cluster.items.forEachIndexed { i, story ->
+            if (i > 0) HorizontalDivider(color = palette.textSecondary.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 16.dp))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = stringResource(R.string.feed_open_story)) { onOpen(story) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = story.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.text,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    val favicon = remember(story.publisherSite) { FeedParser.faviconUrl(story.publisherSite) }
+                    if (favicon != null) {
+                        LogoBadge(favicon, 16.dp, padding = 1.dp)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(
+                        text = story.publisher + " \u00B7 " + timeAgo(story.publishedAt),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }

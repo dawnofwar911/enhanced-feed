@@ -27,6 +27,8 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     // Your feed › Topics / Publications / Saved stories / Muted words
     TOPICS(SettingsRoute.TOPICS, "follow following suggested chips google news", listOf("sources")),
     ADD_TOPIC(SettingsRoute.TOPICS, "add topic search google news"),
+    TOP_STORIES(SettingsRoute.TOPICS, "headlines top stories google news explore exploration discover trending", listOf("top_stories")),
+    TOP_STORIES_CARD(SettingsRoute.TOPICS, "headlines card top stories biggest news", listOf("top_stories_card")),
     PUBLICATIONS(SettingsRoute.PUBLICATIONS, "sources rss atom feed websites sites blogs built in", listOf("sources")),
     ADD_PUBLICATION(SettingsRoute.PUBLICATIONS, "add link url rss atom source"),
     OPML_IMPORT(SettingsRoute.PUBLICATIONS, "opml import feeds reader feedly inoreader move file"),

@@ -115,6 +115,9 @@ object FeedLearning {
      * capped per session.
      */
     fun scrolledPast(store: FeedStore, clusters: List<FeedCluster>) {
+        // The Top stories card is many stories at once: scrolling past it says nothing about one.
+        @Suppress("NAME_SHADOWING")
+        val clusters = clusters.filterNot { it.topStories }
         if (clusters.isEmpty()) return
         store.learn { start ->
             var model = start

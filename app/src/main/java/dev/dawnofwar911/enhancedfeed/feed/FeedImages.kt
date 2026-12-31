@@ -68,6 +68,9 @@ object FeedImages {
     private const val MAX_CACHE = 600
     private const val NONE = ""
 
+    /** Sent with every lookup: the current edition's language ([Edition.acceptLanguage]), set by FeedRepository. */
+    @Volatile var acceptLanguage: String = Edition.LEGACY.acceptLanguage
+
     private val gate = Semaphore(4)
     private val cache = ConcurrentHashMap<String, String>()
 
@@ -325,7 +328,7 @@ object FeedImages {
             c.readTimeout = 15_000
             c.instanceFollowRedirects = true
             c.setRequestProperty("User-Agent", UA)
-            c.setRequestProperty("Accept-Language", "en-GB,en;q=0.8")
+            c.setRequestProperty("Accept-Language", acceptLanguage)
             if (postBody != null) {
                 c.requestMethod = "POST"
                 c.doOutput = true

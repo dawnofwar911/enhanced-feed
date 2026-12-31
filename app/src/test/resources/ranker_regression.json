@@ -1,7 +1,7 @@
 {
   "fixture": "ranker_regression",
-  "version": 1,
-  "about": "FeedRanker.rank (with StoryClusterer): stories in, cards out. publishedAt and now are epoch millis; weights keys are FeedStore keys ('t:'+topic lowercase, 's:'+sourceId, 'p:'+publisher lowercase), missing = 1.0. Each expected card is its lead story id then the other story ids in order. 'expect' is Enhanced Feed's v1-weights ranking as of the Origami handover (Dec 2026); a change here is a deliberate ranker change.",
+  "version": 2,
+  "about": "FeedRanker.rank (with StoryClusterer): stories in, cards out. publishedAt and now are epoch millis; weights keys are FeedStore keys ('t:'+topic lowercase, 's:'+sourceId, 'p:'+publisher lowercase), missing = 1.0. Each expected card is its lead story id then the other story ids in order. 'expect' is Enhanced Feed's v1-weights ranking as of the Origami handover (Dec 2026); a change here is a deliberate ranker change. Jan 2027: a card's lead is now the outlet that published first (after picture, specialist and preferred source), so the Abu Dhabi card is led by The Guardian's earlier report.",
   "cases": [
     {
       "name": "mixed feed: clustering, dedupe, age limit, hidden, topic runs, entity cap",
@@ -186,8 +186,8 @@
       ],
       "expect": [
         [
-          "f1-bbc",
           "f1-guardian",
+          "f1-bbc",
           "f1-sky-dup"
         ],
         [
@@ -394,9 +394,9 @@
       ],
       "expect": [
         [
-          "f1-bbc",
+          "f1-guardian",
           "f1-sky-dup",
-          "f1-guardian"
+          "f1-bbc"
         ],
         [
           "spurs-1"

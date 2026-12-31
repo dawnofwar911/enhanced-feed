@@ -149,4 +149,11 @@ class EditionsTest {
         assertTrue(FeedDefaults.ALL_IDS.containsAll(FeedDefaults.sources(Edition.PL).map { it.id }))
         assertTrue(FeedDefaults.ALL_IDS.containsAll(FeedDefaults.sources(Edition.UK).map { it.id }))
     }
+
+    @Test fun acceptLanguageFollowsTheEdition() {
+        assertEquals("en-GB,en;q=0.8", Edition.UK.acceptLanguage)
+        assertEquals("en-US,en;q=0.8", Edition.US.acceptLanguage)
+        assertEquals("de,en;q=0.5", Edition.DE.acceptLanguage)
+        assertEquals("pt-BR,pt;q=0.8,en;q=0.5", Edition.BR.acceptLanguage)
+    }
 }

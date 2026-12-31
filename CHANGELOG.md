@@ -16,6 +16,26 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   sources again (it used to reuse what they said up to 10 minutes earlier). What you've seen is kept
   on the phone for 48 hours only, isn't backed up, and Reset all learning clears it.
 
+### Discover-style ranking
+- **Top stories**: Google News' own headlines and sections (world, business, technology, science,
+  film & TV, sport, health) in your edition, from Google's free public RSS. They never fill the
+  feed by themselves: they are where exploring now comes from (about one card in eight, marked
+  "Top stories · Science"), and the optional **Top stories card** groups the 3 to 5 biggest
+  headlines into one card near the top (its menu hides them or turns the card off, with Undo). A top
+  story about the same event as one of yours joins that card as more coverage. Your feed › Topics,
+  on for a new install, off on an existing one until you switch it on.
+- **Clickbait penalty**: headlines that hold back the point ("You won't believe…", "This is why…"),
+  exaggerate ("shocking", "mind-blowing"), shout in capitals, are number listicles or end in "?" or
+  "!" rank a little lower (×0.85 down to ×0.7), on the phone. Opening a story and coming straight
+  back now nudges its outlet down a little too.
+- **Who leads a story**: when several outlets cover one event, a publication about that topic (BBC
+  Sport · Formula 1 for a Formula 1 story) now leads over a general one, then your preferred
+  source, then the outlet that published first (usually the original report) instead of the newest.
+- **Neutral defaults**: a new install no longer switches on Formula 1, Premier League, Game
+  development, Electric cars and Android (or the Formula 1, games, cars and Android publications);
+  setup and Topics offer them as suggestions. Existing feeds keep exactly what they had.
+- Picture and article lookups ask for your edition's language instead of always British English.
+
 ### Fixes (1.0.1)
 - Weather (the pill and the greeting's temperature) now loads when the feed opens, comes back or
   changes screen, including right after installing or updating the app, on the cover and inner

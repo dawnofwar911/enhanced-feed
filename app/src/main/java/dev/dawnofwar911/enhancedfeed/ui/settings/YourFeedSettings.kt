@@ -39,6 +39,8 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -143,15 +145,39 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
 }
 
 /**
- * Your feed › Topics: the topics you follow as chips (tap to stop), suggestions (presets and topics
- * you switched off; tap to follow) and a field to add any topic (a Google News search).
+ * Your feed › Topics: Top stories and its card ([dev.dawnofwar911.enhancedfeed.feed.TopStories]),
+ * the topics you follow as chips (tap to stop), suggestions (presets and topics you switched off;
+ * tap to follow) and a field to add any topic (a Google News search).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TopicsSettings(navigator: SettingsNavigator) {
     val topics = rememberTopicActions()
     MarkNewSeenOnLeave(FeedSource.Kind.GOOGLE_NEWS)
+    val context = LocalContext.current
+    val store = remember { FeedStore.get(context.applicationContext) }
+    val topStories by store.topStories.collectAsState()
+    val topStoriesCard by store.topStoriesCard.collectAsState()
     PreferenceLayout(label = stringResource(R.string.fold_feed_topics_heading), onBack = navigator.back) {
+        PreferenceGroup {
+            SwitchPreference(
+                checked = topStories,
+                onCheckedChange = { store.setTopStories(it) },
+                label = stringResource(R.string.settings_top_stories),
+                description = stringResource(R.string.settings_top_stories_description),
+                icon = Icons.Rounded.Newspaper,
+                modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES),
+            )
+            SwitchPreference(
+                checked = topStories && topStoriesCard,
+                onCheckedChange = { store.setTopStoriesCard(it) },
+                label = stringResource(R.string.settings_top_stories_card),
+                description = stringResource(R.string.settings_top_stories_card_description),
+                enabled = topStories,
+                icon = Icons.Rounded.ViewAgenda,
+                modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_CARD),
+            )
+        }
         PreferenceGroup(heading = stringResource(R.string.settings_topics_following)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.TOPICS)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) { FollowingChips(topics) }

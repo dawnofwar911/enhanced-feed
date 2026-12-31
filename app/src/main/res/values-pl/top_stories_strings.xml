@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories">Najważniejsze</string>
+    <string name="settings_top_stories_description">Nagłówki z Google News w Twojej edycji, by odkrywać więcej niż Twoje źródła (mniej więcej co ósma karta, oznaczona)</string>
+    <string name="settings_top_stories_card">Karta z najważniejszymi</string>
+    <string name="settings_top_stories_card_description">Najważniejsze nagłówki chwili w jednej karcie u góry kanału</string>
+    <string name="feed_top_stories_title">Najważniejsze</string>
+    <string name="feed_top_stories_exploring">Najważniejsze · %1$s</string>
+    <string name="feed_top_stories_hide">Ukryj te nagłówki</string>
+    <string name="feed_top_stories_turn_off">Wyłącz kartę z najważniejszymi</string>
+    <string name="feed_top_stories_hidden">Nagłówki ukryte</string>
+    <string name="feed_top_stories_off">Karta z najważniejszymi wyłączona</string>
+    <string name="feed_top_stories_options">Więcej opcji dla najważniejszych</string>
+</resources>

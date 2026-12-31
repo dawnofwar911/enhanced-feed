@@ -50,6 +50,40 @@ class FeedStore private constructor(private val context: Context) {
     /** Settings › Your feed › Edition: the Google News edition and the region's built-ins. */
     val edition: StateFlow<Edition> = _edition.asStateFlow()
 
+    private val _topStories = MutableStateFlow(loadNewInstallSwitch(KEY_TOP_STORIES))
+
+    /**
+     * Settings › Your feed › Topics › Top stories ([TopStories]): Google News headlines as the
+     * exploration pool. On for a new install; off on an install from before it, until switched on.
+     */
+    val topStories: StateFlow<Boolean> = _topStories.asStateFlow()
+
+    private val _topStoriesCard = MutableStateFlow(loadNewInstallSwitch(KEY_TOP_STORIES_CARD))
+
+    /** Settings › Your feed › Topics › Top stories card: the biggest headlines in one card near the top. */
+    val topStoriesCard: StateFlow<Boolean> = _topStoriesCard.asStateFlow()
+
+    /**
+     * A switch that is on for a new install and off for an install that already had its sources
+     * before the switch existed (so an update changes nothing). Saved on first read.
+     */
+    private fun loadNewInstallSwitch(key: String): Boolean {
+        if (prefs.contains(key)) return prefs.getBoolean(key, false)
+        val on = !prefs.contains(KEY_SOURCES)
+        prefs.edit { putBoolean(key, on) }
+        return on
+    }
+
+    fun setTopStories(on: Boolean) {
+        prefs.edit { putBoolean(KEY_TOP_STORIES, on) }
+        _topStories.value = on
+    }
+
+    fun setTopStoriesCard(on: Boolean) {
+        prefs.edit { putBoolean(KEY_TOP_STORIES_CARD, on) }
+        _topStoriesCard.value = on
+    }
+
     private val _sources = MutableStateFlow(loadSources())
     val sources: StateFlow<List<FeedSource>> = _sources.asStateFlow()
 
@@ -226,6 +260,8 @@ class FeedStore private constructor(private val context: Context) {
         _translateMobileData.value = prefs.getBoolean(KEY_TRANSLATE_MOBILE_DATA, false)
         _lighterFeed.value = prefs.getBoolean(KEY_LIGHTER_FEED, false)
         _haptics.value = prefs.getBoolean(KEY_HAPTICS, true)
+        _topStories.value = prefs.getBoolean(KEY_TOP_STORIES, _topStories.value)
+        _topStoriesCard.value = prefs.getBoolean(KEY_TOP_STORIES_CARD, _topStoriesCard.value)
         _backgroundOpacity.value = prefs.getInt(KEY_BACKGROUND_OPACITY, -1)
         _units.value = loadUnits()
         _mutedWords.value = MuteWords.pruned(MuteWords.decode(prefs.getString(KEY_MUTED_WORDS, null)), System.currentTimeMillis())
@@ -679,6 +715,8 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_TRANSLATE_MOBILE_DATA = "translate_mobile_data"
         private const val KEY_LIGHTER_FEED = "lighter_feed"
         private const val KEY_HAPTICS = "haptics"
+        private const val KEY_TOP_STORIES = "top_stories"
+        private const val KEY_TOP_STORIES_CARD = "top_stories_card"
         private const val KEY_TIME_FORMAT = "time_format"
         private const val KEY_TEMPERATURE_UNIT = "temperature_unit"
         private const val KEY_BACKUP_SAVED = "backup_saved_content"
@@ -715,9 +753,15 @@ class FeedStore private constructor(private val context: Context) {
 }
 
 /**
- * Fold Launcher: the sources a new install starts with, a neutral starter set (technology,
- * science, Formula 1, football, games), plus Film & TV and Gaming topics and publications that ship
- * switched off. Every URL checked with curl.
+ * Fold Launcher: the sources a new install starts with, a neutral starter set (general news,
+ * technology, science, football), plus Top stories ([TopStories], a setting rather than a source)
+ * and topics and publications that ship switched off as suggestions: Formula 1, Premier League,
+ * Game development, Electric cars, Android, Film & TV, Gaming. First-run setup offers them as
+ * chips. Every URL checked with curl.
+ *
+ * Changed in Jan 2027 (neutral defaults): the five Google News topics and the Formula 1, games,
+ * cars and Android publications ship switched off on a new install. An install that already has a
+ * saved list keeps exactly what it had.
  *
  * Changed in Dec 2026 from a personal list: the sources added by that change ([ADDED_DEC_2026])
  * appear switched OFF on an install that already has a saved list, so an update never changes
@@ -758,7 +802,10 @@ object FeedDefaults {
         builtIn = true,
     )
 
-    /** Built-in Google News topics: in every edition, searched in that edition. */
+    /**
+     * Built-in Google News topics: in every edition, searched in that edition. Since Jan 2027 they
+     * ship switched off (suggestions in Topics and first-run setup); a saved list keeps its own.
+     */
     private val TOPICS = listOf("Formula 1", "Premier League", "Game development", "Electric cars", "Android")
 
     /**
@@ -779,17 +826,17 @@ object FeedDefaults {
      */
     private val PUBLICATIONS: List<Pair<FeedSource, Set<Edition>?>> = listOf(
         FeedSource.rss("https://feeds.bbci.co.uk/news/rss.xml", "BBC News", "UK news", "https://www.bbc.co.uk/news", builtIn = true) to UK_ONLY,
-        FeedSource.rss("https://feeds.bbci.co.uk/sport/formula1/rss.xml", "BBC Sport · Formula 1", "Formula 1", "https://www.bbc.co.uk/sport/formula1", builtIn = true) to UK_ONLY,
+        FeedSource.rss("https://feeds.bbci.co.uk/sport/formula1/rss.xml", "BBC Sport · Formula 1", "Formula 1", "https://www.bbc.co.uk/sport/formula1", builtIn = true, enabled = false) to UK_ONLY,
         BBC_FOOTBALL to UK_ONLY,
         FeedSource.rss("https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC News · Technology", "Technology", "https://www.bbc.co.uk/news/technology", builtIn = true) to UK_ONLY,
         BBC_SCIENCE to UK_ONLY,
         FeedSource.rss("https://www.theverge.com/rss/index.xml", "The Verge", "Technology", "https://www.theverge.com", builtIn = true) to null,
         FeedSource.rss("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", "Technology", "https://arstechnica.com", builtIn = true) to null,
-        FeedSource.rss("https://www.gamedeveloper.com/rss.xml", "Game Developer", "Game development", "https://www.gamedeveloper.com", builtIn = true) to null,
+        FeedSource.rss("https://www.gamedeveloper.com/rss.xml", "Game Developer", "Game development", "https://www.gamedeveloper.com", builtIn = true, enabled = false) to null,
         FeedSource.rss("https://www.gamesindustry.biz/feed", "GamesIndustry.biz", "Game development", "https://www.gamesindustry.biz", builtIn = true, enabled = false) to null,
-        FeedSource.rss("https://www.autocar.co.uk/rss", "Autocar", "Cars", "https://www.autocar.co.uk", builtIn = true) to UK_ONLY,
+        FeedSource.rss("https://www.autocar.co.uk/rss", "Autocar", "Cars", "https://www.autocar.co.uk", builtIn = true, enabled = false) to UK_ONLY,
         FeedSource.rss("https://electrek.co/feed/", "Electrek", "Electric cars", "https://electrek.co", builtIn = true, enabled = false) to null,
-        FeedSource.rss("https://www.androidpolice.com/feed/", "Android Police", "Android", "https://www.androidpolice.com", builtIn = true) to null,
+        FeedSource.rss("https://www.androidpolice.com/feed/", "Android Police", "Android", "https://www.androidpolice.com", builtIn = true, enabled = false) to null,
         FeedSource.rss("https://www.motorsport.com/rss/f1/news/", "Motorsport.com · F1", "Formula 1", "https://www.motorsport.com/f1", builtIn = true, enabled = false) to null,
         // Film & TV and Gaming (Dec 2026): shipped switched off, so an update or a new install only
         // gets them when you switch them on (an update marks them New). Every URL checked with curl.
@@ -829,9 +876,9 @@ object FeedDefaults {
     /** Whether a built-in (by id) belongs in [edition]: international ones and Google News topics always do. */
     fun availableIn(id: String, edition: Edition): Boolean = regionsOf(id)?.contains(edition) ?: true
 
-    /** The built-ins a new install in [edition] starts with: the topics, then its publications. */
+    /** The built-ins a new install in [edition] starts with: the topics (off), then its publications. */
     fun sources(edition: Edition = Edition.LEGACY): List<FeedSource> =
-        TOPICS.map { FeedSource.googleNews(it, builtIn = true, edition = edition) } +
+        TOPICS.map { FeedSource.googleNews(it, builtIn = true, enabled = false, edition = edition) } +
             TOPICS_OFF.map { FeedSource.googleNews(it, builtIn = true, enabled = false, edition = edition) } +
             PUBLICATIONS.filter { (_, regions) -> regions == null || edition in regions }.map { it.first }
 
