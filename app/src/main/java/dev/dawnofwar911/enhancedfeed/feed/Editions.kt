@@ -41,6 +41,15 @@ enum class Edition(val key: String, val country: String, val language: String, v
     /** The Google News RSS query parameters for this edition. */
     val googleNewsParams: String get() = "hl=$hl&gl=$country&ceid=$ceid"
 
+    /**
+     * The Accept-Language header for picture and article lookups: the edition first, English after
+     * ("en-GB,en;q=0.8" for the UK, "de,en;q=0.5" for Germany, "pt-BR,pt;q=0.8,en;q=0.5" for Brazil).
+     */
+    val acceptLanguage: String get() {
+        val first = if (hl.equals(language, ignoreCase = true)) language else "$hl,$language;q=0.8"
+        return if (language == "en") first else "$first,en;q=0.5"
+    }
+
     companion object {
         /** Installs from before editions: Google News UK in English and the BBC built-ins. */
         val LEGACY = UK

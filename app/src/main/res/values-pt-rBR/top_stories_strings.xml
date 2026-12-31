@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories">Principais notícias</string>
+    <string name="settings_top_stories_description">Manchetes do Google Notícias da sua edição, para explorar além das suas fontes (cerca de um cartão a cada oito, marcado)</string>
+    <string name="settings_top_stories_card">Cartão de principais notícias</string>
+    <string name="settings_top_stories_card_description">As maiores manchetes do momento em um cartão no topo do feed</string>
+    <string name="feed_top_stories_title">Principais notícias</string>
+    <string name="feed_top_stories_exploring">Principais notícias · %1$s</string>
+    <string name="feed_top_stories_hide">Ocultar estas manchetes</string>
+    <string name="feed_top_stories_turn_off">Desativar o cartão de principais notícias</string>
+    <string name="feed_top_stories_hidden">Manchetes ocultas</string>
+    <string name="feed_top_stories_off">Cartão de principais notícias desativado</string>
+    <string name="feed_top_stories_options">Mais opções para principais notícias</string>
+</resources>

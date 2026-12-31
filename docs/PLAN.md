@@ -203,6 +203,17 @@ parts were replaced:
   the launchers' feed (-1 page) picker and the README. Pairs with Enhanced Glance's origami owl and
   "Glance" label.
 
+- [x] **Discover-style ranking** (January 2027, from the Discover review): `Clickbait` (a gentle
+  headline penalty, ×0.85–0.7, tested in `ClickbaitTest`) and a small outlet penalty on a bounce;
+  `TopStories` (Google News headlines + 7 sections per `Edition`, a setting rather than a stored
+  source) as the exploration pool and an optional Top stories card at position 2; a card's lead
+  prefers a specialist RSS publication on the card's topic, then the preferred source, then the
+  earliest publisher (`ranker_regression.json` v2); neutral defaults (topics and niche publications
+  ship off on a new install, offered in setup); Accept-Language from the `Edition`. Tested in
+  `TopStoriesTest`, `FeedDefaultsTest`, `EditionsTest`.
+  Next (review order): learned freshness per topic, publisher page / Favourites, "Tell your feed",
+  Full coverage, reader mode with word count, background top-up.
+
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.
 Historical: Origami no longer has a feed, so none of this is kept in step.

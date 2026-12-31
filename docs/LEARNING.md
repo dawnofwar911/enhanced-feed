@@ -55,13 +55,17 @@ neutral, plus a timestamp, a label, pin and mute flags:
 - A story's multiplier: `e^(topic + source + outlet + entity term)`, clamped to ×⅛…×8. The entity
   term is the two strongest positive phrases plus the most negative one, clamped ±ln 3. A phrase
   ("Lando Norris") shares a signal between its tokens, so it counts as one name. Anything muted → 0
-  (hidden). Ranking stays `recency (14 h half-life) × picture × multiplier` plus clustering.
+  (hidden). Ranking stays `recency (14 h half-life) × picture × headline × multiplier` plus
+  clustering, where *headline* is the clickbait penalty (`Clickbait`: 1, ×0.85, ×0.78, at least ×0.7
+  for withheld information, exaggeration, listicles, heavy capitals, a closing "?" or "!").
+  A card's lead: a picture > a specialist (an RSS publication whose topic is the card's main topic)
+  > the preferred source and outlet > the outlet that published first.
 
 | Signal | Topic | Entity (per phrase) | Outlet | Source | Layer |
 | --- | --- | --- | --- | --- | --- |
 | Open | +0.06 | +0.05 | +0.04 | +0.02 | both |
 | Dwell (× time ÷ expected, 0 under ¼, max ×2; expected = words ÷ 230 wpm, 20 s–6 min, 60 s when unknown) | +0.05 | +0.05 | +0.03 | | both |
-| Bounce (< 6 s) | −0.03 | −0.02 | | | short |
+| Bounce (< 6 s) | −0.03 | −0.02 | −0.02 | | short |
 | Heart / un-heart | ±0.30 | ±0.25 | ±0.10 | | both |
 | Share | +0.20 | +0.20 | +0.06 | | both |
 | Save (card menu or story tab; once per story) | +0.40 | +0.30 | +0.12 | +0.04 | both |
@@ -91,7 +95,12 @@ ones gone unless 2+ never-seen stories joined the event since. Kept as `seen_sto
 
 **Exploration.** Candidates: lead has a picture, ≤ 24 h old, and its topic and every entity are
 within ±0.15 of neutral (nothing pinned or muted). Feeds of 12+ cards only. Slot 7, 15, 23…: the
-best candidate of the next topic in today's rotation that the diversity rules allow.
+best candidate of the next topic in today's rotation that the diversity rules allow. With Top
+stories on (`TopStories`: Google News headlines and sections in the edition), cards made only of
+top stories are candidates first and are labelled "Top stories · *topic*"; they show nowhere else
+(except the Top stories card), so exploring finally reaches beyond your own sources. A section's
+stories count towards the feed's own topic of that name (Technology, Science, World news, Film &
+TV), so what you learn there is shared.
 
 **Storage.** `learning_v2` in FeedStore's `fold_feed` file, one line per interest; at most 2,000
 interests (over that, the ones closest to neutral go down to 1,800; pins and mutes never), faded

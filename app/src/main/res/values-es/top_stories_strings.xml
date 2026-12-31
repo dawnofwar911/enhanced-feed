@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories">Noticias destacadas</string>
+    <string name="settings_top_stories_description">Titulares de Google News de tu edición, para explorar más allá de tus fuentes (aproximadamente una tarjeta de cada ocho, marcada)</string>
+    <string name="settings_top_stories_card">Tarjeta de noticias destacadas</string>
+    <string name="settings_top_stories_card_description">Los titulares más importantes del momento en una tarjeta cerca del principio del feed</string>
+    <string name="feed_top_stories_title">Noticias destacadas</string>
+    <string name="feed_top_stories_exploring">Noticias destacadas · %1$s</string>
+    <string name="feed_top_stories_hide">Ocultar estos titulares</string>
+    <string name="feed_top_stories_turn_off">Desactivar la tarjeta de noticias destacadas</string>
+    <string name="feed_top_stories_hidden">Titulares ocultos</string>
+    <string name="feed_top_stories_off">Tarjeta de noticias destacadas desactivada</string>
+    <string name="feed_top_stories_options">Más opciones de noticias destacadas</string>
+</resources>

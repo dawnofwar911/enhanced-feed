@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories">Topverhalen</string>
+    <string name="settings_top_stories_description">Koppen van Google Nieuws in je editie, om verder te kijken dan je eigen bronnen (ongeveer één op de acht kaarten, gemarkeerd)</string>
+    <string name="settings_top_stories_card">Kaart met topverhalen</string>
+    <string name="settings_top_stories_card_description">De grootste koppen van dit moment in één kaart bovenaan de feed</string>
+    <string name="feed_top_stories_title">Topverhalen</string>
+    <string name="feed_top_stories_exploring">Topverhalen · %1$s</string>
+    <string name="feed_top_stories_hide">Deze koppen verbergen</string>
+    <string name="feed_top_stories_turn_off">Kaart met topverhalen uitzetten</string>
+    <string name="feed_top_stories_hidden">Koppen verborgen</string>
+    <string name="feed_top_stories_off">Kaart met topverhalen uitgezet</string>
+    <string name="feed_top_stories_options">Meer opties voor topverhalen</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories">Notizie principali</string>
+    <string name="settings_top_stories_description">I titoli di Google News della tua edizione, per esplorare oltre le tue fonti (circa una scheda su otto, segnalata)</string>
+    <string name="settings_top_stories_card">Scheda Notizie principali</string>
+    <string name="settings_top_stories_card_description">I titoli più importanti del momento in una scheda in cima al feed</string>
+    <string name="feed_top_stories_title">Notizie principali</string>
+    <string name="feed_top_stories_exploring">Notizie principali · %1$s</string>
+    <string name="feed_top_stories_hide">Nascondi questi titoli</string>
+    <string name="feed_top_stories_turn_off">Disattiva la scheda Notizie principali</string>
+    <string name="feed_top_stories_hidden">Titoli nascosti</string>
+    <string name="feed_top_stories_off">Scheda Notizie principali disattivata</string>
+    <string name="feed_top_stories_options">Altre opzioni per Notizie principali</string>
+</resources>

@@ -32,10 +32,28 @@ class FeedDefaultsTest {
     @Test
     fun addedBuiltInsArriveOffOnAnExistingInstall() {
         FeedDefaults.sources().filter { it.id in FeedDefaults.ADDED_DEC_2026 }.forEach {
-            assertTrue(it.enabled)
             assertFalse(FeedDefaults.forExistingInstall(it).enabled)
         }
         val other = FeedDefaults.sources().first { it.id !in FeedDefaults.ADDED_DEC_2026 }
         assertEquals(other, FeedDefaults.forExistingInstall(other))
+    }
+
+    @Test
+    fun aNewInstallStartsNeutral() {
+        // Jan 2027: no personal topics on by default; they are suggestions in setup and Topics.
+        for (edition in Edition.entries) {
+            val sources = FeedDefaults.sources(edition)
+            val topics = sources.filter { it.kind == FeedSource.Kind.GOOGLE_NEWS }
+            assertTrue(topics.isNotEmpty())
+            assertTrue("$edition topics ship off", topics.none { it.enabled })
+            val niche = setOf("Formula 1", "Game development", "Cars", "Android", "Electric cars")
+            assertTrue("$edition niche publications ship off", sources.none { it.enabled && it.topic in niche })
+            // Something general is still on, besides Top stories.
+            assertTrue("$edition has a publication on", sources.any { it.enabled && it.kind == FeedSource.Kind.RSS })
+        }
+        // The topics are offered as chips in first-run setup (suggestions).
+        val chips = TopicChips.split(FeedDefaults.sources(Edition.UK), FeedDefaults.PRESET_TOPICS)
+        assertTrue(chips.following.isEmpty())
+        assertTrue(chips.suggested.containsAll(listOf("Formula 1", "Premier League", "Game development", "Electric cars", "Android")))
     }
 }

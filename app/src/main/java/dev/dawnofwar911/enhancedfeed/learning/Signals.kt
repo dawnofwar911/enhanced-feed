@@ -73,8 +73,11 @@ enum class Signal(
     /** Read it: scaled by [Dwell.scale] (time spent against the time the article needs). */
     DWELL(0.05, 0.05, 0.03, 0.0),
 
-    /** Came back within [Dwell.BOUNCE_MS]. */
-    BOUNCE(-0.03, -0.02, 0.0, 0.0, shortOnly = true),
+    /**
+     * Came back within [Dwell.BOUNCE_MS]. The outlet gets a small nudge down too, so outlets you
+     * keep bouncing off (often clickbait) sink a little ([dev.dawnofwar911.enhancedfeed.feed.Clickbait]).
+     */
+    BOUNCE(-0.03, -0.02, -0.02, 0.0, shortOnly = true),
 
     /** The heart ("More like this"). */
     HEART(0.30, 0.25, 0.10, 0.0),

@@ -165,9 +165,17 @@ class FeedRepository private constructor(private val context: Context) {
         val lead = cluster.lead
         if (lead.id in store.hidden.value) return false
         if (MuteWords.mutes(muteMatcher(), lead.title, lead.summary)) return false
-        if (store.sources.value.none { it.id == lead.sourceId && it.enabled }) return false
+        if (!sourceOn(lead.sourceId)) return false
         return store.weight(FeedStore.publisherKey(lead.publisher)) > 0.0
     }
+
+    /** Whether stories from [sourceId] may show: a source switched on, or Top stories while it is on. */
+    private fun sourceOn(sourceId: String): Boolean =
+        if (TopStories.isPool(sourceId)) store.topStories.value else store.sources.value.any { it.id == sourceId && it.enabled }
+
+    /** The sources a refresh fetches: those switched on, plus Top stories in the current edition when on. */
+    private fun fetchSources(): List<FeedSource> =
+        store.sources.value.filter { it.enabled } + if (store.topStories.value) TopStories.sources(store.edition.value) else emptyList()
 
     /**
      * Shows the held-back ranking. [promoteFresh] (a tap on the "New stories" pill): the cards led
@@ -247,8 +255,10 @@ class FeedRepository private constructor(private val context: Context) {
                 _state.value = publish(ranked).copy(updatedAt = time, loaded = true)
             }
         }
-        // Learning or hidden stories changed: re-rank what we have.
-        combine(store.interests, store.hidden, store.sources, store.mutedWords) { _, _, _, _ -> }
+        // Pictures and article lookups ask for the edition's language (FeedImages).
+        store.edition.onEach { FeedImages.acceptLanguage = it.acceptLanguage }.launchIn(scope)
+        // Learning, hidden stories or Top stories changed: re-rank what we have.
+        combine(store.interests, store.hidden, store.sources, store.mutedWords, store.topStoriesCard) { _, _, _, _, _ -> }
             .drop(1)
             .onEach {
                 val ranked = withContext(Dispatchers.Default) { rerank(raw) }
@@ -257,6 +267,14 @@ class FeedRepository private constructor(private val context: Context) {
             .launchIn(scope)
         // Sources changed in settings: refresh next time the feed shows.
         store.sources.drop(1).onEach { sourcesChanged = true }.launchIn(scope)
+        // Top stories switched on fetches them next time; switched off, their stories go at once.
+        store.topStories.drop(1).onEach { on ->
+            if (on) {
+                sourcesChanged = true
+            } else {
+                _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
+            }
+        }.launchIn(scope)
         // Strip cards switched on or off: load the strip again now (cheap), not on the next full refresh.
         store.strip.drop(1).onEach {
             stripJob?.cancel()
@@ -282,12 +300,17 @@ class FeedRepository private constructor(private val context: Context) {
      */
     private fun rerank(items: List<FeedItem>): FeedFreshness.Result {
         val enabled = store.sources.value.filter { it.enabled }.mapTo(HashSet()) { it.id }
+        val top = store.topStories.value
         val now = System.currentTimeMillis()
         // Settings › Your feed › Muted words: a story whose title or summary has one never shows.
         val muted = MuteWords.matcher(store.mutedWords.value, now)
-        val shown = items.filter { it.sourceId in enabled && !MuteWords.mutes(muted, it.title, it.summary) }
-        val ranked = FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value)
-        return FeedFreshness.order(ranked, seenAtView)
+        val shown = items.filter {
+            (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId))) && !MuteWords.mutes(muted, it.title, it.summary)
+        }
+        val ranked = FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value, now, topStoriesCard = top && store.topStoriesCard.value)
+        // The Top stories card isn't a story you've seen or not: it keeps its place among the new cards.
+        val card = ranked.firstOrNull { it.topStories }
+        return TopStories.place(FeedFreshness.order(if (card == null) ranked else ranked - card, seenAtView), card)
     }
 
     /**
@@ -307,14 +330,15 @@ class FeedRepository private constructor(private val context: Context) {
         _state.value = _state.value.copy(refreshing = true)
         refreshJob = scope.launch {
             val stripLoad = async { runCatching { FeedStrip.load(context, store.strip.value, previousWeather = shownWeather()) }.getOrNull() }
-            val enabledSources = store.sources.value.filter { it.enabled }
+            val enabledSources = fetchSources()
             val failures = java.util.concurrent.ConcurrentHashMap<String, String>()
             val failedIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
             // A pull to refresh asks the sources again unless they answered in the last minute (the
             // 10-minute reuse made a pull soon after the last one return exactly the same stories).
             val maxAge = if (userInitiated) USER_REFRESH_MAX_AGE_MS else SOURCE_MAX_AGE_MS
             val fetched = fetchAll(enabledSources, failures, failedIds, maxAge)
-            store.noteFetch(enabledSources.map { it.id }, failedIds)
+            // Top stories aren't in the sources list, so the health check doesn't track them.
+            store.noteFetch(enabledSources.map { it.id }.filterNot(TopStories::isPool), failedIds.filterNot(TopStories::isPool))
             val strip = stripLoad.await()?.let { acceptStrip(it) }
             noteRefresh(enabledSources.size, fetched.size, failures, userInitiated)
             val newIds = if (fetched.isNotEmpty()) PendingStories.newStories(raw, fetched) else emptySet()
