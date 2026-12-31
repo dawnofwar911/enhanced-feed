@@ -7,6 +7,19 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+### Updates sheet: what changed since your build
+- **About › Updates › Download and install** now opens an **Updates** sheet first, like Origami's:
+  "Build #390 → #394" (or "1.0.0 → 1.1.0" between stable releases), then a card for every commit
+  between your build and the new one, newest first, merges included: the commit title, "by
+  <author> • <short commit> • <age>" and its first body line in grey. Tap a card to open the commit
+  on GitHub. **Cancel** or **Download update** (download, checks and install are unchanged).
+- The list comes from GitHub's public compare API (no account): your build's commit against the
+  offered nightly's, or release tags on the Stable channel. It is cached, so opening the sheet again
+  costs nothing. When GitHub's limit is reached, you're offline or it's a build of your own, the
+  sheet shows the build numbers and the release notes instead, with a line saying why.
+- The sheet's new text in German, French, Spanish, Italian, Brazilian Portuguese, Dutch and Polish
+  is a machine translation (corrections welcome).
+
 ### Fixes
 - The three-dot menu's **Settings** now always opens the settings home. Opened over the launcher's
   -1 page it could come back on the page you last left open (say Look › Glass & wallpaper) if
