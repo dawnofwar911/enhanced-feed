@@ -81,6 +81,14 @@ per session (open → close). Once a story has been passed in two sessions, its 
 the gentle "scrolled past" nudge, at most 6 times a session and once per key, so a fast scroll or one
 dull session can't sink everything. Opened stories never count.
 
+**Seen stories (Discover-style refreshes, separate from the learning).** A card on screen for
+≥ 1 s counts as *seen* (once per view; a pull to refresh starts a new view), whether or not it then
+scrolls off, and an opened story as *opened*. This teaches the learning nothing: it only decides
+the order after a refresh (`FeedFreshness`): never-seen cards first, seen ones below a "Seen
+earlier" line (at most 10, more when there is little new), dropped after 3 impressions, opened
+ones gone unless 2+ never-seen stories joined the event since. Kept as `seen_stories` (48 h, at most
+1,500 stories) on the phone only: not in backups or debug reports; Reset all learning clears it.
+
 **Exploration.** Candidates: lead has a picture, ≤ 24 h old, and its topic and every entity are
 within ±0.15 of neutral (nothing pinned or muted). Feeds of 12+ cards only. Slot 7, 15, 23…: the
 best candidate of the next topic in today's rotation that the diversity rules allow.

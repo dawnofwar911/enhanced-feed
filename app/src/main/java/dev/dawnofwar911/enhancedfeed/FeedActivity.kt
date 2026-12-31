@@ -257,7 +257,8 @@ class FeedActivity : ComponentActivity(), FeedHost {
             FeedImages.forgetLayouts()
             repository.clearStoryHold()
             repository.scrolledDown = false
-            repository.applyPending()
+            // A new view: what you saw last time goes below the new stories (FeedFreshness).
+            repository.startNewView()
             scope.launch { runCatching { gridState.scrollToItem(0) } }
         }
         shownState.value = true

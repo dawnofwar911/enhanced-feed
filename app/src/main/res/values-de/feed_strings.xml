@@ -35,6 +35,8 @@
     <string name="fold_feed_offline">Offline · gespeicherte Artikel</string>
     <string name="fold_feed_updated">Aktualisiert %1$s</string>
     <string name="fold_feed_caught_up">Du bist auf dem neuesten Stand</string>
+    <string name="feed_seen_earlier">Bereits gesehen</string>
+    <string name="feed_caught_up_detail">Keine neuen Meldungen seit deinem letzten Besuch. Zum erneuten Prüfen nach unten ziehen.</string>
     <string name="fold_feed_live">Live</string>
     <string name="fold_feed_today_at">Heute %1$s</string>
     <string name="fold_feed_tomorrow_at">Morgen %1$s</string>

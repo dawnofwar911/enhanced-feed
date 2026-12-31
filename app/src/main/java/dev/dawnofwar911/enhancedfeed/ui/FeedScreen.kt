@@ -190,6 +190,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.delay
+import dev.dawnofwar911.enhancedfeed.learning.ImpressionTracker
+import dev.dawnofwar911.enhancedfeed.feed.SeenDivider
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -549,14 +551,20 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                     val shown = minOf(bottom, item.offset.y + height) - maxOf(top, item.offset.y)
                     key.takeIf { shown * 2 >= minOf(height, bottom - top) }
                 }
-            }.collect { visible ->
+            }.collectLatest { visible ->
                 val clusters = repo.state.value.items
                 val ids = clusters.mapTo(HashSet()) { it.id }
                 val passed = FeedLearning.impressions.update(visible.filterTo(HashSet()) { it in ids }, SystemClock.elapsedRealtime())
+                val byId = clusters.associateBy { it.id }
                 if (passed.isNotEmpty()) {
-                    val byId = clusters.associateBy { it.id }
                     FeedLearning.scrolledPast(store, passed.mapNotNull { byId[it] })
                 }
+                // Discover-style refreshes: a card on screen for a second counts as seen
+                // (FeedFreshness), checked again once the screen has sat still that long.
+                FeedLearning.shown(store, FeedLearning.impressions.takeShown(SystemClock.elapsedRealtime()).mapNotNull { byId[it] })
+                delay(ImpressionTracker.MIN_VISIBLE_MS + 50L)
+                val current = repo.state.value.items.associateBy { it.id }
+                FeedLearning.shown(store, FeedLearning.impressions.takeShown(SystemClock.elapsedRealtime()).mapNotNull { current[it] })
             }
         }
 
@@ -571,7 +579,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
             }
             val headerCount = if (repo.state.value.strip.isNotEmpty() || (store.strip.value.savedPill && store.saved.value.isNotEmpty())) 3 else 2
             val index = when {
-                storyIndex >= 0 -> headerCount + storyIndex
+                storyIndex >= 0 -> headerCount + storyIndex + SeenDivider.rowsBefore(items, repo.state.value.seenIds, storyIndex)
                 key == "header" -> 0
                 key == "strip" -> 1
                 key == "foryou" -> headerCount - 1
@@ -840,35 +848,52 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                 StatusCard(state = state, look = look, onRetry = { repo.refresh() }, onCustomise = host::openSettings)
                             }
                         } else {
-                            items(
-                                items = stories,
-                                key = { it.id },
-                                span = { if (it.id == stories.first().id) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane },
-                            ) { cluster ->
-                                StoryCard(
-                                    cluster = cluster,
-                                    look = look,
-                                    allowPendingSlot = remember(cluster.id) { stories.indexOfFirst { it.id == cluster.id } in 0 until FIRST_SCREEN },
-                                    lead = cluster.id == stories.first().id,
-                                    fresh = cluster.id in freshIds,
-                                    wide = wide,
-                                    liked = cluster.items.any { it.id in liked },
-                                    saved = cluster.lead.id in savedKeys || cluster.lead.link in savedKeys,
-                                    reading = reading,
-                                    light = light,
-                                    onOpen = { host.openStory(it) },
-                                    onLike = {
-                                        haptics.toggle(cluster.items.none { it.id in store.liked.value })
-                                        toggleLike(cluster)
-                                    },
-                                    onShare = {
-                                        FeedLearning.shared(store, cluster.lead)
-                                        shareStory(host, cluster.lead)
-                                    },
-                                    onReact = { react(cluster, it) },
-                                    translation = translations[cluster.id],
-                                    appLanguage = appLocale.toLanguageTag(),
-                                )
+                            // Discover-style refreshes (FeedFreshness): what you haven't seen first; what
+                            // you saw before sits below a "Seen earlier" line, or, when nothing is new,
+                            // under a "You're all caught up" line at the top.
+                            val split = SeenDivider.at(stories, state.seenIds)
+                            if (split == 0) {
+                                item(key = "caughtup", span = StaggeredGridItemSpan.FullLine) {
+                                    SeenLine(caughtUp = true)
+                                }
+                            }
+                            val groups = if (split != null && split > 0) listOf(stories.subList(0, split), stories.subList(split, stories.size)) else listOf(stories)
+                            groups.forEachIndexed { g, group ->
+                                if (g == 1) {
+                                    item(key = "seendivider", span = StaggeredGridItemSpan.FullLine) {
+                                        SeenLine(caughtUp = false)
+                                    }
+                                }
+                                items(
+                                    items = group,
+                                    key = { it.id },
+                                    span = { if (it.id == stories.first().id) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane },
+                                ) { cluster ->
+                                    StoryCard(
+                                        cluster = cluster,
+                                        look = look,
+                                        allowPendingSlot = remember(cluster.id) { stories.indexOfFirst { it.id == cluster.id } in 0 until FIRST_SCREEN },
+                                        lead = cluster.id == stories.first().id,
+                                        fresh = cluster.id in freshIds,
+                                        wide = wide,
+                                        liked = cluster.items.any { it.id in liked },
+                                        saved = cluster.lead.id in savedKeys || cluster.lead.link in savedKeys,
+                                        reading = reading,
+                                        light = light,
+                                        onOpen = { host.openStory(it) },
+                                        onLike = {
+                                            haptics.toggle(cluster.items.none { it.id in store.liked.value })
+                                            toggleLike(cluster)
+                                        },
+                                        onShare = {
+                                            FeedLearning.shared(store, cluster.lead)
+                                            shareStory(host, cluster.lead)
+                                        },
+                                        onReact = { react(cluster, it) },
+                                        translation = translations[cluster.id],
+                                        appLanguage = appLocale.toLanguageTag(),
+                                    )
+                                }
                             }
                             if (gated) {
                                 item(key = "more", span = StaggeredGridItemSpan.FullLine) {
@@ -1855,6 +1880,38 @@ private fun StatusCard(state: FeedRepository.State, look: FeedLook, onRetry: () 
                 Spacer(Modifier.height(12.dp))
                 FilledTonalButton(onClick = onCustomise) { Text(stringResource(R.string.fold_feed_customise)) }
             }
+        }
+    }
+}
+
+/**
+ * The line between new cards and cards you saw before ([FeedFreshness]): "Seen earlier", or at the
+ * top "You're all caught up" when nothing is new since you last looked.
+ */
+@Composable
+private fun SeenLine(caughtUp: Boolean) {
+    val palette = LocalFeedPalette.current
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).height(1.dp).background(palette.textSecondary.copy(alpha = 0.35f)))
+            Text(
+                text = stringResource(if (caughtUp) R.string.fold_feed_caught_up else R.string.feed_seen_earlier),
+                style = MaterialTheme.typography.labelLarge.withShadow(backdropShadow()),
+                color = palette.textSecondary,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            Box(Modifier.weight(1f).height(1.dp).background(palette.textSecondary.copy(alpha = 0.35f)))
+        }
+        if (caughtUp) {
+            Text(
+                text = stringResource(R.string.feed_caught_up_detail),
+                style = MaterialTheme.typography.bodySmall.withShadow(backdropShadow()),
+                color = palette.textSecondary,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
     }
 }

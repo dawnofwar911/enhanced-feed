@@ -36,6 +36,8 @@
     <string name="fold_feed_offline">Hors ligne · articles enregistrés</string>
     <string name="fold_feed_updated">Mis à jour %1$s</string>
     <string name="fold_feed_caught_up">Vous êtes à jour</string>
+    <string name="feed_seen_earlier">Déjà vus</string>
+    <string name="feed_caught_up_detail">Aucun nouvel article depuis votre dernière visite. Tirez vers le bas pour vérifier à nouveau.</string>
     <string name="fold_feed_live">En direct</string>
     <string name="fold_feed_today_at">Aujourd’hui %1$s</string>
     <string name="fold_feed_tomorrow_at">Demain %1$s</string>

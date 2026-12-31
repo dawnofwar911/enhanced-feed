@@ -36,6 +36,8 @@
     <string name="fold_feed_offline">Sin conexión · noticias guardadas</string>
     <string name="fold_feed_updated">Actualizado %1$s</string>
     <string name="fold_feed_caught_up">Estás al día</string>
+    <string name="feed_seen_earlier">Vistas antes</string>
+    <string name="feed_caught_up_detail">No hay noticias nuevas desde tu última visita. Desliza hacia abajo para volver a comprobarlo.</string>
     <string name="fold_feed_live">En directo</string>
     <string name="fold_feed_today_at">Hoy %1$s</string>
     <string name="fold_feed_tomorrow_at">Mañana %1$s</string>

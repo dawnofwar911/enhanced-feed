@@ -61,6 +61,14 @@ class FeedStore private constructor(private val context: Context) {
     private val _hidden = MutableStateFlow(loadHidden())
     val hidden: StateFlow<Set<String>> = _hidden.asStateFlow()
 
+    private val _seen = MutableStateFlow(SeenStories.decode(prefs.getString(KEY_SEEN, null), System.currentTimeMillis()))
+
+    /**
+     * Stories seen (a second or more on screen) and opened, for Discover-style refreshes
+     * ([FeedFreshness]); forgotten after 48 h. On the phone only: not in backups or debug reports.
+     */
+    val seen: StateFlow<SeenStories> = _seen.asStateFlow()
+
     private val _liked = MutableStateFlow(loadLiked())
 
     /** Stories whose heart is on ("More like this"). */
@@ -439,12 +447,39 @@ class FeedStore private constructor(private val context: Context) {
 
     fun unmute(key: String) = learn { it.mute(key, false, System.currentTimeMillis()) }
 
-    /** "Reset all learning": every interest, pin and mute, plus hidden and liked stories. */
+    /** "Reset all learning": every interest, pin and mute, plus hidden, liked and seen stories. */
     fun resetLearning() {
         saveInterests(InterestModel())
         saveHidden(emptySet())
+        clearSeen()
         prefs.edit().remove(KEY_LIKED).apply()
         _liked.value = emptySet()
+    }
+
+    // ---- Seen stories (Discover-style refreshes) ----
+
+    private fun saveSeen(change: (SeenStories) -> SeenStories) {
+        synchronized(this) {
+            val old = _seen.value
+            val next = change(old)
+            if (next === old) return
+            prefs.edit().putString(KEY_SEEN, next.encode()).apply()
+            _seen.value = next
+        }
+    }
+
+    /** Each card of [cards] (its story ids) was on screen for a second or more. */
+    fun recordSeen(cards: Collection<Collection<String>>) =
+        saveSeen { it.recordImpressions(cards, System.currentTimeMillis()) }
+
+    /** [ids] were opened. */
+    fun recordOpened(ids: Collection<String>) = saveSeen { it.recordOpened(ids, System.currentTimeMillis()) }
+
+    fun clearSeen() {
+        synchronized(this) {
+            prefs.edit().remove(KEY_SEEN).apply()
+            _seen.value = SeenStories()
+        }
     }
 
     // ---- Hidden stories ----
@@ -628,6 +663,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_WEIGHTS = "weights"
         private const val KEY_LEARNING = "learning_v2"
         private const val KEY_HIDDEN = "hidden"
+        private const val KEY_SEEN = "seen_stories"
         private const val KEY_LIKED = "liked"
         private const val KEY_STRIP_FOOTBALL = "strip_football"
         private const val KEY_STRIP_F1 = "strip_f1"
