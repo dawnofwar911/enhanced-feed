@@ -22,6 +22,7 @@ import dev.dawnofwar911.enhancedfeed.learning.ImpressionTracker
 import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
 import dev.dawnofwar911.enhancedfeed.learning.Signal
 import dev.dawnofwar911.enhancedfeed.learning.StoryKeys
+import dev.dawnofwar911.enhancedfeed.learning.StorySubjects
 import dev.dawnofwar911.enhancedfeed.learning.WhyThis
 
 /**
@@ -105,9 +106,24 @@ object FeedLearning {
         store.hide(item.id)
     }
 
-    /** "Why this story?" for a card. */
-    fun why(store: FeedStore, cluster: FeedCluster): String =
-        WhyThis.text(keys(store, cluster.lead), store.interests.value, now(), cluster.exploring)
+    /** "Why this story?" for a card, as reasons the feed words in the app's language. */
+    fun why(store: FeedStore, cluster: FeedCluster): List<WhyThis.Reason> =
+        WhyThis.reasons(keys(store, cluster.lead), store.interests.value, now(), cluster.exploring, TopStories.isPool(cluster.lead.sourceId))
+
+    /**
+     * What a card's menu offers to follow or mute ([StorySubjects]): the story's strongest entity
+     * and its topic (not "Top stories", which is a source rather than an interest).
+     */
+    fun subjects(store: FeedStore, item: FeedItem): List<StorySubjects.Subject> =
+        StorySubjects.of(keys(store, item), store.interests.value, now(), skipTopic = item.topic.trim().equals(TopStories.TOPIC, ignoreCase = true))
+
+    /** "Follow X" / "Following ✓" from a card's menu: pins (or unpins) it, as Your interests does. */
+    fun follow(store: FeedStore, subject: StorySubjects.Subject, on: Boolean) =
+        store.learn { StorySubjects.follow(it, subject, on, now()) }
+
+    /** "Not interested in X" from a card's menu: mutes it, so its stories stop showing. */
+    fun notInterested(store: FeedStore, subject: StorySubjects.Subject) =
+        store.learn { StorySubjects.mute(it, subject, now()) }
 
     /**
      * Cards that just scrolled off after a second or more on screen, unopened ([ImpressionTracker]):

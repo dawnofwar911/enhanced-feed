@@ -211,6 +211,13 @@ parts were replaced:
   earliest publisher (`ranker_regression.json` v2); neutral defaults (topics and niche publications
   ship off on a new install, offered in setup); Accept-Language from the `Edition`. Tested in
   `TopStoriesTest`, `FeedDefaultsTest`, `EditionsTest`.
+- [x] **Discover-style cards** (January 2027, review items B1, C1, B4 localising): Follow /
+  Following ✓ / Not interested in the story's strongest entity and topic in the card menu
+  (`StorySubjects`, tested in `StorySubjectsTest`), the site item renamed "Don't show stories from";
+  small or unsized feed pictures swapped for the article's bigger og:image, read with its width and
+  `max-image-preview` (`PictureSize`, `PictureSizeTest`), and a square-thumbnail card layout for
+  pictures that stay small (`PictureSize.Layout`, decided at first look like before); `WhyThis`
+  reasons and `TimeAgo` localised in all 8 languages.
   Next (review order): learned freshness per topic, publisher page / Favourites, "Tell your feed",
   Full coverage, reader mode with word count, background top-up.
 

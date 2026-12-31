@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/discover_strings.xml; corrections welcome -->
+<resources>
+    <string name="feed_follow">Obserwuj: %1$s</string>
+    <string name="feed_following">Obserwujesz: %1$s ✓</string>
+    <string name="feed_not_interested_in">Nie interesuje mnie: %1$s</string>
+    <string name="feed_done_follow">Obserwujesz teraz: %1$s</string>
+    <string name="feed_done_unfollow">Nie obserwujesz już: %1$s</string>
+    <string name="feed_done_not_interested">Nie zobaczysz już artykułów o: %1$s</string>
+    <string name="why_follow">Bo obserwujesz: %1$s</string>
+    <string name="why_read_about">Bo czytasz o: %1$s</string>
+    <string name="why_often_read">Bo często czytasz: %1$s</string>
+    <string name="why_latest_from">Najnowsze z: %1$s, jednego z Twoich źródeł</string>
+    <string name="why_top_stories">Z najważniejszych: nagłówki spoza Twoich źródeł</string>
+    <string name="feed_time_now">teraz</string>
+    <string name="feed_time_minutes">%1$d min</string>
+    <string name="feed_time_hours">%1$d godz.</string>
+    <string name="feed_time_days">%1$d d.</string>
+</resources>

@@ -526,6 +526,7 @@ class FeedRepository private constructor(private val context: Context) {
             // A story without a date counts as an hour old.
             publishedAt = e.publishedAt?.coerceAtMost(now) ?: (now - 3_600_000L),
             imageUrl = e.imageUrl,
+            imageWidth = e.imageWidth,
             fromGoogleNews = google,
             // A Google News description is only the headline and the outlet again.
             summary = if (google) null else e.summary?.takeUnless { similar(it, title) },

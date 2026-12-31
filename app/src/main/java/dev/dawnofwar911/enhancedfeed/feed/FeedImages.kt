@@ -54,6 +54,11 @@ import org.json.JSONObject
  *   og:image. The lookup is capped at [GNEWS_PER_HOUR] per hour and stops for 6 h after Google
  *   refuses one (HTTP 429 or its "sorry" page), so the phone never hammers Google.
  *
+ * - RSS stories whose feed picture is small or of unknown width ([PictureSize.wantsUpgrade]): the
+ *   article's own og:image when it is bigger ([upgrade]), read in the same `<head>` fetch with its
+ *   width and `max-image-preview`, which decide whether the card gets the large or the thumbnail
+ *   layout ([PictureSize]).
+ *
  * Results are cached on disk per story (= per link), "no picture" too, except a Google News
  * lookup that failed before reaching the publisher, which is retried after half an hour.
  */
@@ -73,6 +78,12 @@ object FeedImages {
 
     private val gate = Semaphore(4)
     private val cache = ConcurrentHashMap<String, String>()
+
+    /**
+     * What the article's `<head>` decided, per story: "L" (large) or "S" (small), then a tab and the
+     * picture to show instead of the feed's ("" keeps the feed's). On disk next to [cache].
+     */
+    private val sizes = ConcurrentHashMap<String, String>()
 
     /** Publisher URLs behind Google News links, for sharing the real article. In memory only. */
     private val articles = ConcurrentHashMap<String, String>()
@@ -110,8 +121,9 @@ object FeedImages {
     fun prefetch(context: Context, item: FeedItem, widthPx: Int, heightPx: Int) {
         requestedAt.putIfAbsent(item.id, SystemClock.elapsedRealtime())
         if (item.id in settledIds || inFlight.containsKey(item.id)) return
-        val known = item.imageUrl ?: cached(context, item)
-        if (known == NONE || (known == null && !mayFind(context, item))) {
+        // A small feed picture: the article's bigger one is looked up first (resolve).
+        val known = if (mayUpgrade(context, item)) null else bestUrl(context, item)
+        if (known == NONE || (known == null && !mayFind(context, item) && !mayUpgrade(context, item))) {
             markSettled(item.id)
             return
         }
@@ -156,12 +168,43 @@ object FeedImages {
 
     // ---- Card layout, decided once per story ----
 
-    /** Whether each story's card was first shown with a picture slot, so it never changes shape. */
-    private val layouts = ConcurrentHashMap<String, Boolean>()
+    /** Each story card's shape the first time it showed ([PictureSize.Layout]), so it never changes shape. */
+    private val layouts = ConcurrentHashMap<String, PictureSize.Layout>()
 
-    fun layoutFor(id: String): Boolean? = layouts[id]
+    fun layoutFor(id: String): PictureSize.Layout? = layouts[id]
 
-    fun rememberLayout(id: String, withPicture: Boolean): Boolean = layouts.putIfAbsent(id, withPicture) ?: withPicture
+    fun rememberLayout(id: String, layout: PictureSize.Layout): PictureSize.Layout = layouts.putIfAbsent(id, layout) ?: layout
+
+    /**
+     * Whether the story's picture is big enough for the large layout: what its article's `<head>`
+     * said, else the feed's width (unknown counts as large, as before), else null while a bigger
+     * picture may still be found.
+     */
+    fun isLarge(context: Context, item: FeedItem): Boolean? {
+        ensureLoaded(context)
+        sizes[item.id]?.let { return it.startsWith("L") }
+        if (mayUpgrade(context, item)) return null
+        return if (item.imageUrl != null) PictureSize.largeFromFeed(item.imageWidth) else true
+    }
+
+    /** The picture to show now without any network: the article's bigger one when found, the feed's, or a looked-up one. */
+    fun bestUrl(context: Context, item: FeedItem): String? {
+        ensureLoaded(context)
+        sizes[item.id]?.substringAfter('\t', "")?.takeIf { it.isNotEmpty() }?.let { return it }
+        return item.imageUrl ?: cache[item.id]
+    }
+
+    /** Whether a small (or unknown-width) RSS feed picture still has its article to check for a bigger one. */
+    fun mayUpgrade(context: Context, item: FeedItem): Boolean {
+        if (item.imageUrl == null || item.fromGoogleNews || !PictureSize.wantsUpgrade(item.imageWidth)) return false
+        ensureLoaded(context)
+        return !sizes.containsKey(item.id)
+    }
+
+    private fun noteSize(context: Context, id: String, large: Boolean, replacement: String?) {
+        sizes[id] = (if (large) "L" else "S") + "\t" + replacement.orEmpty()
+        persistSoon(context)
+    }
 
     /** The feed went back to the top with a fresh list: cards may be laid out afresh. */
     fun forgetLayouts() = layouts.clear()
@@ -187,16 +230,17 @@ object FeedImages {
     fun shareLink(item: FeedItem): String = articles[item.id] ?: oldStyleArticle(item.link) ?: item.link
 
     suspend fun resolve(context: Context, item: FeedItem): String? {
-        item.imageUrl?.let { return it }
+        if (item.imageUrl != null) return if (mayUpgrade(context, item)) upgrade(context, item) else bestUrl(context, item)
         ensureLoaded(context)
         cache[item.id]?.let { return it.ifEmpty { null } }
         return gate.withPermit {
             cache[item.id]?.let { return@withPermit it.ifEmpty { null } }
             var article: String? = null
+            var head: PictureSize.Head? = null
             val found = try {
                 withContext(Dispatchers.IO) {
                     article = if (item.fromGoogleNews) decodeGoogleNews(item.link) else item.link
-                    article?.let { ogImage(it) }
+                    article?.let { a -> pageHead(a).also { head = it }.image }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -211,11 +255,36 @@ object FeedImages {
             // A Google News story whose publisher was never reached is retried later; anything else is final.
             if (found != null || !item.fromGoogleNews || publisherUrl != null) {
                 cache[item.id] = found ?: NONE
+                if (found != null) noteSize(context, item.id, PictureSize.pick(null, null, head ?: PictureSize.Head(found, null, null)).large, null)
                 persistSoon(context)
             } else {
                 failedAt[item.id] = System.currentTimeMillis()
             }
             found
+        }
+    }
+
+    /**
+     * A feed picture that is small or of unknown width: reads the article's `<head>` once and keeps
+     * its picture when bigger ([PictureSize.pick]); either way the answer (large or small) is cached.
+     */
+    private suspend fun upgrade(context: Context, item: FeedItem): String? {
+        val feedUrl = item.imageUrl ?: return null
+        return gate.withPermit {
+            sizes[item.id]?.let { return@withPermit bestUrl(context, item) }
+            val head = try {
+                withContext(Dispatchers.IO) { pageHead(item.link) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.d(TAG, "picture upgrade failed: ${e.javaClass.simpleName}")
+                null
+            }
+            val choice = PictureSize.pick(feedUrl, item.imageWidth, head ?: PictureSize.Head(null, null, null))
+            // A page that couldn't be read leaves the feed's picture, sized by its own width.
+            val large = if (head == null) PictureSize.largeFromFeed(item.imageWidth) else choice.large
+            noteSize(context, item.id, large, choice.url?.takeIf { it != feedUrl })
+            choice.url ?: feedUrl
         }
     }
 
@@ -295,24 +364,21 @@ object FeedImages {
     /** Google said no (429, 403 or its "sorry" page): back off. */
     private class RefusedException(message: String) : IOException(message)
 
-    private val OG = listOf(
-        Regex("""<meta[^>]+property=["']og:image(?::secure_url|:url)?["'][^>]+content=["']([^"']+)["']""", RegexOption.IGNORE_CASE),
-        Regex("""<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url|:url)?["']""", RegexOption.IGNORE_CASE),
-        Regex("""<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']""", RegexOption.IGNORE_CASE),
-        Regex("""<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image(?::src)?["']""", RegexOption.IGNORE_CASE),
-        Regex("""<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']""", RegexOption.IGNORE_CASE),
-    )
-
-    private fun ogImage(url: String): String? {
+    /**
+     * The article's `<head>` ([PictureSize.parseHead]): its picture as a full URL (site logos and
+     * Google's own images left out), the picture's width and `max-image-preview`.
+     */
+    private fun pageHead(url: String): PictureSize.Head {
         val html = http(url, null, MAX_HTML, stopAfter = "</head>")
-        val raw = OG.firstNotNullOfOrNull { it.find(html)?.groupValues?.get(1) } ?: return null
-        val clean = raw.replace("&amp;", "&").replace("&#038;", "&").trim()
-        if (clean.contains("googleusercontent.com") && url.contains("news.google.com")) return null
+        val head = PictureSize.parseHead(html)
+        val clean = head.image ?: return head
+        if (clean.contains("googleusercontent.com") && url.contains("news.google.com")) return head.copy(image = null)
         // Site logos stand in for a missing picture on some pages; a card is better without them.
-        if (LOGO.containsMatchIn(clean.substringBefore('?'))) return null
-        return runCatching { URL(URL(url), clean).toString() }.getOrNull()
+        if (LOGO.containsMatchIn(clean.substringBefore('?'))) return head.copy(image = null)
+        val full = runCatching { URL(URL(url), clean).toString() }.getOrNull()
             ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
-            ?.let(FeedParser::upgradeImage)
+        val upgraded = full?.let(FeedParser::upgradeImage)
+        return head.copy(image = upgraded, width = if (upgraded != null && upgraded != full) FeedParser.UPGRADED_WIDTH else head.width)
     }
 
     private val LOGO = Regex("""(?i)(logo|favicon|default[-_]?(share|og|image)|placeholder)[^/]*\.(png|svg|jpe?g|webp)$""")
@@ -389,6 +455,8 @@ object FeedImages {
     // the first 256 KB of Google's page and the lookup always failed.
     private fun file(context: Context) = File(context.cacheDir, "fold_feed_images_v2.json")
 
+    private fun sizesFile(context: Context) = File(context.cacheDir, "fold_feed_image_sizes_v1.json")
+
     private fun ensureLoaded(context: Context) {
         if (loaded) return
         synchronized(this) {
@@ -398,6 +466,13 @@ object FeedImages {
                 if (f.exists()) {
                     val o = JSONObject(f.readText())
                     o.keys().forEach { cache[it] = o.optString(it) }
+                }
+            }
+            runCatching {
+                val f = sizesFile(context)
+                if (f.exists()) {
+                    val o = JSONObject(f.readText())
+                    o.keys().forEach { sizes[it] = o.optString(it) }
                 }
             }
             loaded = true
@@ -415,6 +490,11 @@ object FeedImages {
             val o = JSONObject()
             entries.forEach { o.put(it.key, it.value) }
             file(context).writeText(o.toString())
+        }
+        runCatching {
+            val o = JSONObject()
+            sizes.entries.toList().takeLast(MAX_CACHE).forEach { o.put(it.key, it.value) }
+            sizesFile(context).writeText(o.toString())
         }
     }
 }

@@ -13,7 +13,7 @@
     <string name="fold_feed_more_options">Meer opties</string>
     <string name="fold_feed_more_like_this">Meer zoals dit</string>
     <string name="fold_feed_less_like_this">Minder zoals dit</string>
-    <string name="fold_feed_not_interested">Niet geïnteresseerd in %1$s</string>
+    <string name="fold_feed_not_interested">Geen verhalen van %1$s tonen</string>
     <string name="fold_feed_hide_story">Artikel verbergen</string>
     <string name="fold_feed_share">Delen</string>
     <string name="fold_feed_undo">Ongedaan maken</string>

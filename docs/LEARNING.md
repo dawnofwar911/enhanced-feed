@@ -71,8 +71,15 @@ neutral, plus a timestamp, a label, pin and mute flags:
 | Save (card menu or story tab; once per story) | +0.40 | +0.30 | +0.12 | +0.04 | both |
 | Less like this | −0.36 | −0.25 | | | both |
 | Hide | −0.05 | −0.08 | | | both |
-| Not interested in *source* | −0.15 (and the outlet muted / feed switched off, as v1) | | | | both |
+| Not interested in *source* ("Don't show stories from *site*") | −0.15 (and the outlet muted / feed switched off, as v1) | | | | both |
+| Follow / Not interested in *entity* or *topic* (card menu, `StorySubjects`) | pin / mute, as Your interests | | | | flags |
 | Scrolled past, repeated | −0.02 | −0.015 | | | short |
+
+**From the card.** A card's menu offers its strongest entity (followed first, then the one you
+read about most, else the first its headline names) and its topic: Follow pins every token of the
+entity (or the topic key) with its label, Following ✓ unpins, Not interested mutes, each with Undo.
+"Why this story?" returns `WhyThis.Reason`s (a kind and a name) that the feed words from string
+resources, so it reads in the app's language.
 
 **Saves.** "Save story" is the strongest positive signal (above the heart): saving is a deliberate
 "I want this", where a heart can be a passing nod. It counts once per story (saving it again from
