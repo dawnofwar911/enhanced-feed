@@ -7,6 +7,13 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+### Fixes
+- The three-dot menu's **Settings** now always opens the settings home. Opened over the launcher's
+  -1 page it could come back on the page you last left open (say Look › Glass & wallpaper) if
+  you'd left settings with Home rather than back. Customise still opens Your feed, and the other
+  shortcuts into settings (Why this story, Mute words, the Saved pill, the update notification)
+  still open their own page.
+
 ### Fresher refreshes, Discover style
 - Pull to refresh now brings fresh stories to the top instead of the same set again. Stories you
   haven't seen come first; ones you've already seen (on screen for a second or more) move below a
