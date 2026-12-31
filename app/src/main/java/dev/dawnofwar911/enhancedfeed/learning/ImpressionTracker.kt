@@ -23,6 +23,10 @@ package dev.dawnofwar911.enhancedfeed.learning
  * [repeatsNeeded] sessions, [penalise] allows a gentle [Signal.SKIPPED] on its keys, at most
  * [penaltiesPerSession] times a session and once per key, so a fast scroll through the whole feed
  * (or one dull session) can't push everything down.
+ *
+ * Separately, [takeShown] reports each story that has been on screen for [minVisibleMs] (still
+ * there or scrolled off), once per view, for the seen state behind Discover-style refreshes
+ * ([dev.dawnofwar911.enhancedfeed.feed.SeenStories]); [newView] starts a new view after a refresh.
  */
 class ImpressionTracker(
     private val minVisibleMs: Long = MIN_VISIBLE_MS,
@@ -33,6 +37,12 @@ class ImpressionTracker(
     private val counted = HashSet<String>()
     private val opened = HashSet<String>()
     private val penalisedKeys = HashSet<String>()
+
+    /** Stories reported by [takeShown] this view. */
+    private val shown = HashSet<String>()
+
+    /** Stories that left the screen after [minVisibleMs] or more, not reported by [takeShown] yet. */
+    private val shownPending = LinkedHashSet<String>()
 
     var penaltiesLeft: Int = penaltiesPerSession
         private set
@@ -48,10 +58,30 @@ class ImpressionTracker(
             val (id, since) = it.next()
             if (id in visible) continue
             it.remove()
+            if (now - since >= minVisibleMs && id !in shown) shownPending += id
             if (now - since >= minVisibleMs && id !in opened && counted.add(id)) passed += id
         }
         for (id in visible) if (id !in opened) visibleSince.putIfAbsent(id, now)
         return passed
+    }
+
+    /**
+     * Stories on screen for [minVisibleMs] or more by [now] (still visible, or scrolled off since the
+     * last call), each once per view. Call after [update]; the feed also calls it a second after the
+     * screen settles, as a card that just sits there produces no [update].
+     */
+    fun takeShown(now: Long): List<String> {
+        val out = ArrayList<String>(shownPending)
+        shownPending.clear()
+        for ((id, since) in visibleSince) if (now - since >= minVisibleMs && id !in shown && id !in out) out += id
+        shown += out
+        return out
+    }
+
+    /** A refresh put a new view on screen: stories seen before it can count again in it. */
+    fun newView() {
+        shown.clear()
+        shownPending.clear()
     }
 
     /** The story was opened: it is never a skip (remembered across sessions, as opening one ends a session). */
@@ -86,6 +116,8 @@ class ImpressionTracker(
     /** The feed closed: what was on screen isn't "scrolled past", and the next session starts clean. */
     fun endSession() {
         visibleSince.clear()
+        shown.clear()
+        shownPending.clear()
         counted.clear()
         penalisedKeys.clear()
         penaltiesLeft = penaltiesPerSession

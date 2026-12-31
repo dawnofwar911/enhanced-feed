@@ -37,6 +37,8 @@
     <string name="fold_feed_offline">Offline · showing saved stories</string>
     <string name="fold_feed_updated">Updated %1$s</string>
     <string name="fold_feed_caught_up">You\'re all caught up</string>
+    <string name="feed_seen_earlier">Seen earlier</string>
+    <string name="feed_caught_up_detail">No new stories since you last looked. Pull down to check again.</string>
     <string name="fold_feed_live">Live</string>
     <string name="fold_feed_today_at">Today %1$s</string>
     <string name="fold_feed_tomorrow_at">Tomorrow %1$s</string>

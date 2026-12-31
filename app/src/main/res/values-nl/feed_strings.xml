@@ -35,6 +35,8 @@
     <string name="fold_feed_offline">Offline · opgeslagen artikelen</string>
     <string name="fold_feed_updated">Bijgewerkt %1$s</string>
     <string name="fold_feed_caught_up">Je bent helemaal bij</string>
+    <string name="feed_seen_earlier">Eerder gezien</string>
+    <string name="feed_caught_up_detail">Geen nieuwe verhalen sinds je laatste bezoek. Trek omlaag om opnieuw te kijken.</string>
     <string name="fold_feed_live">Live</string>
     <string name="fold_feed_today_at">Vandaag %1$s</string>
     <string name="fold_feed_tomorrow_at">Morgen %1$s</string>

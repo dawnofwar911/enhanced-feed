@@ -165,6 +165,20 @@ parts were replaced:
   the overlay and FeedActivity (both host FeedScreen); the reset-to-top after a long time away still
   shows the plain ranking.
 
+- [x] **Discover-style refresh freshness** (December 2026, `SeenStories`, `FeedFreshness`,
+  `FeedFreshnessTest`): a pull to refresh used to show much the same cards, because the ranker
+  orders only by recency × interest (yesterday's top stories stay on top), impressions only fed the
+  learning (and only counted cards that scrolled off), opened stories stayed, and a pull within
+  10 minutes of the last fetch reused the cached feeds. Now a card on screen ≥ 1 s is *seen* and an
+  opened story *opened* (`seen_stories`, 48 h expiry, 1,500 cap, phone only, cleared by Reset all
+  learning, not backed up). At each new view (a refresh, the first load, the feed reopened after
+  10 min away; never while you look, so cards don't jump) never-seen cards come first in the ranker's
+  order, seen ones follow below a "Seen earlier" line (fewest impressions first; at most 10, or enough
+  to make 30 cards), cards seen 3 times drop (they fill in only if the feed would be short), opened
+  cards leave unless 2+ never-seen stories joined the event since (a major update). With nothing new
+  the top says "You're all caught up · No new stories since you last looked". A pull now asks the
+  sources again after 1 minute (background refreshes keep the 10-minute reuse). No setting.
+
 - [x] **Saved stories, reading comfort, accessibility** (December 2026): Save story from the card's
   menu and the story tab's menu (a strong learning signal, LEARNING.md); a Saved pill (hidden when
   empty, switchable) opens Saved stories, kept offline; Text size and Lighter feed in Look; content

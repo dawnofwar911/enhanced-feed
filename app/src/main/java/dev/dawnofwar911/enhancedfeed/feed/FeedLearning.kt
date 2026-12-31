@@ -49,6 +49,8 @@ object FeedLearning {
 
     fun opened(store: FeedStore, item: FeedItem) {
         impressions.opened(item.id)
+        // Discover-style refreshes: an opened story leaves the feed at the next refresh (FeedFreshness).
+        store.recordOpened(listOf(item.id))
         signal(store, item, Signal.OPEN)
     }
 
@@ -126,6 +128,14 @@ object FeedLearning {
             }
             model
         }
+    }
+
+    /**
+     * Cards on screen for a second or more ([ImpressionTracker.takeShown]): seen, for Discover-style
+     * refreshes ([FeedFreshness]). Unlike [scrolledPast] this teaches the learning nothing.
+     */
+    fun shown(store: FeedStore, clusters: List<FeedCluster>) {
+        if (clusters.isNotEmpty()) store.recordSeen(clusters.map { c -> c.items.map { it.id } })
     }
 
     // ---- A card (a cluster of stories about one event) ----

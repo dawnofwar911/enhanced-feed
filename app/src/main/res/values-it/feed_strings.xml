@@ -36,6 +36,8 @@
     <string name="fold_feed_offline">Offline · notizie salvate</string>
     <string name="fold_feed_updated">Aggiornato %1$s</string>
     <string name="fold_feed_caught_up">Sei in pari</string>
+    <string name="feed_seen_earlier">Già viste</string>
+    <string name="feed_caught_up_detail">Nessuna nuova notizia dall\'ultima volta. Trascina verso il basso per controllare di nuovo.</string>
     <string name="fold_feed_live">Live</string>
     <string name="fold_feed_today_at">Oggi %1$s</string>
     <string name="fold_feed_tomorrow_at">Domani %1$s</string>

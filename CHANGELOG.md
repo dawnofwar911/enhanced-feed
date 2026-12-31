@@ -7,6 +7,15 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+### Fresher refreshes, Discover style
+- Pull to refresh now brings fresh stories to the top instead of the same set again. Stories you
+  haven't seen come first; ones you've already seen (on screen for a second or more) move below a
+  "Seen earlier" line, and leave the feed after you've passed them three times; stories you opened
+  leave too, unless the story has moved on (two or more new reports since). When there's nothing
+  new, the top of the feed says you're all caught up rather than reshuffling. A pull also asks your
+  sources again (it used to reuse what they said up to 10 minutes earlier). What you've seen is kept
+  on the phone for 48 hours only, isn't backed up, and Reset all learning clears it.
+
 ### Fixes (1.0.1)
 - Weather (the pill and the greeting's temperature) now loads when the feed opens, comes back or
   changes screen, including right after installing or updating the app, on the cover and inner

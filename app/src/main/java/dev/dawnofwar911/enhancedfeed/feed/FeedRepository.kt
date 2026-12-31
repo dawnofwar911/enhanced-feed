@@ -67,6 +67,11 @@ class FeedRepository private constructor(private val context: Context) {
         val newStories: Boolean = false,
         /** The cards the last tap on the pill put at the top, for a brief highlight; cleared by [clearFresh]. */
         val freshIds: Set<String> = emptySet(),
+        /**
+         * Cards already seen when this view began, shown below the "Seen earlier" divider
+         * ([FeedFreshness]); when every card is one, the feed says you're all caught up.
+         */
+        val seenIds: Set<String> = emptySet(),
     )
 
     private val store = FeedStore.get(context)
@@ -79,7 +84,14 @@ class FeedRepository private constructor(private val context: Context) {
     private var sourcesChanged = false
 
     /** The ranking held back while the list is held, applied by [applyPending]. */
-    private var pending: List<FeedCluster>? = null
+    private var pending: FeedFreshness.Result? = null
+
+    /**
+     * The seen stories as they were when this view began (a refresh, the first load, or the feed
+     * opening after a long time away): rankings in between use it, so a card you have just looked at
+     * doesn't drop below the divider under you ([FeedFreshness]).
+     */
+    @Volatile private var seenAtView: SeenStories = store.seen.value
 
     /** Stories fetched while the list was held that the feed didn't have before ([PendingStories.newStories]). */
     private var pendingNew: Set<String> = emptySet()
@@ -116,19 +128,20 @@ class FeedRepository private constructor(private val context: Context) {
      * current order, drops only what was hidden, muted or switched off, and holds [ranked] back.
      */
     private fun publish(
-        ranked: List<FeedCluster>,
+        result: FeedFreshness.Result,
         base: State = _state.value,
         force: Boolean = false,
         newIds: Set<String> = emptySet(),
     ): State {
+        val ranked = result.items
         val current = base.items
         if (force || current.isEmpty() || !isHeld()) {
             pending = null
             pendingNew = emptySet()
             heldOrder = null
-            return base.copy(items = ranked, newStories = false)
+            return base.copy(items = ranked, newStories = false, seenIds = result.seenIds)
         }
-        pending = ranked
+        pending = result
         if (newIds.isNotEmpty()) pendingNew = pendingNew + newIds
         val order = heldOrder ?: current.also { heldOrder = it }
         val kept = order.filter { visible(it) }
@@ -169,10 +182,28 @@ class FeedRepository private constructor(private val context: Context) {
         pendingNew = emptySet()
         heldOrder = null
         if (next != null) {
-            val applied = if (promoteFresh) PendingStories.apply(next, newIds) else PendingStories.Applied(next, emptySet())
-            _state.value = _state.value.copy(items = applied.items, newStories = false, freshIds = applied.freshIds)
+            val applied = if (promoteFresh) PendingStories.apply(next.items, newIds) else PendingStories.Applied(next.items, emptySet())
+            _state.value = _state.value.copy(items = applied.items, newStories = false, freshIds = applied.freshIds, seenIds = next.seenIds - applied.freshIds)
         } else if (_state.value.newStories) {
             _state.value = _state.value.copy(newStories = false)
+        }
+    }
+
+    /**
+     * The feed opened after a long time away ([FeedViewMemory.takeExpired]): a new view, ranked with
+     * what you have seen since, at the top. Replaces any held-back ranking.
+     */
+    fun startNewView() {
+        seenAtView = store.seen.value
+        FeedLearning.impressions.newView()
+        val items = raw
+        if (items.isEmpty()) {
+            applyPending()
+            return
+        }
+        scope.launch {
+            val ranked = withContext(Dispatchers.Default) { rerank(items) }
+            _state.value = publish(ranked, force = true)
         }
     }
 
@@ -212,7 +243,7 @@ class FeedRepository private constructor(private val context: Context) {
                 raw = cached
                 FeedDiagnostics.storiesCount = cached.size
                 val ranked = withContext(Dispatchers.Default) { rerank(cached) }
-                FeedDiagnostics.cardsCount = ranked.size
+                FeedDiagnostics.cardsCount = ranked.items.size
                 _state.value = publish(ranked).copy(updatedAt = time, loaded = true)
             }
         }
@@ -245,14 +276,18 @@ class FeedRepository private constructor(private val context: Context) {
         }
     }
 
-    /** Clustering compares every pair of stories, so this runs off the main thread. */
-    private fun rerank(items: List<FeedItem>): List<FeedCluster> {
+    /**
+     * Clustering compares every pair of stories, so this runs off the main thread. Then what you have
+     * seen goes below what you haven't ([FeedFreshness], with the seen state of this view).
+     */
+    private fun rerank(items: List<FeedItem>): FeedFreshness.Result {
         val enabled = store.sources.value.filter { it.enabled }.mapTo(HashSet()) { it.id }
         val now = System.currentTimeMillis()
         // Settings › Your feed › Muted words: a story whose title or summary has one never shows.
         val muted = MuteWords.matcher(store.mutedWords.value, now)
         val shown = items.filter { it.sourceId in enabled && !MuteWords.mutes(muted, it.title, it.summary) }
-        return FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value)
+        val ranked = FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value)
+        return FeedFreshness.order(ranked, seenAtView)
     }
 
     /**
@@ -275,18 +310,24 @@ class FeedRepository private constructor(private val context: Context) {
             val enabledSources = store.sources.value.filter { it.enabled }
             val failures = java.util.concurrent.ConcurrentHashMap<String, String>()
             val failedIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-            val fetched = fetchAll(enabledSources, failures, failedIds)
+            // A pull to refresh asks the sources again unless they answered in the last minute (the
+            // 10-minute reuse made a pull soon after the last one return exactly the same stories).
+            val maxAge = if (userInitiated) USER_REFRESH_MAX_AGE_MS else SOURCE_MAX_AGE_MS
+            val fetched = fetchAll(enabledSources, failures, failedIds, maxAge)
             store.noteFetch(enabledSources.map { it.id }, failedIds)
             val strip = stripLoad.await()?.let { acceptStrip(it) }
             noteRefresh(enabledSources.size, fetched.size, failures, userInitiated)
             val newIds = if (fetched.isNotEmpty()) PendingStories.newStories(raw, fetched) else emptySet()
+            // A refresh is a new view: what you have seen and opened so far goes down or out.
+            seenAtView = store.seen.value
+            if (userInitiated) FeedLearning.impressions.newView()
             if (fetched.isNotEmpty()) {
                 raw = fetched
                 withContext(Dispatchers.IO) { store.writeCache(fetched) }
             }
             val ranked = withContext(Dispatchers.Default) { rerank(raw) }
-            FeedDiagnostics.cardsCount = ranked.size
-            if (newIds.isNotEmpty()) Log.i(FEED_TAG, "refresh: ${newIds.size} stories new to the feed")
+            FeedDiagnostics.cardsCount = ranked.items.size
+            Log.i(FEED_TAG, "refresh: ${newIds.size} stories new to the feed, ${ranked.freshCount} cards not seen yet, ${ranked.seenIds.size} seen")
             _state.value = publish(ranked, force = userInitiated, newIds = newIds).copy(
                 strip = strip ?: _state.value.strip,
                 refreshing = false,
@@ -390,10 +431,11 @@ class FeedRepository private constructor(private val context: Context) {
         sources: List<FeedSource>,
         failures: MutableMap<String, String>,
         failedIds: MutableSet<String>,
+        maxAgeMs: Long,
     ): List<FeedItem> = coroutineScope {
         val gate = Semaphore(4)
         sources.map { source ->
-            async { gate.withPermit { fetch(source, failures, failedIds) } }
+            async { gate.withPermit { fetch(source, failures, failedIds, maxAgeMs) } }
         }.awaitAll().flatten()
     }
 
@@ -426,8 +468,8 @@ class FeedRepository private constructor(private val context: Context) {
     private fun isParseError(name: String) = name.contains("Parse") || name.contains("XmlPull") || name.contains("Json") ||
         name.contains("NumberFormat")
 
-    private suspend fun fetch(source: FeedSource, failures: MutableMap<String, String>, failedIds: MutableSet<String>): List<FeedItem> = try {
-        val xml = GlanceNet.get(context, source.url, maxAgeMs = 10 * 60_000L)
+    private suspend fun fetch(source: FeedSource, failures: MutableMap<String, String>, failedIds: MutableSet<String>, maxAgeMs: Long): List<FeedItem> = try {
+        val xml = GlanceNet.get(context, source.url, maxAgeMs = maxAgeMs)
         val parsed = withContext(Dispatchers.Default) { FeedParser.parse(xml) }
         val now = System.currentTimeMillis()
         parsed.items.map { e -> toItem(source, parsed, e, now) }
@@ -483,6 +525,12 @@ class FeedRepository private constructor(private val context: Context) {
         /** A cached strip older than this isn't shown at all (scores and weather would mislead). */
         const val STRIP_CACHE_MAX_MS = 12 * 60 * 60_000L
         const val STALE_MS = 60 * 60_000L
+
+        /** A source fetched this recently is read from the cache by a background refresh. */
+        const val SOURCE_MAX_AGE_MS = 10 * 60_000L
+
+        /** ...and by a pull to refresh (asked again after a minute, so a pull brings what is new). */
+        const val USER_REFRESH_MAX_AGE_MS = 60_000L
 
         /** After opening a story the list keeps its order this long. */
         const val HOLD_AFTER_STORY_MS = 30 * 60_000L

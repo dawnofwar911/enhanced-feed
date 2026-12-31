@@ -530,7 +530,8 @@ internal class FeedOverlayWindow(
             FeedImages.forgetLayouts()
             repository.clearStoryHold()
             repository.scrolledDown = false
-            repository.applyPending()
+            // A new view: what you saw last time goes below the new stories (FeedFreshness).
+            repository.startNewView()
             view.scrollToTop()
         }
         return true
