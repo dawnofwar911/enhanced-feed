@@ -463,7 +463,42 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   the article (a consent page still reached counts as a failure). Then the normal og:image lookup on
   the publisher URL. `FeedImages.shareLink` (now also used to open stories from the overlay and
   FeedActivity) and `faviconSite` (the feed's `<source url>`, else the resolved article's origin)
-  use the cached publisher URL. A failure leaves the text card. No new strings.
+  use the cached publisher URL. A failure leaves the text card. No new strings. Shipped in 1.1.1.
+- [x] **Picture regression fix, duplicates, pictures diagnostics** (January 2027, nightly only,
+  `pictures-fix`). Root cause of 1.1.1's bare cards: `FeedImages.resolve` took the shared `gate`
+  (4 permits) before the Google lookup, and the lookup then queued on a lock and slept 1.5 s
+  between calls while holding the permit, then read a ~600 KB article page and a batchexecute call.
+  With Google News stories ahead, all four permits sat in that queue, so RSS og:image lookups waited
+  past the card reveal timeout (1.5 s) and the cards were laid out as text for the session (the
+  layout is fixed the first time a card shows). Stories whose feed had a picture were unaffected.
+  On top, a refusal (429 / sorry page; a user's debug log showed Google answering 429 to the news feeds
+  themselves) paused lookups for 6 h silently: `mayFind` then returned false, prefetch settled the
+  cards as text and nothing was logged. Fix: Google lookups run in their own lane
+  (`FeedImages.resolveGoogle`: a coroutine `Mutex`, `delay` for the 1.5 s gap, at most 2 waiting
+  beyond the running one, 30 an hour) and the gate is taken only for the publisher page; refusals
+  pause 15 min doubling to 6 h while they continue; `LinkCache` failures back off 15 min doubling to
+  12 h (`PictureHealth.Backoff`, v2 JSON in the same file, v1 failures dropped on load so they are
+  retried); a story whose publisher page couldn't be read (exception, not "no og:image") backs off
+  10 min doubling to 6 h in memory instead of being cached as "no picture" (that was final before,
+  for RSS stories too); cache writes moved off the main thread. Verified from a datacenter server on
+  1 Jan 2027: the gb Top stories RSS and a topic feed answer, the article page returns
+  `data-n-a-ts` / `data-n-a-sg` near byte 611 000, publisher pages return og:image; batchexecute
+  answers those servers with Google's 429 "sorry" page, so the decode itself is unverified off-phone.
+  **Duplicates**: `StoryDedupe.cards` (pure, `StoryDedupeTest`) runs after `FeedRanker.rank` in
+  `FeedRepository.rerank`: a story whose article key (host without www/m/amp, path without trailing
+  slash / amp, no query; the resolved publisher URL for Google News via `FeedImages.knownArticle`)
+  or `GoogleNewsLinks.headlineKey` appeared on an earlier card is dropped, within a card only the
+  same article or the same headline from the same outlet, a card's lead replaced by its next story,
+  an emptied card removed; the Top stories card is checked last and dropped below `CARD_MIN`.
+  **Diagnostics**: `PictureHealth` (pure, `PictureHealthTest`) keeps counters per build in
+  `files/feed_picture_stats_v1.json`: Google lookups ok / cached / decoded locally / failed /
+  refused, skips by reason (paused, hourly cap, backoff, queue full; a prefetch that never starts a
+  lookup counts its reason once per story), publisher pages found / none / error, Google News feeds
+  refused (`GlanceNet.onRefused`, 429/403 on news.google.com), last error with time (hosts only).
+  `FeedDiagnostics.statusText` adds five "pictures" lines after the stories line, with the cards'
+  coverage (`FeedImages.noteShown`: leads with a picture / without / still looking, Google leads,
+  borrowed by headline) and the lane (paused until, calls in the last hour, queued, links known,
+  backing off). No new strings.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

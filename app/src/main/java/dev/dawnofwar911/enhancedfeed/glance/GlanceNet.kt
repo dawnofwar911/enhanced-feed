@@ -51,6 +51,9 @@ object GlanceNet {
 
     private val memory = ConcurrentHashMap<String, Cached>()
 
+    /** Told when a server refuses a request (HTTP 429 or 403), with its host; never the URL (the feed's diagnostics count Google's). */
+    @Volatile var onRefused: ((host: String, code: Int) -> Unit)? = null
+
     /**
      * GET [url] as text. A cached copy younger than [maxAgeMs] is returned without a request.
      * When the request fails, a stale copy is returned if one exists and [staleOk]; otherwise it throws.
@@ -77,6 +80,9 @@ object GlanceNet {
         } catch (e: IOException) {
             // Never log the URL's query or headers: some carry the user's account number or key.
             Log.d(TAG, "GET ${URL(url).host} failed: ${e.javaClass.simpleName} ${(e as? HttpException)?.code ?: ""}")
+            (e as? HttpException)?.code?.takeIf { it == 429 || it == 403 }?.let { code ->
+                runCatching { onRefused?.invoke(URL(url).host.orEmpty(), code) }
+            }
             if (staleOk && cached != null) cached.body else throw e
         }
     }

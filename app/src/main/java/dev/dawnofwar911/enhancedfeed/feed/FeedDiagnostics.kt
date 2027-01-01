@@ -146,6 +146,10 @@ object FeedDiagnostics {
             appendLine("last open attempt: ${time(lastOpenAt)}, last fully opened: ${time(lastOpenedAt)}")
             appendLine("last refresh: ${time(lastRefreshAt)} $lastRefreshResult")
             appendLine("stories: $storiesCount, cards: $cardsCount, strip items: $stripCount")
+            // Story pictures and Google News lookups: counts, skips and the last error (PictureHealth), no logcat needed.
+            runCatching { FeedImages.healthLines(context) }
+                .getOrElse { listOf("pictures: ? (${it.javaClass.simpleName})") }
+                .forEach { appendLine(it) }
             appendLine(weather)
             appendLine("panel recoveries in the last minute: $recoveries")
             appendLine(

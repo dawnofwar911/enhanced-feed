@@ -210,6 +210,27 @@ class GoogleNewsLinksTest {
     }
 
     @Test
+    fun aFailureIsNeverFinalAndWaitsLongerEachTime() {
+        val cache = GoogleNewsLinks.LinkCache(retryMs = 1_000L, maxRetryMs = 3_000L)
+        assertEquals(1_000L, cache.fail("b", 0L))
+        assertEquals(GoogleNewsLinks.LinkCache.Answer.Miss, cache.lookup("b", 1_000L))
+        assertEquals(2_000L, cache.fail("b", 1_000L))
+        assertEquals(GoogleNewsLinks.LinkCache.Answer.Failed, cache.lookup("b", 2_500L))
+        assertEquals(3_000L, cache.fail("b", 3_000L))
+        assertEquals(3_000L, cache.fail("b", 6_000L))
+        assertEquals(GoogleNewsLinks.LinkCache.Answer.Miss, cache.lookup("b", 9_000L))
+        assertEquals(1, cache.backingOff())
+    }
+
+    @Test
+    fun aVersionOneFileKeepsItsLinksButDropsItsFailures() {
+        val v1 = """{"v":1,"urls":{"a":"https://p/a"},"failed":{"b":100}}"""
+        val cache = GoogleNewsLinks.LinkCache(retryMs = 60_000L).apply { fromJson(v1) }
+        assertEquals(GoogleNewsLinks.LinkCache.Answer.Hit("https://p/a"), cache.lookup("a", 200L))
+        assertEquals(GoogleNewsLinks.LinkCache.Answer.Miss, cache.lookup("b", 200L))
+    }
+
+    @Test
     fun theCacheKeepsTheNewestEntries() {
         val cache = GoogleNewsLinks.LinkCache(maxEntries = 2)
         cache.put("a", "https://p/a")

@@ -8,6 +8,27 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### Fixes
+- **Pictures are back on most cards.** In 1.1.1 a story looking for its picture could wait behind
+  the Top stories lookups (which go one at a time), so most cards gave up waiting and showed as
+  text only; only stories whose feed already came with a picture kept one. Finding a Google News
+  story's article now has its own queue and never holds up the other pictures. When Google is
+  refusing the phone's requests, those lookups pause for 15 minutes at first (longer only while it
+  keeps refusing) instead of six hours.
+- **Nothing is given up on for good**: a picture or article that couldn't be fetched (no signal,
+  a page that didn't answer, Google saying no) is tried again later, waiting a little longer each
+  time, instead of being remembered as "no picture". Lookups that failed in 1.1.1 are tried again.
+- **The same story no longer shows twice.** A story on one card isn't repeated on a later card
+  when it's the same article (the publisher's link, including the one behind a Google News story)
+  or the same headline.
+- **Copy feed diagnostics** (and the shared debug logs) now has **pictures** lines: how many cards
+  have a picture, how the Google News lookups went (found, remembered, failed, refused) and why any
+  were skipped (paused, hourly limit, waiting to retry), Google refusing the news feeds themselves,
+  and the last error with its time. Kept on the phone, so a report shows them even long after.
+  Counts, reasons and website names only, never a headline or a link.
+
+## 1.1.1 (1 January 2027)
+
+### Fixes
 - **New stories at the top appear in place**, like Google Discover: when new stories arrive while
   the feed is at (or very near) the top, they slide in above the cards you're looking at, with no
   "↑ New stories" pill. The pill is now only for when you've scrolled down into the stories; tapping
