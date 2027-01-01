@@ -7,6 +7,26 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+### Changes
+- **Motion log and Copy feed diagnostics moved to Developer options.** About & troubleshooting's
+  Troubleshooting now has just Share debug logs (and Developer options once you've tapped Version
+  seven times). **Show developer options** is now at the top of that page: turning it off hides the
+  page, turns the motion log off, takes you back to About & troubleshooting, and the seven taps start
+  again from the beginning.
+
+### Fixes
+- **The Updates sheet is readable.** On a nightly it lists each change once, by its pull request's
+  title with its number, commit and age, instead of every raw commit (each change appeared twice,
+  once as "Merge pull request #… from …"); version bumps are left out, and a change made straight on
+  main shows its first line. A stable update lists the release notes of each stable release since
+  the one you have, with their headings, bullets and bold, and What's new after a stable update
+  shows its notes the same way (long bullets were cut at their first line). When GitHub can't be
+  reached, the release notes still show.
+- **The top strip's pills scroll edge to edge**: the row no longer ends in a flat cut before the
+  screen edge; the first pill still lines up with the cards and the others slide off the edge of the
+  screen, in the wide two-column layout and on the launcher's feed page too. A pill's text is never
+  cut short inside it.
+
 ## 1.1.2 (1 January 2027)
 
 ### Changes

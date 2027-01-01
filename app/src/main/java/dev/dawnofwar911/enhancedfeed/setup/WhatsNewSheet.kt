@@ -55,7 +55,9 @@ import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.BuildConfig
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.update.AppUpdater
+import dev.dawnofwar911.enhancedfeed.update.UpdateChanges
 import dev.dawnofwar911.enhancedfeed.update.UpdateVersion
+import dev.dawnofwar911.enhancedfeed.ui.settings.ReleaseNotesText
 import kotlinx.coroutines.launch
 
 /**
@@ -82,13 +84,14 @@ fun WhatsNewAfterUpdate() {
 
 private sealed interface Notes {
     data object Loading : Notes
-    data class Ready(val items: List<String>, val text: String) : Notes
+    data class Ready(val blocks: List<UpdateChanges.NoteBlock>) : Notes
     data object Unavailable : Notes
 }
 
 /**
- * What's new in the installed build: the merged pull requests CI listed in the feed-nightly release
- * ([ReleaseNotes]), with a link to the release page. Opens by itself after an update (switchable
+ * What's new in the installed build: its release notes (a stable release's CHANGELOG section, or
+ * the merged pull requests CI listed in the feed-nightly release), cleaned and drawn as simple
+ * markdown ([UpdateChanges.noteBlocks], [ReleaseNotesText]), with a link to the release page. Opens by itself after an update (switchable
  * in About › Updates) and from About › Updates › What's new.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,7 +105,7 @@ fun WhatsNewSheet(onDismiss: () -> Unit) {
         value = if (body == null) {
             Notes.Unavailable
         } else {
-            Notes.Ready(ReleaseNotes.items(body), ReleaseNotes.text(body))
+            Notes.Ready(UpdateChanges.noteBlocks(body))
         }
     }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -132,19 +135,12 @@ fun WhatsNewSheet(onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    is Notes.Ready -> Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
-                    ) {
-                        if (n.items.isEmpty()) {
-                            Text(n.text.ifBlank { stringResource(R.string.whats_new_none) }, style = MaterialTheme.typography.bodyLarge)
+                    is Notes.Ready -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                        if (n.blocks.isEmpty()) {
+                            Text(stringResource(R.string.whats_new_none), style = MaterialTheme.typography.bodyLarge)
                         } else {
-                            n.items.forEach { item ->
-                                Row {
-                                    Text("•", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-                                    Text(item, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 10.dp))
-                                }
-                            }
+                            // The release's CHANGELOG section: headings, bullets and bold, as on GitHub.
+                            ReleaseNotesText(n.blocks)
                         }
                     }
                 }

@@ -20,4 +20,7 @@
     <string name="update_age_weeks">%1$d sem.</string>
     <string name="update_age_months">%1$d mois</string>
     <string name="update_age_years">%1$d an</string>
+    <string name="update_changes_pr_info">#%1$d • %2$s • %3$s</string>
+    <string name="update_changes_release">Version %1$s</string>
+    <string name="update_changes_version_only">Rien à afficher : cette version ne change que le numéro de version.</string>
 </resources>

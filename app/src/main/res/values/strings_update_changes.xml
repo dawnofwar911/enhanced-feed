@@ -20,4 +20,7 @@
     <string name="update_age_weeks">%1$dw</string>
     <string name="update_age_months">%1$dmo</string>
     <string name="update_age_years">%1$dy</string>
+    <string name="update_changes_pr_info">#%1$d • %2$s • %3$s</string>
+    <string name="update_changes_release">Version %1$s</string>
+    <string name="update_changes_version_only">Nothing to list: this build only changes the version number.</string>
 </resources>

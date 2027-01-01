@@ -197,4 +197,19 @@ class SettingsCatalogTest {
         assertEquals(LOOK, SettingsStack.previous(listOf(HOME, LOOK, GLASS), twoPane = false))
         assertEquals(LOOK, SettingsStack.previous(listOf(HOME, LOOK, GLASS), twoPane = true))
     }
+
+    @Test
+    fun hidingDeveloperOptionsReturnsToAbout() {
+        // Opened from About & troubleshooting: back down to it.
+        assertEquals(listOf(HOME, ABOUT), SettingsStack.upTo(listOf(HOME, ABOUT, DEVELOPER), ABOUT))
+        // Opened from a search result: About with the pages above it.
+        assertEquals(listOf(HOME, ABOUT), SettingsStack.upTo(listOf(HOME, SEARCH, DEVELOPER), ABOUT))
+    }
+
+    @Test
+    fun troubleshootingToolsLiveInDeveloperOptions() {
+        assertEquals(DEVELOPER, SettingsOption.MOTION_LOG.route)
+        assertEquals(DEVELOPER, SettingsOption.COPY_DIAGNOSTICS.route)
+        assertEquals(ABOUT, SettingsOption.DEBUG_LOGS.route)
+    }
 }

@@ -56,8 +56,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Moves between settings pages; handed to every page. */
-class SettingsNavigator(val open: (SettingsRoute) -> Unit, val back: () -> Unit)
+/**
+ * Moves between settings pages; handed to every page. [upTo] goes back to a page above the open
+ * one ([SettingsStack.upTo]), opening it with the pages above it when it isn't on the stack.
+ */
+class SettingsNavigator(
+    val open: (SettingsRoute) -> Unit,
+    val back: () -> Unit,
+    val upTo: (SettingsRoute) -> Unit = open,
+)
 
 /**
  * Enhanced Feed's settings, with Origami's navigation: the home page of categories, each category a
@@ -97,7 +104,7 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
     val windowWidth = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val touchRange = minOf(windowWidth * 0.5f, with(density) { SettingsFrames.TOUCH_RANGE_DP.dp.toPx() })
     val touchSlop = with(density) { SettingsFrames.TOUCH_SLOP_DP.dp.toPx() }
-    // The motion log (About › Troubleshooting): a frame counter over the pages, every frame in logcat.
+    // The motion log (About › Developer options): a frame counter over the pages, every frame in logcat.
     val context = LocalContext.current
     remember { SettingsMotionDebug.load(context) }
 
@@ -117,7 +124,13 @@ fun SettingsApp(start: SettingsRoute, onExit: () -> Unit) {
             stack = next
         }
     }
-    val navigator = remember(twoPane) { SettingsNavigator(::open, ::back) }
+    fun upTo(route: SettingsRoute) {
+        val next = SettingsStack.upTo(stack, route)
+        forward = route !in stack
+        stack.filter { it !in next }.forEach { pageStates.removeState(it.name) }
+        stack = next
+    }
+    val navigator = remember(twoPane) { SettingsNavigator(::open, ::back, ::upTo) }
 
     // In-app predictive back while there is a page to go back to; otherwise the system's own
     // back-to-the-feed animation (the activity finishes).

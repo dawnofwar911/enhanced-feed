@@ -208,34 +208,43 @@ class AppUpdater private constructor(private val context: Context) {
         }
     }
 
-    /** The last compare answers by range (the commits between two builds never change). */
-    private val changesMemory = HashMap<String, UpdateChanges.Result.Commits>()
+    /** The last answers by range or release span (the changes between two builds never change). */
+    private val changesMemory = HashMap<String, UpdateChanges.Result>()
 
-    /** After a rate limit, no compare calls until then (ms); the sheet shows the release notes. */
+    /** After a rate limit, no GitHub calls for the sheet until then (ms); it shows the release notes. */
     @Volatile private var changesRetryAt = 0L
 
     /**
-     * The Updates sheet's list (Origami's ChangesDialog): the commits between the installed build
-     * and [available], newest first, from GitHub's public compare API. Cached in memory and on disk
-     * (cache/update_changes, the latest range only), so opening the sheet again costs no request.
-     * Falls back to the release notes when there is no range (a local build), GitHub's rate limit
-     * is reached, the phone is offline or GitHub doesn't know a commit. Never throws.
+     * The Updates sheet's list (Origami's ChangesDialog) before downloading [available]: for a
+     * stable release, the notes of each stable release after the installed build
+     * ([UpdateChanges.releasesBetween]); for a nightly, the merged pull requests between the two
+     * builds from GitHub's public compare API ([UpdateChanges.parseCompare]). Cached in memory and
+     * on disk (cache/update_changes, the latest answer only), so opening the sheet again costs no
+     * request. Falls back to the offered release's notes when there is no range (a local build),
+     * GitHub's rate limit is reached, the phone is offline or GitHub doesn't know a commit. Never throws.
      */
     suspend fun changesFor(available: UpdateState.Available): UpdateChanges.Result = withContext(Dispatchers.IO) {
         val notes = UpdateChanges.releaseNotes(available.notes)
+        if (available.latest.isStable && installed.build > 0) {
+            return@withContext releases(installed.build, available.latest.build, notes)
+        }
         val range = UpdateChanges.range(installed, available.latest)
             ?: return@withContext UpdateChanges.Result.Fallback(UpdateChanges.Why.NO_RANGE, notes)
         compare(range, notes)
     }
 
     /**
-     * After a nightly update: the commits from the build last seen to the installed one, for the
-     * Updates sheet that opens once (SetupPrefs.takeAfterUpdate). [lastSeenSha] is the commit kept
-     * when that build was seen; an install from before it was kept finds it from the workflow runs
-     * ([UpdateChanges.shaForBuild]). Falls back to the installed build's release notes.
+     * After an update: the changes from the build last seen to the installed one, for the Updates
+     * sheet that opens once (SetupPrefs.takeAfterUpdate). A stable install lists the stable
+     * releases' notes since [lastSeenBuild]; a nightly the merged pull requests since [lastSeenSha],
+     * the commit kept when that build was seen (an install from before it was kept finds it from the
+     * workflow runs, [UpdateChanges.shaForBuild]). Falls back to the installed build's release notes.
      */
     suspend fun changesSinceSeen(lastSeenBuild: Int, lastSeenSha: String?): UpdateChanges.Result = withContext(Dispatchers.IO) {
         val notes = UpdateChanges.releaseNotes(SetupPrefs.cachedNotes(context, installed.build))
+        if (installed.isStable && lastSeenBuild > 0) {
+            return@withContext releases(lastSeenBuild, installed.build, notes)
+        }
         val base = lastSeenSha?.takeIf { it.isNotBlank() } ?: runCatching {
             UpdateChanges.shaForBuild(httpGetText(UpdateChanges.runsUrl(OWNER, REPO)), lastSeenBuild)
         }.onFailure { Log.w(TAG, "changes since seen: runs ${it.javaClass.simpleName}: ${it.message}") }.getOrNull()
@@ -244,14 +253,35 @@ class AppUpdater private constructor(private val context: Context) {
         compare(range, notes)
     }
 
-    /** GitHub's compare of [range] as commit cards (cached on disk and in memory), else [notes] with the reason. */
-    private fun compare(range: UpdateChanges.Range, notes: List<String>): UpdateChanges.Result {
-        val key = range.cacheKey
+    /** GitHub's compare of [range] as pull request cards, else [notes] with the reason. */
+    private fun compare(range: UpdateChanges.Range, notes: List<String>): UpdateChanges.Result =
+        cachedGet(range.cacheKey, UpdateChanges.compareUrl(OWNER, REPO, range), notes) { text ->
+            // Nothing listed at all: GitHub didn't know the range. Everything hidden (a release bump
+            // only) is an empty list, which the sheet says plainly.
+            if (UpdateChanges.rawCount(text) == 0) null else UpdateChanges.parseCompare(text)
+        }
+
+    /** The notes of the stable releases after [fromBuild] up to [toBuild], else [notes] with the reason. */
+    private fun releases(fromBuild: Int, toBuild: Int, notes: List<String>): UpdateChanges.Result =
+        cachedGet("releases_${fromBuild}_$toBuild", UpdateChanges.releasesUrl(OWNER, REPO), notes) { text ->
+            UpdateChanges.releasesBetween(text, fromBuild, toBuild).takeIf { it.isNotEmpty() }?.let { UpdateChanges.Result.Releases(it) }
+        }
+
+    /**
+     * GET [url] (public API, no token) and [parse] it, cached under [key] in memory and on disk; a
+     * parse that gives null (nothing usable) or any failure is the [notes] fallback with its reason.
+     */
+    private fun cachedGet(
+        key: String,
+        url: String,
+        notes: List<String>,
+        parse: (String) -> UpdateChanges.Result?,
+    ): UpdateChanges.Result {
         synchronized(changesMemory) { changesMemory[key] }?.let { return it }
         val dir = File(context.cacheDir, "update_changes")
         val cached = File(dir, "$key.json")
         if (cached.isFile) {
-            runCatching { UpdateChanges.parseCompare(cached.readText()) }.getOrNull()?.takeIf { it.commits.isNotEmpty() }?.let {
+            runCatching { parse(cached.readText()) }.getOrNull()?.let {
                 synchronized(changesMemory) { changesMemory[key] = it }
                 return it
             }
@@ -263,7 +293,7 @@ class AppUpdater private constructor(private val context: Context) {
         }
         var code: Int? = null
         return try {
-            val conn = open(UpdateChanges.compareUrl(OWNER, REPO, range))
+            val conn = open(url)
             try {
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
                 val status = conn.responseCode
@@ -272,21 +302,18 @@ class AppUpdater private constructor(private val context: Context) {
                     if (status == 403 || status == 429) {
                         changesRetryAt = UpdateChanges.retryAt(now, conn.getHeaderField("x-ratelimit-reset"), conn.getHeaderField("retry-after"))
                     }
-                    Log.w(TAG, "changes: compare ${range.base}...${range.head} answered HTTP $status")
+                    Log.w(TAG, "changes: $key answered HTTP $status")
                     return UpdateChanges.Result.Fallback(UpdateChanges.whyFor(status), notes)
                 }
                 val text = conn.inputStream.bufferedReader().use { it.readText() }
-                val result = UpdateChanges.parseCompare(text)
-                if (result.commits.isEmpty()) {
-                    return UpdateChanges.Result.Fallback(UpdateChanges.Why.UNAVAILABLE, notes)
-                }
+                val result = parse(text) ?: return UpdateChanges.Result.Fallback(UpdateChanges.Why.UNAVAILABLE, notes)
                 runCatching {
                     dir.mkdirs()
                     dir.listFiles()?.forEach { it.delete() }
                     cached.writeText(text)
                 }
                 synchronized(changesMemory) { changesMemory[key] = result }
-                Log.i(TAG, "changes: ${result.commits.size} of ${result.total} commits ${range.base}...${range.head}")
+                Log.i(TAG, "changes: $key -> ${result.javaClass.simpleName}")
                 result
             } finally {
                 conn.disconnect()

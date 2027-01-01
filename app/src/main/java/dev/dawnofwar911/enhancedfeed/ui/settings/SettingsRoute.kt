@@ -116,6 +116,16 @@ object SettingsStack {
     }
 
     /**
+     * Back up to [route]: the stack down to it when it is open below the current page (Developer
+     * options hidden returns to About & troubleshooting), else [route] with the pages above it
+     * ([initial]), as when the page was reached from search.
+     */
+    fun upTo(stack: List<SettingsRoute>, route: SettingsRoute): List<SettingsRoute> {
+        val at = stack.indexOf(route)
+        return if (at >= 0) stack.subList(0, at + 1) else initial(route)
+    }
+
+    /**
      * The stack after back, or null when back leaves settings. With [twoPane] home is always on
      * screen, so back from a category leaves rather than "returning" to the home page beside it.
      * A deep-linked stack ([opening]) has its page at the root, so back from it leaves in both

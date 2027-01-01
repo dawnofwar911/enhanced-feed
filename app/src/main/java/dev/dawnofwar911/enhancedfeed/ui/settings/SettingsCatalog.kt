@@ -85,13 +85,13 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     RUN_SETUP(SettingsRoute.ABOUT, "first run welcome onboarding setup wizard"),
     HEALTH_CHECK(SettingsRoute.ABOUT, "status problems fix health check", listOf("health_card")),
     DEBUG_LOGS(SettingsRoute.ABOUT, "bug report diagnostics troubleshooting logs share"),
-    MOTION_LOG(SettingsRoute.ABOUT, "animation transition jitter frame debug motion", listOf("settings_motion_debug")),
-    COPY_DIAGNOSTICS(SettingsRoute.ABOUT, "debug report clipboard diagnostics"),
 
     // About › Developer options (hidden, and out of search, until the version is tapped seven times)
+    DEVELOPER_OPTIONS(SettingsRoute.DEVELOPER, "developer options debug hide"),
+    MOTION_LOG(SettingsRoute.DEVELOPER, "animation transition jitter frame debug motion developer", listOf("settings_motion_debug")),
+    COPY_DIAGNOSTICS(SettingsRoute.DEVELOPER, "debug report clipboard diagnostics developer"),
     PICTURE_SOURCE_TEST(SettingsRoute.DEVELOPER, "pictures images sources test developer google publisher"),
     BING_PICTURES(SettingsRoute.DEVELOPER, "bing pictures images news fallback developer"),
-    DEVELOPER_OPTIONS(SettingsRoute.DEVELOPER, "developer options debug hide"),
 
     UPDATE_CHANNEL(SettingsRoute.UPDATES, "update channel stable nightly release beta", listOf("update_channel")),
     CHECK_FOR_UPDATES(SettingsRoute.UPDATES, "update download install new build version"),

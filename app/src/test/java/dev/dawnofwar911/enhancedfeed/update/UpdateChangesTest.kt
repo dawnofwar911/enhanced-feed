@@ -70,31 +70,138 @@ class UpdateChangesTest {
         assertNull(UpdateChanges.range(BuildId(390, "619582e"), BuildId(394, "619582E")))
     }
 
+    /** A compare answer's commit: sha, parents, message, git author and date. */
+    private fun commit(sha: String, parents: List<String>, message: String, author: String = "dawnofwar911", date: String = "DATE"): String =
+        """{"sha": "$sha", "parents": [${parents.joinToString(",") { "{\"sha\": \"$it\"}" }}],
+            "commit": {"message": ${org.json.JSONObject.quote(message)}, "author": {"name": "$author", "date": "$date"}}}"""
+
     @Test
-    fun compareIsNewestFirstWithMergeCommitsAndFirstBodyLine() {
-        val json = """
-            {"total_commits": 3, "ahead_by": 3, "behind_by": 0, "commits": [
-              {"sha": "16780ecaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-               "commit": {"message": "Dock split: shave time (build 390)\n\nDrop: the drag's task list\nmore", "author": {"name": "dawnofwar911", "date": "2026-12-31T21:30:00Z"}},
-               "author": {"login": "dawnofwar911"}},
-              {"sha": "86408e2bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-               "commit": {"message": "Glance timer: round down", "author": {"name": "", "date": "2026-12-31T22:06:00Z"}},
-               "author": {"login": "someone"}},
-              {"sha": "619582eccccccccccccccccccccccccccccccccc",
-               "parents": [{"sha": "a"}, {"sha": "b"}],
-               "commit": {"message": "Merge Glance timer rounding (#96) into main\n\nGlance timer: round down like Chronometer", "author": {"name": "dawnofwar911", "date": "2026-12-31T22:18:00Z"}}}
-            ]}
-        """.trimIndent()
+    fun compareListsOneEntryPerMergedPullRequestTitledWithItsTitle() {
+        // main: base -> (PR #40: b1 branch commit) m40 -> direct d1 -> (PR #41: b2, b3) m41 -> (PR #48 release) m48
+        val json = """{"total_commits": 9, "commits": [
+            ${commit("b1", listOf("base"), "Pictures: Google lookups in their own lane, retry failures")},
+            ${commit("m40", listOf("base", "b1"), "Merge pull request #40 from dawnofwar911/pictures-fix\n\nPictures: own lane for Google lookups")},
+            ${commit("d1", listOf("m40"), "Fix a typo in the README\n\nlonger body")},
+            ${commit("b2", listOf("d1"), "Pictures: queue nearest the screen")},
+            ${commit("b3", listOf("b2"), "Pictures: keep rules")},
+            ${commit("m41", listOf("d1", "b3"), "Merge pull request #41 from dawnofwar911/pictures-queue\n\nPictures: lookup queue nearest the screen", date = "2027-01-01T10:58:00Z")},
+            ${commit("r1", listOf("m41"), "Release 1.1.2")},
+            ${commit("m48", listOf("m41", "r1"), "Merge pull request #48 from dawnofwar911/release-1.1.2\n\nRelease 1.1.2")},
+            ${commit("s1", listOf("m48"), "Updates sheet: readable entries (#54)", author = "someone")}
+        ]}"""
         val result = UpdateChanges.parseCompare(json)
-        assertEquals(3, result.total)
-        assertEquals(listOf("619582e", "86408e2", "16780ec"), result.commits.map { it.shortSha })
-        val merge = result.commits[0]
-        assertEquals("Merge Glance timer rounding (#96) into main", merge.title)
-        assertEquals("Glance timer: round down like Chronometer", merge.detail)
-        assertEquals("dawnofwar911", merge.author)
-        assertEquals("", result.commits[1].detail)
-        assertEquals("someone", result.commits[1].author) // no git name: the GitHub login
-        assertEquals("Drop: the drag's task list", result.commits[2].detail)
+        assertEquals(listOf("s1", "m41", "d1", "m40"), result.commits.map { it.sha })
+        assertEquals(4, result.total)
+        val pr41 = result.commits[1]
+        assertEquals("Pictures: lookup queue nearest the screen", pr41.title)
+        assertEquals(41, pr41.pr)
+        assertEquals("", pr41.detail)
+        assertEquals("2027-01-01T10:58:00Z", pr41.date)
+        // A commit straight on main: its first line only.
+        assertEquals("Fix a typo in the README", result.commits[2].title)
+        assertEquals(0, result.commits[2].pr)
+        assertEquals("", result.commits[2].detail)
+        // A squash merge: the "(#54)" becomes the entry's number.
+        assertEquals("Updates sheet: readable entries", result.commits[0].title)
+        assertEquals(54, result.commits[0].pr)
+        assertEquals("someone", result.commits[0].author)
+        assertEquals(40, result.commits[3].pr)
+        assertEquals(9, UpdateChanges.rawCount(json))
+    }
+
+    @Test
+    fun aMergeWithoutABodyIsTitledWithItsBranch() {
+        val json = """{"commits": [
+            ${commit("b1", listOf("base"), "wip")},
+            ${commit("m7", listOf("base", "b1"), "Merge pull request #7 from dawnofwar911/feed-strip-edge")}
+        ]}"""
+        assertEquals(listOf("feed-strip-edge"), UpdateChanges.parseCompare(json).commits.map { it.title })
+    }
+
+    @Test
+    fun aReleaseBumpOnlyIsAnEmptyList() {
+        val json = """{"total_commits": 2, "commits": [
+            ${commit("r1", listOf("base"), "Release 1.1.2")},
+            ${commit("m48", listOf("base", "r1"), "Merge pull request #48 from dawnofwar911/release-1.1.2\n\nRelease 1.1.2")}
+        ]}"""
+        val result = UpdateChanges.parseCompare(json)
+        assertTrue(result.commits.isEmpty())
+        assertEquals(0, result.total)
+        assertEquals(2, UpdateChanges.rawCount(json))
+    }
+
+    @Test
+    fun releaseBodyIsCleanedIntoHeadingsBulletsAndParagraphs() {
+        val body = """Enhanced Feed 1.1.2.
+
+### Changes
+- **A much smaller app: Translate now uses your translation app.** The built-in translator (Google
+  ML Kit) made up about 17 MB of the app's 24.5 MB download, so it's gone.
+- Second change (#50)
+
+### Fixes
+Tapping the version keeps up.
+- No notes
+
+<!-- build: 212 sha: 0d9fcb6 -->
+"""
+        val blocks = UpdateChanges.noteBlocks(body)
+        assertEquals(
+            listOf(
+                UpdateChanges.NoteBlock.Heading("Changes"),
+                UpdateChanges.NoteBlock.Bullet(
+                    "**A much smaller app: Translate now uses your translation app.** The built-in translator (Google " +
+                        "ML Kit) made up about 17 MB of the app's 24.5 MB download, so it's gone.",
+                ),
+                UpdateChanges.NoteBlock.Bullet("Second change (#50)"),
+                UpdateChanges.NoteBlock.Heading("Fixes"),
+                UpdateChanges.NoteBlock.Paragraph("Tapping the version keeps up."),
+            ),
+            blocks,
+        )
+        // A heading with nothing under it (only "No notes") goes too.
+        assertEquals(
+            listOf(UpdateChanges.NoteBlock.Heading("Fixes"), UpdateChanges.NoteBlock.Bullet("B")),
+            UpdateChanges.noteBlocks("## Empty\n- No notes\n## Fixes\n- B"),
+        )
+        assertEquals(emptyList<UpdateChanges.NoteBlock>(), UpdateChanges.noteBlocks("Enhanced Feed 1.0.0.\n<!-- build: 1 sha: abcdef1 -->"))
+    }
+
+    @Test
+    fun inlineMarkdownBoldLinksAndCode() {
+        assertEquals(
+            listOf(UpdateChanges.Span("Bold", bold = true), UpdateChanges.Span(" then plain")),
+            UpdateChanges.spans("**Bold** then plain"),
+        )
+        assertEquals("Open Settings and feed-nightly", UpdateChanges.plain("Open [Settings](https://x.y) and `feed-nightly`"))
+        // An unpaired marker stays as written.
+        assertEquals(listOf(UpdateChanges.Span("2 ** 3")), UpdateChanges.spans("2 ** 3"))
+    }
+
+    @Test
+    fun stableReleasesBetweenTheInstalledAndOfferedBuilds() {
+        val json = """[
+            {"tag_name": "feed-nightly", "prerelease": true, "draft": false, "body": "Build 215 from abcdef1.", "published_at": "2027-01-01T16:00:00Z"},
+            {"tag_name": "v1.2.0", "prerelease": false, "draft": false, "body": "Enhanced Feed 1.2.0.\n\n### Changes\n- C\n\n<!-- build: 230 sha: 1234567 -->", "published_at": "2027-01-02T10:00:00Z"},
+            {"tag_name": "v1.1.2", "prerelease": false, "draft": false, "body": "Enhanced Feed 1.1.2.\n\n### Fixes\n- B\n\n<!-- build: 212 sha: 0d9fcb6 -->", "published_at": "2027-01-01T15:18:00Z"},
+            {"tag_name": "v1.1.1", "prerelease": false, "draft": false, "body": "Enhanced Feed 1.1.1.\n\n- A\n\n<!-- build: 192 sha: 1151ad4 -->", "published_at": "2027-01-01T08:12:00Z"},
+            {"tag_name": "v1.0.9", "prerelease": false, "draft": true, "body": "<!-- build: 200 sha: 1111111 -->"},
+            {"tag_name": "v1.0.0", "prerelease": false, "draft": false, "body": "no marker"}
+        ]"""
+        // Nightly 195 installed, 1.2.0 offered: 1.2.0 and 1.1.2, newest first.
+        val between = UpdateChanges.releasesBetween(json, 195, 230)
+        assertEquals(listOf("1.2.0", "1.1.2"), between.map { it.version })
+        assertEquals(listOf(UpdateChanges.NoteBlock.Heading("Fixes"), UpdateChanges.NoteBlock.Bullet("B")), between[1].notes)
+        assertEquals("2027-01-01T15:18:00Z", between[1].date)
+        // 1.1.1 installed (build 192), 1.1.2 offered.
+        assertEquals(listOf("1.1.2"), UpdateChanges.releasesBetween(json, 192, 212).map { it.version })
+        assertTrue(UpdateChanges.releasesBetween(json, 230, 230).isEmpty())
+    }
+
+    @Test
+    fun fallbackNotesJoinWrappedBullets() {
+        val body = "Enhanced Feed 1.1.2.\n\n### Fixes\n- **Pictures are back.** In 1.1.1 a story\n  waited.\n\n<!-- build: 212 sha: 0d9fcb6 -->"
+        assertEquals(listOf("**Pictures are back.** In 1.1.1 a story waited."), UpdateChanges.releaseNotes(body))
     }
 
     @Test

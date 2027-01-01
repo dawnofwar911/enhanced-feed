@@ -33,6 +33,12 @@ class VersionTaps(private val needed: Int = DEFAULT_NEEDED, private val gapMs: L
         return left
     }
 
+    /** Starts the count again from nothing (Developer options hidden again). */
+    fun reset() {
+        count = 0
+        lastAt = Long.MIN_VALUE
+    }
+
     companion object {
         const val DEFAULT_NEEDED = 7
         const val DEFAULT_GAP_MS = 1_500L
