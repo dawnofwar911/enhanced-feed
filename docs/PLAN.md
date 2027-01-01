@@ -499,6 +499,34 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   coverage (`FeedImages.noteShown`: leads with a picture / without / still looking, Google leads,
   borrowed by headline) and the lane (paused until, calls in the last hour, queued, links known,
   backing off). No new strings.
+- [x] **Pictures queue, publisher refusals, nightly version, ML Kit keep rules** (January 2027,
+  nightly only, `pictures-queue`). A nightly 193 report showed Google decoding working on the phone
+  (9 ok, none failed or refused) but 67 lookups skipped as "queue full": with only 2 allowed to wait,
+  every other Google story's prefetch settled as text for the session. Now the lane is a
+  `LookupQueue` (pure, `LookupQueueTest`) of up to 24 stories served by one worker coroutine
+  (`FeedImages.drainGnews`), nearest the screen first: FeedScreen passes each card's position and
+  the visible range (`noteViewport`), a card on screen asks with `ON_SCREEN`, a story scrolled past
+  is dropped at its turn, a full queue pushes out its farthest story. A story the lane skips (queue
+  full, scrolled past, paused, hourly cap) is kept in `later` and prefetch asks for it again once
+  the lane has room (the worker bumps `settledCount` after each lookup; a timer bumps it when a
+  pause or cap ends). The hourly cap went from 30 to 60 (still 1.5 s apart, refusals still pause).
+  A picture that arrives after its card was laid out as text is used the next time that card is laid
+  out while off screen (`promote`, `cardShown`/`cardHidden`), never in view, so nothing jumps.
+  Publisher pages: requests send a current mobile Chrome User-Agent plus browser Accept,
+  Accept-Language, Upgrade-Insecure-Requests and Sec-Fetch headers; when a page still fails and the
+  publisher is known to `PublisherFeeds` (pure, `PublisherFeedsTest`; Sky News's feeds.skynews.com
+  sections), the picture comes from its RSS feed, matched by link then headline, each feed fetched at
+  most every 20 min. From a datacenter server on 1 Jan 2027, news.sky.com answered 403 (Akamai) to
+  every header set tried, so the headers fix is unverified for Sky while its feeds answered with a
+  1920x1080 picture per story; www.mancity.com article pages answered 200 with og:image to the app's
+  headers and 403 only to curl's default User-Agent, so the phone's 403 there is not reproducible
+  off-phone. Diagnostics gain a "pictures queued for later" line (count, when the lane opens) and
+  "from the publisher's feed after a refusal"; `Skip.SCROLLED_PAST` added. **Nightly version**:
+  nightly, pull request and local builds are now `<appVersion>-<sha>` with `appVersion` in
+  gradle.properties (1.1.1; bump it with each stable tag), instead of a hard-coded 1.0.0; the
+  updater only reads the sha after the last "-". **ML Kit**: R8 had removed the no-arg constructors
+  of ML Kit's `ComponentRegistrar` classes (confirmed in the nightly 193 APK's dex), so language id
+  and Translate failed to register in release builds; proguard-rules.pro now keeps them.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

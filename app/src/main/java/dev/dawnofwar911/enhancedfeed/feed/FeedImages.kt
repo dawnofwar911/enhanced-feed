@@ -30,6 +30,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,7 +43,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -56,9 +56,14 @@ import org.json.JSONObject
  *   same batchexecute lookup news.google.com makes in the browser (the page that holds its
  *   signature is ~600 KB and the signature sits near the end, so the page is read to the end).
  *   Then the publisher's og:image. The lookup has its own lane ([resolveGoogle]): one at a time,
- *   [GNEWS_GAP_MS] apart, at most [GNEWS_PER_HOUR] per hour and [GNEWS_MAX_QUEUED] waiting, and it
- *   never holds the shared [gate], so a slow Google lookup can't keep RSS stories from their
- *   pictures (1.1.1 held the gate while it queued, and cards gave up waiting and showed as text).
+ *   [GNEWS_GAP_MS] apart, at most [GNEWS_PER_HOUR] per hour, and it never holds the shared [gate],
+ *   so a slow Google lookup can't keep RSS stories from their pictures. Stories wait in a
+ *   [LookupQueue], nearest the screen first (cards on screen, then the next ones down; stories
+ *   scrolled past are dropped). A story the lane can't take now (queue full of nearer ones,
+ *   scrolled past, paused, hourly cap) is "queued for later" ([later]): the feed asks again once
+ *   the lane has room, instead of giving up on it for the session (nightly 193 lost 67 that way).
+ *   A picture that arrives after its card showed as text fills that card the next time it is laid
+ *   out off screen ([promote]), never while it is on screen, so nothing jumps.
  *   After Google refuses one (HTTP 429 or its "sorry" page) lookups pause, 15 min at first and
  *   doubling to 6 h while refusals continue. Google's cookie-consent page (EU and UK) would stand
  *   in for the article, so Google requests carry the consent cookies that skip it.
@@ -71,6 +76,10 @@ import org.json.JSONObject
  *   width and `max-image-preview`, which decide whether the card gets the large or the thumbnail
  *   layout ([PictureSize]).
  *
+ * - A publisher page that refuses the app (HTTP 403, say): the picture from that publisher's own
+ *   RSS feed when it is a known one ([PublisherFeeds]); page requests send a current mobile
+ *   Chrome's User-Agent, Accept and Accept-Language, as a browser would.
+ *
  * Results are cached on disk per story (= per link), "no picture" too when the page was read and
  * had none. A lookup that failed (network, a refused or broken page, Google) is retried later with
  * backoff ([storyRetry]). Every outcome, skips included, is counted for the diagnostics header
@@ -78,12 +87,18 @@ import org.json.JSONObject
  */
 object FeedImages {
     private const val TAG = "FeedImages"
-    private const val UA = "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36"
+    /** A current mobile Chrome's (reduced) User-Agent, as Chrome itself sends it. */
+    private const val UA = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36"
+    private const val ACCEPT_HTML = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
     private const val MAX_HTML = 512 * 1024
     private const val MAX_GNEWS_PAGE = 2 * 1024 * 1024
-    private const val GNEWS_PER_HOUR = 30
+    // 60 an hour (two requests each, 1.5 s apart) stays well clear of Google's 429s, which pause the
+    // lane anyway; the queue spends them on the cards nearest the screen, and headline borrowing
+    // (GoogleNewsLinks.borrow) covers many Google stories with no lookup at all.
+    private const val GNEWS_PER_HOUR = 60
     private const val GNEWS_GAP_MS = 1_500L
-    private const val GNEWS_MAX_QUEUED = 2
+    private const val GNEWS_MAX_PENDING = 24
+    private const val LATER_MAX_AGE_MS = 2 * 60 * 60_000L
     private const val GNEWS_RETRY_MS = 15 * 60_000L
     private const val GNEWS_RETRY_MAX_MS = 12 * 60 * 60_000L
     private const val GNEWS_PAUSE_MIN_MS = 15 * 60_000L
@@ -110,8 +125,23 @@ object FeedImages {
 
     /** Publisher URLs behind Google News links, per article id, on disk ([GoogleNewsLinks.LinkCache]). */
     private val links = GoogleNewsLinks.LinkCache(retryMs = GNEWS_RETRY_MS, maxRetryMs = GNEWS_RETRY_MAX_MS)
-    private val gnewsLane = Mutex()
-    private val gnewsQueued = AtomicInteger(0)
+    /** Stories waiting for a Google lookup, nearest the screen first; guarded by itself, as are [gnewsWaiters] and [gnewsWorker]. */
+    private val gnewsQueue = LookupQueue(GNEWS_MAX_PENDING)
+    private val gnewsWaiters = HashMap<String, CompletableDeferred<GoogleAnswer>>()
+    private var gnewsWorker: Job? = null
+    @Volatile private var gnewsBusy = false
+    private var wakeJob: Job? = null
+
+    /** Stories whose Google lookup was skipped by the lane, asked again when it has room: story id to when. */
+    private val later = ConcurrentHashMap<String, Long>()
+
+    /** Story cards composed now ([cardShown]); a text card isn't given a late picture while on screen. */
+    private val onScreen = ConcurrentHashMap.newKeySet<String>()
+    private val promoteWhenHidden = ConcurrentHashMap.newKeySet<String>()
+
+    /** Known publishers' RSS feeds ([PublisherFeeds]), fetched when their pages refuse: feed URL to (when, entries). */
+    private val publisherFeeds = ConcurrentHashMap<String, Pair<Long, List<FeedParser.Entry>>>()
+    private val publisherFeedLock = Mutex()
     @Volatile private var lastGnewsAt = 0L
     @Volatile private var gnewsRefusals = 0
 
@@ -153,9 +183,13 @@ object FeedImages {
      * its memory and disk caches, which the card's AsyncImage then hits instantly (same data key,
      * a decoded size at least as large as the card's).
      */
-    fun prefetch(context: Context, item: FeedItem, widthPx: Int, heightPx: Int) {
+    fun prefetch(context: Context, item: FeedItem, widthPx: Int, heightPx: Int, index: Int = LookupQueue.ON_SCREEN) {
         requestedAt.putIfAbsent(item.id, SystemClock.elapsedRealtime())
-        if (item.id in settledIds || inFlight.containsKey(item.id)) return
+        if (inFlight.containsKey(item.id)) return
+        if (item.id in settledIds) {
+            // Queued for later: asked again once the lane has room, if still on or ahead of the screen.
+            if (!later.containsKey(item.id) || !laneHasRoom() || isBehind(index)) return
+        }
         // A small feed picture: the article's bigger one is looked up first (resolve).
         val known = if (mayUpgrade(context, item)) null else bestUrl(context, item)
         if (known == NONE || (known == null && !mayFind(context, item) && !mayUpgrade(context, item))) {
@@ -167,7 +201,7 @@ object FeedImages {
         val app = context.applicationContext
         inFlight[item.id] = prefetchScope.launch {
             try {
-                val url = known ?: resolve(app, item)
+                val url = known ?: resolve(app, item, index)
                 if (url != null && widthPx > 0 && heightPx > 0) {
                     val request = ImageRequest.Builder(app)
                         .data(url)
@@ -197,10 +231,81 @@ object FeedImages {
             !storyRetry.due(item.id, now) -> PictureHealth.Skip.BACKOFF
             !item.fromGoogleNews -> return
             GoogleNewsLinks.articleId(item.link)?.let { links.lookup(it, now) } == GoogleNewsLinks.LinkCache.Answer.Failed -> PictureHealth.Skip.BACKOFF
-            gnewsQueued.get() >= GNEWS_MAX_QUEUED + 1 && skipReason() == null -> PictureHealth.Skip.QUEUE_FULL
             else -> skipReason() ?: return
         }
+        // Paused or capped: not lost, asked again when the lane opens.
+        if (why != PictureHealth.Skip.BACKOFF) queueForLater(item.id)
         stats.skipped(why)
+    }
+
+    // ---- Queued for later ----
+
+    @Volatile private var viewFirst = 0
+    @Volatile private var viewLast = -1
+
+    /** The cards on screen now, by position in the feed (FeedScreen), for the lookup queue's order. */
+    fun noteViewport(firstVisible: Int, lastVisible: Int) {
+        viewFirst = firstVisible
+        viewLast = lastVisible
+        synchronized(gnewsQueue) { gnewsQueue.viewport(firstVisible, lastVisible) }
+    }
+
+    private fun isBehind(index: Int) = index != LookupQueue.ON_SCREEN && index < viewFirst
+
+    private fun laneHasRoom(): Boolean = skipReason() == null && synchronized(gnewsQueue) { gnewsQueue.size } < GNEWS_MAX_PENDING
+
+    private fun queueForLater(id: String) {
+        val now = System.currentTimeMillis()
+        later[id] = now
+        if (later.size > 200) later.entries.removeIf { now - it.value > LATER_MAX_AGE_MS }
+        scheduleWake()
+    }
+
+    /**
+     * When the lane is paused or capped and stories are queued for later, wakes the feed once it
+     * opens again ([settledCount]), so it asks for them without waiting for a scroll.
+     */
+    private fun scheduleWake() {
+        val at = laneOpensAt()
+        if (at <= 0L) return
+        synchronized(gnewsQueue) {
+            if (wakeJob?.isActive == true) return
+            wakeJob = ioScope.launch {
+                delay((at - System.currentTimeMillis()).coerceAtLeast(1_000L) + 1_000L)
+                if (later.isNotEmpty()) _settled.value = _settled.value + 1
+            }
+        }
+    }
+
+    /** When the lane can take a lookup again, or 0 when it can now. */
+    private fun laneOpensAt(): Long {
+        val now = System.currentTimeMillis()
+        if (now < gnewsPausedUntil) return gnewsPausedUntil
+        synchronized(gnewsCalls) {
+            while (gnewsCalls.isNotEmpty() && now - gnewsCalls.first() > 3_600_000L) gnewsCalls.removeFirst()
+            if (gnewsCalls.size >= GNEWS_PER_HOUR) return gnewsCalls.first() + 3_600_000L
+        }
+        return 0L
+    }
+
+    /** A story card is composed (on screen). */
+    fun cardShown(id: String) {
+        onScreen.add(id)
+    }
+
+    /** A story card left the screen: a picture that arrived while it showed as text is used next time. */
+    fun cardHidden(id: String) {
+        onScreen.remove(id)
+        if (promoteWhenHidden.remove(id) && layouts[id] == PictureSize.Layout.NONE) layouts.remove(id)
+    }
+
+    /**
+     * A picture found for a story whose card was already laid out as text: its shape is decided
+     * again the next time it is laid out, once it is off screen, so the card never jumps in view.
+     */
+    private fun promote(id: String) {
+        if (layouts[id] != PictureSize.Layout.NONE) return
+        if (id in onScreen) promoteWhenHidden.add(id) else layouts.remove(id)
     }
 
     private fun markSettled(id: String) {
@@ -280,7 +385,7 @@ object FeedImages {
         return when (links.lookup(id, now)) {
             is GoogleNewsLinks.LinkCache.Answer.Hit -> true
             GoogleNewsLinks.LinkCache.Answer.Failed -> false
-            GoogleNewsLinks.LinkCache.Answer.Miss -> GoogleNewsLinks.oldStyleUrl(id) != null || (!gnewsLimited() && gnewsQueued.get() < GNEWS_MAX_QUEUED + 1)
+            GoogleNewsLinks.LinkCache.Answer.Miss -> GoogleNewsLinks.oldStyleUrl(id) != null || !gnewsLimited()
         }
     }
 
@@ -300,17 +405,22 @@ object FeedImages {
     /** The site a story's favicon comes from: its publisher's, or the resolved article's when Google is all the feed said. */
     fun faviconSite(item: FeedItem): String? = GoogleNewsLinks.faviconSite(item.publisherSite, knownArticle(item))
 
-    suspend fun resolve(context: Context, item: FeedItem): String? {
+    /** [index] is the card's position in the feed, for the lookup queue's order; [LookupQueue.ON_SCREEN] for a card showing now. */
+    suspend fun resolve(context: Context, item: FeedItem, index: Int = LookupQueue.ON_SCREEN): String? {
         if (item.imageUrl != null) return if (mayUpgrade(context, item)) upgrade(context, item) else bestUrl(context, item)
         ensureLoaded(context)
         cache[item.id]?.let { return it.ifEmpty { null } }
         if (!storyRetry.due(item.id, System.currentTimeMillis())) return null
         // A Google News story first needs its publisher's URL, in its own lane (never holding the gate).
         val article = if (item.fromGoogleNews) {
-            when (val g = resolveGoogle(item.link)) {
+            when (val g = resolveGoogle(item.link, index)) {
                 is GoogleAnswer.Found -> g.url
-                GoogleAnswer.Skipped -> return null
+                is GoogleAnswer.Skipped -> {
+                    if (g.later) queueForLater(item.id)
+                    return null
+                }
                 GoogleAnswer.Failed -> {
+                    later.remove(item.id)
                     storyRetry.fail(item.id, System.currentTimeMillis())
                     persistSoon(context)
                     return null
@@ -319,13 +429,23 @@ object FeedImages {
         } else {
             item.link
         }
-        return gate.withPermit {
+        later.remove(item.id)
+        val found = gate.withPermit {
             cache[item.id]?.let { return@withPermit it.ifEmpty { null } }
             val head = try {
                 withContext(Dispatchers.IO) { pageHead(article) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // The publisher refused the page: its own RSS feed may still have the picture.
+                fromPublisherFeed(article, item)?.let { url ->
+                    storyRetry.clear(item.id)
+                    cache[item.id] = url
+                    stats.pageFeedFallback()
+                    noteSize(context, item.id, true, null)
+                    persistSoon(context)
+                    return@withPermit url
+                }
                 // Not "no picture": the page couldn't be read now. Tried again later, with backoff.
                 val wait = storyRetry.fail(item.id, System.currentTimeMillis())
                 stats.pageError(System.currentTimeMillis(), "${hostOf(article)} ${PictureHealth.reason(e)}")
@@ -334,25 +454,54 @@ object FeedImages {
                 return@withPermit null
             }
             storyRetry.clear(item.id)
-            val found = head.image
-            cache[item.id] = found ?: NONE
-            if (found != null) {
+            val image = head.image
+            cache[item.id] = image ?: NONE
+            if (image != null) {
                 stats.pageFound()
                 noteSize(context, item.id, PictureSize.pick(null, null, head).large, null)
             } else {
                 stats.pageNone()
             }
             persistSoon(context)
-            found
+            image
         }
+        // Arrived after its card showed as text: used the next time that card is laid out off screen.
+        if (found != null) promote(item.id)
+        return found
+    }
+
+    /**
+     * The picture from the publisher's own RSS feed ([PublisherFeeds]) for an article whose page
+     * couldn't be read, or null (unknown publisher, feed unreachable, no match). Each feed is
+     * fetched at most once per [PublisherFeeds.FEED_TTL_MS].
+     */
+    private suspend fun fromPublisherFeed(article: String, item: FeedItem): String? {
+        val feeds = PublisherFeeds.feedsFor(hostOf(article))
+        if (feeds.isEmpty()) return null
+        for (feed in feeds) {
+            val entries = publisherFeedLock.withLock {
+                val now = System.currentTimeMillis()
+                publisherFeeds[feed]?.takeIf { now - it.first < PublisherFeeds.FEED_TTL_MS }?.second
+                    ?: (runCatching { withContext(Dispatchers.IO) { FeedParser.parse(http(feed, null, MAX_HTML * 2)).items } }
+                        .onFailure { if (it is CancellationException) throw it }
+                        .getOrDefault(emptyList()))
+                        .also { publisherFeeds[feed] = now to it }
+            }
+            PublisherFeeds.match(entries, article, item.title, item.publisher)?.let { return it }
+        }
+        return null
     }
 
     private fun hostOf(url: String): String = runCatching { URL(url).host }.getOrNull() ?: "?"
 
     private sealed interface GoogleAnswer {
         data class Found(val url: String) : GoogleAnswer
-        /** Not asked now (paused, capped, queue full, waiting after a failure): no failure noted. */
-        data object Skipped : GoogleAnswer
+        /**
+         * Not asked now: no failure noted. [later] when the lane skipped it (queue full, scrolled
+         * past, paused, capped), so the story is asked again once it has room; not when the link is
+         * waiting after a failure of its own.
+         */
+        data class Skipped(val later: Boolean) : GoogleAnswer
         data object Failed : GoogleAnswer
     }
 
@@ -387,7 +536,7 @@ object FeedImages {
      * failure waits with backoff). A non-Google link is its own article. Every outcome is counted
      * in [stats], skips too, so "nothing in logcat" still shows up in the diagnostics header.
      */
-    private suspend fun resolveGoogle(link: String): GoogleAnswer {
+    private suspend fun resolveGoogle(link: String, index: Int): GoogleAnswer {
         if (!GoogleNewsLinks.isGoogleNews(link)) return GoogleAnswer.Found(link)
         val id = GoogleNewsLinks.articleId(link) ?: run {
             stats.googleFailed(System.currentTimeMillis(), "no article id in the link")
@@ -400,7 +549,7 @@ object FeedImages {
             }
             GoogleNewsLinks.LinkCache.Answer.Failed -> {
                 stats.skipped(PictureHealth.Skip.BACKOFF)
-                return GoogleAnswer.Skipped
+                return GoogleAnswer.Skipped(later = false)
             }
             GoogleNewsLinks.LinkCache.Answer.Miss -> Unit
         }
@@ -411,57 +560,112 @@ object FeedImages {
         }
         skipReason()?.let {
             stats.skipped(it)
-            return GoogleAnswer.Skipped
+            return GoogleAnswer.Skipped(later = true)
         }
-        if (gnewsQueued.incrementAndGet() > GNEWS_MAX_QUEUED + 1) {
-            gnewsQueued.decrementAndGet()
-            stats.skipped(PictureHealth.Skip.QUEUE_FULL)
-            return GoogleAnswer.Skipped
+        // Wait in the queue, nearest the screen first; the lane's worker answers (no thread held).
+        val (waiter, token) = synchronized(gnewsQueue) {
+            val added = gnewsQueue.add(id, index)
+            if (added == null) {
+                stats.skipped(PictureHealth.Skip.QUEUE_FULL)
+                return GoogleAnswer.Skipped(later = true)
+            }
+            for (evicted in added.evicted) {
+                stats.skipped(PictureHealth.Skip.QUEUE_FULL)
+                gnewsWaiters.remove(evicted)?.complete(GoogleAnswer.Skipped(later = true))
+            }
+            gnewsWaiters.getOrPut(id) { CompletableDeferred() } to added.token
         }
+        ensureGnewsWorker()
         try {
-            // One lookup at a time, spaced out; suspends (no thread or gate held while it waits).
-            return gnewsLane.withLock {
-                (links.lookup(id, System.currentTimeMillis()) as? GoogleNewsLinks.LinkCache.Answer.Hit)?.let {
-                    stats.googleCached()
-                    return@withLock GoogleAnswer.Found(it.url)
+            return waiter.await()
+        } catch (e: CancellationException) {
+            // The card went away: stop holding its place (others asking for the same story keep it).
+            synchronized(gnewsQueue) {
+                if (id in gnewsQueue && gnewsQueue.release(id, token)) gnewsWaiters.remove(id)?.complete(GoogleAnswer.Skipped(later = true))
+            }
+            throw e
+        }
+    }
+
+    /** Starts the lane's single worker when it isn't running. */
+    private fun ensureGnewsWorker() {
+        synchronized(gnewsQueue) {
+            if (gnewsWorker?.isActive == true) return
+            gnewsWorker = ioScope.launch { drainGnews() }
+        }
+    }
+
+    /** The lane's worker: looks up the nearest waiting story, one at a time, until none wait or the lane closes. */
+    private suspend fun drainGnews() {
+        while (true) {
+            val reason = skipReason()
+            val id = synchronized(gnewsQueue) {
+                if (reason != null) {
+                    // Paused or capped: everyone waiting is queued for later and asked again when it opens.
+                    for (key in gnewsQueue.clear()) {
+                        stats.skipped(reason)
+                        gnewsWaiters.remove(key)?.complete(GoogleAnswer.Skipped(later = true))
+                    }
+                    gnewsWorker = null
+                    return
                 }
-                skipReason()?.let {
-                    stats.skipped(it)
-                    return@withLock GoogleAnswer.Skipped
+                val next = gnewsQueue.next()
+                for (key in next.dropped) {
+                    stats.skipped(PictureHealth.Skip.SCROLLED_PAST)
+                    gnewsWaiters.remove(key)?.complete(GoogleAnswer.Skipped(later = true))
                 }
-                val wait = lastGnewsAt + GNEWS_GAP_MS - System.currentTimeMillis()
-                if (wait > 0) delay(wait)
-                synchronized(gnewsCalls) { gnewsCalls.addLast(System.currentTimeMillis()) }
-                try {
-                    val url = withContext(Dispatchers.IO) { lookupGoogleNews(id) }
-                    val now = System.currentTimeMillis()
-                    links.put(id, url)
-                    gnewsRefusals = 0
-                    stats.googleOk(now)
-                    GoogleAnswer.Found(url)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: RefusedException) {
-                    val now = System.currentTimeMillis()
-                    gnewsRefusals++
-                    val pause = (GNEWS_PAUSE_MIN_MS shl (gnewsRefusals - 1).coerceIn(0, 5)).coerceAtMost(GNEWS_PAUSE_MS)
-                    gnewsPausedUntil = now + pause
-                    stats.googleRefused(now, "${e.message}, lookups paused ${pause / 60_000} min")
-                    Log.i(TAG, "Google News lookups paused ${pause / 60_000} min: ${e.message}")
-                    GoogleAnswer.Skipped
-                } catch (e: Exception) {
-                    val now = System.currentTimeMillis()
-                    val retry = links.fail(id, now)
-                    stats.googleFailed(now, PictureHealth.reason(e))
-                    Log.d(TAG, "Google News lookup failed: ${PictureHealth.reason(e)}, retry in ${retry / 60_000} min")
-                    GoogleAnswer.Failed
-                } finally {
-                    lastGnewsAt = System.currentTimeMillis()
-                    linksDirty = true
+                next.key ?: run {
+                    gnewsWorker = null
+                    return
                 }
             }
+            gnewsBusy = true
+            val answer = try {
+                lookupInLane(id)
+            } finally {
+                gnewsBusy = false
+            }
+            synchronized(gnewsQueue) { gnewsWaiters.remove(id) }?.complete(answer)
+            // Lane room again: the feed re-asks for stories queued for later.
+            if (later.isNotEmpty()) _settled.value = _settled.value + 1
+        }
+    }
+
+    /** One Google lookup in the lane: spaced [GNEWS_GAP_MS] apart, counted against the hourly cap. */
+    private suspend fun lookupInLane(id: String): GoogleAnswer {
+        (links.lookup(id, System.currentTimeMillis()) as? GoogleNewsLinks.LinkCache.Answer.Hit)?.let {
+            stats.googleCached()
+            return GoogleAnswer.Found(it.url)
+        }
+        val wait = lastGnewsAt + GNEWS_GAP_MS - System.currentTimeMillis()
+        if (wait > 0) delay(wait)
+        synchronized(gnewsCalls) { gnewsCalls.addLast(System.currentTimeMillis()) }
+        return try {
+            val url = withContext(Dispatchers.IO) { lookupGoogleNews(id) }
+            val now = System.currentTimeMillis()
+            links.put(id, url)
+            gnewsRefusals = 0
+            stats.googleOk(now)
+            GoogleAnswer.Found(url)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RefusedException) {
+            val now = System.currentTimeMillis()
+            gnewsRefusals++
+            val pause = (GNEWS_PAUSE_MIN_MS shl (gnewsRefusals - 1).coerceIn(0, 5)).coerceAtMost(GNEWS_PAUSE_MS)
+            gnewsPausedUntil = now + pause
+            stats.googleRefused(now, "${e.message}, lookups paused ${pause / 60_000} min")
+            Log.i(TAG, "Google News lookups paused ${pause / 60_000} min: ${e.message}")
+            GoogleAnswer.Skipped(later = true)
+        } catch (e: Exception) {
+            val now = System.currentTimeMillis()
+            val retry = links.fail(id, now)
+            stats.googleFailed(now, PictureHealth.reason(e))
+            Log.d(TAG, "Google News lookup failed: ${PictureHealth.reason(e)}, retry in ${retry / 60_000} min")
+            GoogleAnswer.Failed
         } finally {
-            gnewsQueued.decrementAndGet()
+            lastGnewsAt = System.currentTimeMillis()
+            linksDirty = true
         }
     }
 
@@ -518,7 +722,17 @@ object FeedImages {
             c.instanceFollowRedirects = true
             c.setRequestProperty("User-Agent", UA)
             c.setRequestProperty("Accept-Language", acceptLanguage)
-            if (c.url.host?.endsWith("google.com") == true) c.setRequestProperty("Cookie", GOOGLE_CONSENT)
+            if (c.url.host?.endsWith("google.com") == true) {
+                c.setRequestProperty("Cookie", GOOGLE_CONSENT)
+            } else if (postBody == null) {
+                // What a browser sends for a page: without it some publishers' bot walls answer 403.
+                c.setRequestProperty("Accept", ACCEPT_HTML)
+                c.setRequestProperty("Upgrade-Insecure-Requests", "1")
+                c.setRequestProperty("Sec-Fetch-Dest", "document")
+                c.setRequestProperty("Sec-Fetch-Mode", "navigate")
+                c.setRequestProperty("Sec-Fetch-Site", "none")
+                c.setRequestProperty("Sec-Fetch-User", "?1")
+            }
             if (postBody != null) {
                 c.requestMethod = "POST"
                 c.doOutput = true
@@ -702,10 +916,12 @@ object FeedImages {
                 pausedUntil = gnewsPausedUntil,
                 callsLastHour = calls,
                 perHour = GNEWS_PER_HOUR,
-                queued = gnewsQueued.get(),
+                queued = synchronized(gnewsQueue) { gnewsQueue.size } + if (gnewsBusy) 1 else 0,
                 linksKnown = links.size(),
                 linksBackingOff = links.backingOff(),
                 storiesBackingOff = storyRetry.size(),
+                queuedForLater = later.count { now - it.value <= LATER_MAX_AGE_MS },
+                opensAt = laneOpensAt(),
             ),
             now,
         )

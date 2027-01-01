@@ -83,15 +83,16 @@ class PictureHealthTest {
         val lines = PictureHealth.lines(
             s,
             PictureHealth.Coverage(cards = 10, withPicture = 2, noPicture = 8, google = 7),
-            PictureHealth.Lane(pausedUntil = Long.MAX_VALUE, perHour = 30),
+            PictureHealth.Lane(pausedUntil = Long.MAX_VALUE, perHour = 30, queuedForLater = 4),
             now = 0L,
         )
-        assertEquals(5, lines.size)
+        assertEquals(6, lines.size)
         assertTrue(lines.all { it.startsWith("pictures") })
         assertTrue(lines[0].contains("10 cards, 2 with a picture, 8 without"))
         assertTrue(lines[1].contains("skipped: Google refusing (paused) 1, earlier failure, waiting to retry 1"))
         assertTrue(lines[2].contains("paused until"))
-        assertTrue(lines[4].endsWith("none"))
+        assertTrue(lines[3].startsWith("pictures queued for later: 4 stories"))
+        assertTrue(lines.last().endsWith("none"))
     }
 
     @Test
