@@ -96,7 +96,7 @@ class FeedRepository private constructor(private val context: Context) {
     /** Stories fetched while the list was held that the feed didn't have before ([PendingStories.newStories]). */
     private var pendingNew: Set<String> = emptySet()
 
-    /** Set by the feed while the list is scrolled away from the top. */
+    /** Set by the feed while the list is scrolled away from the top ([PendingStories.nearTop]). */
     @Volatile var scrolledDown = false
 
     /** The order on screen when the hold began, hidden cards included (so Undo brings one back). */
@@ -145,10 +145,47 @@ class FeedRepository private constructor(private val context: Context) {
         if (newIds.isNotEmpty()) pendingNew = pendingNew + newIds
         val order = heldOrder ?: current.also { heldOrder = it }
         val kept = order.filter { visible(it) }
-        // Only stories new to the feed raise the pill (a re-rank of the same stories reshuffles which
-        // cards make the ranker's cut, and those are not new); re-checked on every publish, so a new
-        // story since hidden or muted takes the pill away again.
-        return base.copy(items = kept, newStories = PendingStories.hasFresh(ranked, pendingNew, kept))
+        // Only stories new to the feed count (a re-rank of the same stories reshuffles which cards
+        // make the ranker's cut, and those are not new); re-checked on every publish, so a new story
+        // since hidden or muted takes the pill away again. Like Discover, the pill is only for a list
+        // scrolled down: at the top (held only because a story was just opened) the new cards go in
+        // above the list in place, and what was there keeps its order.
+        val fresh = PendingStories.hasFresh(ranked, pendingNew, kept)
+        return when (PendingStories.arrival(fresh, atTop = !scrolledDown)) {
+            PendingStories.Arrival.IN_PLACE -> base.copy(items = insertInPlace(ranked, order, kept), newStories = false)
+            PendingStories.Arrival.PILL -> base.copy(items = kept, newStories = true)
+            PendingStories.Arrival.NONE -> base.copy(items = kept, newStories = false)
+        }
+    }
+
+    /**
+     * Puts the cards led by the held-back new stories above [kept] (the held [order], hidden cards
+     * dropped), keeps them in the held order so later re-ranks don't move them, and forgets them as
+     * pending. The rest of the held-back ranking still waits in [pending].
+     */
+    private fun insertInPlace(ranked: List<FeedCluster>, order: List<FeedCluster>, kept: List<FeedCluster>): List<FeedCluster> {
+        val inserted = PendingStories.toInsert(ranked, pendingNew, kept)
+        pendingNew = emptySet()
+        if (inserted.isEmpty()) return kept
+        heldOrder = inserted + order
+        return inserted + kept
+    }
+
+    /**
+     * The list is at the top (the feed calls this while it sits there). If the "New stories" pill is
+     * showing, the new stories appear in place and the pill goes, as when they arrive at the top.
+     */
+    fun onReachedTop() {
+        val s = _state.value
+        if (!s.newStories) return
+        val next = pending
+        if (next == null) {
+            _state.value = s.copy(newStories = false)
+            return
+        }
+        val order = heldOrder ?: s.items.also { heldOrder = it }
+        val kept = order.filter { visible(it) }
+        _state.value = s.copy(items = insertInPlace(next.items, order, kept), newStories = false)
     }
 
     private var muteCache: Pair<List<MutedWord>, (String) -> Boolean>? = null

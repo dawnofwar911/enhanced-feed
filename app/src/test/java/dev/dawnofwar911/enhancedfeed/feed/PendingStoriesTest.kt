@@ -117,4 +117,54 @@ class PendingStoriesTest {
         // A real scroll past still counts afterwards.
         assertEquals(setOf("e", "f"), tracker.update(setOf("a"), 7_000L).toSet())
     }
+
+    @Test
+    fun theListCountsAsAtTheTopWithinTheThreshold() {
+        assertTrue(PendingStories.nearTop(0, 0, 120))
+        assertTrue(PendingStories.nearTop(0, 120, 120))
+        assertFalse(PendingStories.nearTop(0, 121, 120))
+        // Scrolled into the stories: the header is no longer the first visible row.
+        assertFalse(PendingStories.nearTop(3, 0, 120))
+    }
+
+    @Test
+    fun newStoriesAtTheTopAppearInPlaceWithNoPill() {
+        assertEquals(PendingStories.Arrival.IN_PLACE, PendingStories.arrival(hasFresh = true, atTop = true))
+    }
+
+    @Test
+    fun newStoriesWhileScrolledDownWaitBehindThePill() {
+        assertEquals(PendingStories.Arrival.PILL, PendingStories.arrival(hasFresh = true, atTop = false))
+    }
+
+    @Test
+    fun nothingNewChangesNothingWhereverTheListIs() {
+        assertEquals(PendingStories.Arrival.NONE, PendingStories.arrival(hasFresh = false, atTop = true))
+        assertEquals(PendingStories.Arrival.NONE, PendingStories.arrival(hasFresh = false, atTop = false))
+    }
+
+    @Test
+    fun inPlaceInsertsOnlyNewCardsNotOnScreenInRankOrder() {
+        val shown = listOf(card(item("a")), card(item("b"), item("c")))
+        val ranked = listOf(
+            card(item("a")),
+            card(item("f")),
+            // g joined the event already on screen: not inserted again.
+            card(item("g"), item("b"), item("c")),
+            card(item("e")),
+        )
+        val inserted = PendingStories.toInsert(ranked, setOf("e", "f", "g"), shown)
+        assertEquals(listOf("f", "e"), inserted.map { it.id })
+        // The list keeps its own order below them, every card once.
+        val list = inserted + shown
+        assertEquals(listOf("f", "e", "a", "b"), list.map { it.id })
+    }
+
+    @Test
+    fun inPlaceWithNothingNewInsertsNothing() {
+        val shown = listOf(card(item("a")))
+        val ranked = listOf(card(item("a")), card(item("b")))
+        assertTrue(PendingStories.toInsert(ranked, emptySet(), shown).isEmpty())
+        assertTrue(PendingStories.toInsert(ranked, setOf("zz"), shown).isEmpty())
+    }
 }

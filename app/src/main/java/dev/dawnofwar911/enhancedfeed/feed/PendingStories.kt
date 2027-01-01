@@ -31,6 +31,11 @@ package dev.dawnofwar911.enhancedfeed.feed
  *   doesn't show ([hasFresh]);
  * - tapping it puts those cards at the top, in the ranker's order among themselves, then the rest in
  *   the ranker's order ([apply]), and their ids are returned for a brief highlight.
+ *
+ * Like Discover, the pill is only for a list scrolled down into the stories. At (or within a few dp
+ * of) the top ([nearTop]), new stories just appear in place: the cards led by them go in above what
+ * the list shows, which keeps its own order ([toInsert], [arrival]). Scrolling back to the top while
+ * the pill shows does the same and takes the pill away.
  */
 object PendingStories {
 
@@ -71,6 +76,42 @@ object PendingStories {
         if (fresh.isEmpty()) return Applied(ranked, emptySet())
         val freshIds = fresh.mapTo(LinkedHashSet()) { it.id }
         return Applied(fresh + ranked.filter { it.id !in freshIds }, freshIds)
+    }
+
+    /** What a held list does with a re-ranking ([arrival]). */
+    enum class Arrival {
+        /** Nothing new to show: keep the list as it is. */
+        NONE,
+        /** At the top: the new cards go in above the list, in place, with no pill. */
+        IN_PLACE,
+        /** Scrolled down: the new cards wait behind the "New stories" pill. */
+        PILL,
+    }
+
+    /**
+     * Whether the list counts as at the top: its first row (the header) is the first visible item and
+     * it is scrolled by at most [thresholdPx].
+     */
+    fun nearTop(firstVisibleIndex: Int, firstVisibleOffset: Int, thresholdPx: Int): Boolean =
+        firstVisibleIndex == 0 && firstVisibleOffset <= thresholdPx
+
+    /** What a held list does: [hasFresh] from [hasFresh], [atTop] from [nearTop]. */
+    fun arrival(hasFresh: Boolean, atTop: Boolean): Arrival = when {
+        !hasFresh -> Arrival.NONE
+        atTop -> Arrival.IN_PLACE
+        else -> Arrival.PILL
+    }
+
+    /**
+     * The cards to put above [shown] when new stories appear in place: those of [ranked] led by a
+     * new story ([newIds]) with none of their stories already on screen, in the ranker's order.
+     */
+    fun toInsert(ranked: List<FeedCluster>, newIds: Set<String>, shown: List<FeedCluster>): List<FeedCluster> {
+        val fresh = freshCards(ranked, newIds)
+        if (fresh.isEmpty()) return emptyList()
+        val shownStories = shown.flatMapTo(HashSet()) { c -> c.items.map { it.id } }
+        val shownIds = shown.mapTo(HashSet()) { it.id }
+        return fresh.filter { c -> c.id !in shownIds && c.items.none { it.id in shownStories } }
     }
 
     /** The same headline from the same outlet, whatever the link. */

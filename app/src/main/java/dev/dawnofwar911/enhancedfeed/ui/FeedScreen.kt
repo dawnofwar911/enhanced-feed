@@ -201,6 +201,7 @@ import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.delay
 import dev.dawnofwar911.enhancedfeed.learning.ImpressionTracker
 import dev.dawnofwar911.enhancedfeed.feed.SeenDivider
+import dev.dawnofwar911.enhancedfeed.feed.PendingStories
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -526,15 +527,19 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         val gated = stories.size < allStories.size
 
         // Remember where the list is (first visible key + offset), and tell the repository
-        // whether it may reorder (only while the list sits at the very top).
-        LaunchedEffect(gridState) {
+        // whether it may reorder (only while the list sits at the top, within NEAR_TOP). At the
+        // top, new stories appear in place; back at the top with the pill showing, they go in too.
+        val nearTopPx = with(density) { NEAR_TOP.roundToPx() }
+        LaunchedEffect(gridState, nearTopPx) {
             snapshotFlow {
                 val index = gridState.firstVisibleItemIndex
                 val offset = gridState.firstVisibleItemScrollOffset
                 val key = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.key
                 Triple(index, offset, key)
             }.collect { (index, offset, key) ->
-                repo.scrolledDown = index > 0 || offset > 0
+                val atTop = PendingStories.nearTop(index, offset, nearTopPx)
+                repo.scrolledDown = !atTop
+                if (atTop) repo.onReachedTop()
                 if (key != null) {
                     FeedViewMemory.anchorKey = key
                     FeedViewMemory.anchorOffset = offset
@@ -892,6 +897,8 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                     key = { it.id },
                                     span = { if (it.id == stories.first().id) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane },
                                 ) { cluster ->
+                                    // New stories that arrive at the top slide in, and the cards below make room.
+                                    Box(Modifier.animateItem()) {
                                     if (cluster.topStories) {
                                         TopStoriesCard(
                                             cluster = cluster,
@@ -947,6 +954,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                         translation = translations[cluster.id],
                                         appLanguage = appLocale.toLanguageTag(),
                                     )
+                                    }
                                 }
                             }
                             if (gated) {
@@ -991,9 +999,14 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                         ),
                 )
             }
-            // Stories that arrived while you were reading wait here instead of reshuffling the list.
+            // Stories that arrived while you were scrolled down wait here instead of reshuffling the
+            // list. Like Discover, only below the top (at the top they appear in place), so the pill
+            // never sits over the greeting: it floats just under the status bar, on its band.
+            val pillAllowed by remember(gridState, nearTopPx) {
+                derivedStateOf { !PendingStories.nearTop(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset, nearTopPx) }
+            }
             AnimatedVisibility(
-                visible = state.newStories,
+                visible = state.newStories && pillAllowed,
                 enter = fadeIn() + slideInVertically { -it },
                 exit = fadeOut() + slideOutVertically { -it },
                 modifier = Modifier
@@ -1033,6 +1046,9 @@ private const val REVEAL_AHEAD = 6
 
 /** How long the cards a tap on "New stories" brought to the top keep their highlight. */
 private const val FRESH_HIGHLIGHT_MS = 2200L
+
+/** How far the list may be scrolled and still count as at the top (new stories then appear in place, no pill). */
+private val NEAR_TOP = 48.dp
 
 /** The longest a card waits for its picture before it is shown without one. */
 private const val REVEAL_TIMEOUT_MS = 1500L
