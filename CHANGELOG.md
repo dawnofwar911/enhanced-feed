@@ -25,6 +25,19 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   were skipped (paused, hourly limit, waiting to retry), Google refusing the news feeds themselves,
   and the last error with its time. Kept on the phone, so a report shows them even long after.
   Counts, reasons and website names only, never a headline or a link.
+- **Pictures for more Top stories.** Finding a Google News story's picture no longer gives up when
+  several are waiting: stories wait their turn, the cards on screen and just below first, and one
+  that had to wait is asked for again once there's room. A picture that turns up after its card
+  showed as text appears the next time the card comes back into view, so cards never jump while
+  you're reading. Up to 60 lookups an hour now (was 30), spent on what you're about to see.
+- **Pictures from sites that turn the app away** (such as Sky News): page requests now look like a
+  phone browser's, and when Sky News still refuses, the picture comes from its own news feed.
+- **Translate works in the release build again**: the app's size optimiser removed parts that
+  story Translate and language detection need, so they couldn't start.
+- **Nightly builds show the version they follow**: About now reads e.g. "1.1.1-2b9a32a" instead of
+  "1.0.0-…".
+- **Copy feed diagnostics** has a **pictures queued for later** line, and counts pictures taken from
+  a publisher's feed after its page refused.
 
 ## 1.1.1 (1 January 2027)
 

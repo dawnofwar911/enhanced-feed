@@ -31,9 +31,12 @@ android {
         versionCode = System.getenv("BUILD_NUMBER")?.toIntOrNull()
             ?: ((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt() + (System.getenv("BUILD_NUMBER_OFFSET") ?: "0").toInt())
         // A stable release (release.yml, built on its v1.2.3 tag) is exactly "1.2.3" (RELEASE_VERSION);
-        // nightly, pull request and local builds are "1.0.0-<short sha>".
+        // nightly, pull request and local builds are "<appVersion>-<short sha>", where appVersion
+        // (gradle.properties) is the latest stable release, e.g. "1.1.1-2b9a32a". The in-app updater
+        // reads the sha after the last "-", so the prefix can change freely.
+        val appVersion = (project.findProperty("appVersion") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.0"
         versionName = System.getenv("RELEASE_VERSION")?.takeIf { it.isNotBlank() }
-            ?: ("1.0.0-" + (System.getenv("GITHUB_SHA")?.take(7) ?: "local"))
+            ?: ("$appVersion-" + (System.getenv("GITHUB_SHA")?.take(7) ?: "local"))
         // 64-bit ARM only: ML Kit Translate (story Translate) ships a ~16 MB native library per ABI,
         // stored uncompressed, so all four ABIs would add ~60 MB to the APK. Every Android 12+
         // (minSdk 31) phone this targets is arm64; emulators need an arm64 image.

@@ -104,7 +104,10 @@ object PictureHealth {
         PAUSED("Google refusing (paused)"),
         HOURLY_CAP("hourly cap"),
         BACKOFF("earlier failure, waiting to retry"),
-        QUEUE_FULL("lookup queue full"),
+        /** Nearer stories filled the lane's queue; the story is asked again when there is room. */
+        QUEUE_FULL("lookup queue full (queued for later)"),
+        /** Scrolled past before its turn; asked again if it comes back into view. */
+        SCROLLED_PAST("scrolled past before its turn"),
     }
 
     /**
@@ -124,6 +127,8 @@ object PictureHealth {
         var pageFound = 0; private set
         var pageNone = 0; private set
         var pageError = 0; private set
+        /** Pictures taken from the publisher's own RSS feed after its page refused us (PublisherFeeds). */
+        var pageFeedFallback = 0; private set
         var borrowed = 0; private set
 
         // Google News feeds (the stories themselves) that Google refused (HTTP 429/403).
@@ -143,6 +148,7 @@ object PictureHealth {
         @Synchronized fun pageFound() { pageFound++ }
         @Synchronized fun pageNone() { pageNone++ }
         @Synchronized fun pageError(now: Long, reason: String) { pageError++; error(now, "picture page: $reason") }
+        @Synchronized fun pageFeedFallback() { pageFeedFallback++ }
         @Synchronized fun borrowed(n: Int) { borrowed = n }
         @Synchronized fun feedRefused(now: Long, code: Int) { feedsRefused++; feedsRefusedAt = now; error(now, "Google News feed: HTTP $code") }
 
@@ -159,7 +165,7 @@ object PictureHealth {
             .put("gOk", googleOk).put("gCached", googleCached).put("gOld", googleOldStyle)
             .put("gFailed", googleFailed).put("gRefused", googleRefused)
             .put("skipped", JSONObject().apply { skipped.forEach { (k, v) -> put(k.name, v) } })
-            .put("pFound", pageFound).put("pNone", pageNone).put("pError", pageError)
+            .put("pFound", pageFound).put("pNone", pageNone).put("pError", pageError).put("pFeed", pageFeedFallback)
             .put("fRefused", feedsRefused).put("fRefusedAt", feedsRefusedAt)
             .put("err", lastError).put("errAt", lastErrorAt).put("gOkAt", lastGoogleOkAt)
             .toString()
@@ -174,7 +180,7 @@ object PictureHealth {
             googleFailed = o.optInt("gFailed"); googleRefused = o.optInt("gRefused")
             skipped.clear()
             o.optJSONObject("skipped")?.let { s -> Skip.entries.forEach { k -> s.optInt(k.name, 0).takeIf { it > 0 }?.let { skipped[k] = it } } }
-            pageFound = o.optInt("pFound"); pageNone = o.optInt("pNone"); pageError = o.optInt("pError")
+            pageFound = o.optInt("pFound"); pageNone = o.optInt("pNone"); pageError = o.optInt("pError"); pageFeedFallback = o.optInt("pFeed")
             feedsRefused = o.optInt("fRefused"); feedsRefusedAt = o.optLong("fRefusedAt")
             lastError = o.optString("err"); lastErrorAt = o.optLong("errAt"); lastGoogleOkAt = o.optLong("gOkAt")
         }
@@ -199,6 +205,10 @@ object PictureHealth {
         val linksKnown: Int = 0,
         val linksBackingOff: Int = 0,
         val storiesBackingOff: Int = 0,
+        /** Stories a lookup was skipped for (queue full, scrolled past, paused, hourly cap) that are asked again later. */
+        val queuedForLater: Int = 0,
+        /** When the lane can take lookups again (pause over or hourly cap frees), 0 when it can now. */
+        val opensAt: Long = 0L,
     )
 
     private fun time(t: Long) = if (t <= 0L) "never" else SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(t))
@@ -217,7 +227,11 @@ object PictureHealth {
             "pictures Google lane: $paused, ${lane.callsLastHour}/${lane.perHour} lookups in the last hour, ${lane.queued} queued, " +
                 "${lane.linksKnown} links known, ${lane.linksBackingOff} links and ${lane.storiesBackingOff} stories waiting to retry, " +
                 "last ok ${time(stats.lastGoogleOkAt)}",
-            "pictures publisher pages: found ${stats.pageFound}, no picture ${stats.pageNone}, errors ${stats.pageError}; " +
+            "pictures queued for later: ${lane.queuedForLater} stories, asked again " +
+                (if (lane.opensAt > now) "after ${time(lane.opensAt)}" else "as the lane frees") +
+                " (nearest the screen first)",
+            "pictures publisher pages: found ${stats.pageFound}, no picture ${stats.pageNone}, errors ${stats.pageError}, " +
+                "from the publisher's feed after a refusal ${stats.pageFeedFallback}; " +
                 "Google News feeds refused ${stats.feedsRefused}" + if (stats.feedsRefusedAt > 0) " (last ${time(stats.feedsRefusedAt)})" else "",
             "pictures last error: " + if (stats.lastError.isEmpty()) "none" else "${time(stats.lastErrorAt)} ${stats.lastError}",
         )

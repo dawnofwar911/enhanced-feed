@@ -125,6 +125,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.LaunchedEffect
@@ -786,10 +787,13 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                 LaunchedEffect(allStories, laneW, leadW, light) {
                     if (allStories.isEmpty() || laneW <= 0 || light) return@LaunchedEffect
                     val indexOf = HashMap<Any, Int>(allStories.size).apply { allStories.forEachIndexed { i, c -> put(c.id, i) } }
-                    val lastVisible = snapshotFlow {
-                        gridState.layoutInfo.visibleItemsInfo.maxOfOrNull { indexOf[it.key] ?: -1 } ?: -1
+                    // First and last story on screen, so Google lookups go to the cards nearest it first.
+                    val visibleRange = snapshotFlow {
+                        val shownIdx = gridState.layoutInfo.visibleItemsInfo.mapNotNull { indexOf[it.key] }
+                        (shownIdx.minOrNull() ?: 0) to (shownIdx.maxOrNull() ?: -1)
                     }.distinctUntilChanged()
-                    combine(lastVisible, FeedImages.settledCount) { last, _ -> last }.collectLatest { last ->
+                    combine(visibleRange, FeedImages.settledCount) { range, _ -> range }.collectLatest { (first, last) ->
+                        FeedImages.noteViewport(first, last)
                         while (true) {
                             val shown = FeedViewMemory.revealed.value.coerceAtLeast(FIRST_SCREEN).coerceAtMost(allStories.size)
                             val window = (maxOf(last, shown - 1) + REVEAL_AHEAD).coerceAtMost(allStories.lastIndex)
@@ -797,7 +801,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                 // The Top stories card has no picture to get ready.
                                 if (allStories[i].topStories) continue
                                 val item = allStories[i].lead
-                                if (i == 0) FeedImages.prefetch(context, item, leadW, leadH) else FeedImages.prefetch(context, item, laneW, laneH)
+                                if (i == 0) FeedImages.prefetch(context, item, leadW, leadH, i) else FeedImages.prefetch(context, item, laneW, laneH, i)
                             }
                             var r = shown
                             while (r < allStories.size && r <= window) {
@@ -1450,6 +1454,11 @@ private fun StoryCard(
     val palette = LocalFeedPalette.current
     val context = LocalContext.current
     var expanded by remember(cluster.id) { mutableStateOf(false) }
+    // On screen: a picture that turns up for this card while it shows as text waits until it's off screen.
+    DisposableEffect(item.id) {
+        FeedImages.cardShown(item.id)
+        onDispose { FeedImages.cardHidden(item.id) }
+    }
     // The lighter feed never looks a picture up (no data, no waiting).
     val image = if (light) StoryImage(null, pending = false) else rememberStoryImage(item)
     var loading by remember(image.url) { mutableStateOf(image.url != null) }
