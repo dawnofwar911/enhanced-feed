@@ -641,6 +641,32 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   its result shows for at most 7 days after the race (`F1Results.SHOW_FOR_MS`, every race, the
   finale included), then nothing until a session countdown applies. The schedule fetch failing no
   longer skips the result either.
+- [x] **Picture sources from nightly 200's phone test** (January 2027, nightly only,
+  `picture-sources-pick`). The test on the phone (nightly 200): (a) per-story decode 4/4, avg
+  209 ms; (b) Google News web page 0/4, HTTP 429 google.com/sorry every time; (c) publisher
+  og:image with Chrome headers 7/8, avg 323 ms; (d) with the old app UA 7/8, avg 240 ms (the same
+  site refused both with 403); (e) publisher RSS 0/8 (no known feed for those sites); (f) Bing 4/8
+  (the four publisher-direct stories; all four Google leads "no close headline"); (g) batched
+  decode 4/4, avg 95 ms. Changes: **(g) stays** the Google lane. **The Google News web page path
+  is removed** (`GoogleNewsPages`, its test and fixture, `PageRound`, the page half of
+  `PictureSources.Lanes`, the setting, the thumbnails cache, which is deleted on load, the
+  `WAITING_FOR_PAGE` skip, the "pictures Google pages" diagnostics line and test row (b)); the old
+  `google_pages` preference is cleared on load. **Publisher pages** (`PictureSources.PublisherUa`):
+  the old app UA first, Chrome's headers the retry on 403, whichever answered remembered per host.
+  **Bing News on by default, last resort only**: `FeedImages.resolve` asks it when the publisher's
+  page was refused (after the other UA and, for Sky, `PublisherFeeds`) or read with no og:image;
+  never before a Google lookup any more. Matching (`PictureSources.Bing`, pure, `PictureSourcesTest`):
+  the query is the headline without Google's " - Publisher" ending and a short " | Outlet" before it
+  (`stripOutlet`; nightly 200 searched the whole Google headline); `words` makes curly quotes and
+  dashes plain, drops a possessive "'s", punctuation, single letters and a few small words; an item
+  is close when it shares at least 60% of the story's words and at least 3 words; of the close ones
+  an item from the story's publisher comes first (`sameOutlet`: the same site name in its article's
+  host, `siteName` giving "bbc" for bbc.co.uk and bbc.com, or the same source name with Bing's
+  " on MSN" dropped), then the largest overlap. With no close item, one more search adds
+  `site:<publisher host>` (`siteQuery`; the host is the resolved article's, else the story's site),
+  1.5 s later; both searches count toward the 120/h cap. The test's row (f) says whether the hit came
+  from the story's publisher and from the site search. Live check from the sandbox on 1 Jan 2027
+  (Google News GB top stories RSS, the Bing RSS search with the app's User-Agent): see the PR.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

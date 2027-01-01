@@ -163,14 +163,13 @@ fun AboutSettings(navigator: SettingsNavigator) {
 
 /**
  * Troubleshooting › Picture sources: the test that tries every way of finding a story's picture
- * once from this phone (FeedImages.testSources), and the two optional sources, both off by
- * default, to turn on whichever the test shows working.
+ * once from this phone (FeedImages.testSources), and the Bing News switch (on by default; Bing is
+ * only asked when a story's own page refuses the app or has no picture).
  */
 @Composable
 private fun PictureSourcesGroup() {
     val context = LocalContext.current
     val test by FeedImages.sourceTest.collectAsState()
-    val pages by remember { FeedImages.googlePagesSetting(context) }.collectAsState()
     val bing by remember { FeedImages.bingSetting(context) }.collectAsState()
     var showResult by remember { mutableStateOf(false) }
     var wasRunning by remember { mutableStateOf(test.running) }
@@ -207,12 +206,6 @@ private fun PictureSourcesGroup() {
                 onClick = { showResult = true },
             )
         }
-        SwitchPreference(
-            checked = pages,
-            onCheckedChange = { FeedImages.setGooglePages(context, it) },
-            label = stringResource(R.string.picture_sources_google_pages),
-            description = stringResource(R.string.picture_sources_google_pages_description),
-        )
         SwitchPreference(
             checked = bing,
             onCheckedChange = { FeedImages.setBing(context, it) },
