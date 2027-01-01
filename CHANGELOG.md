@@ -7,6 +7,16 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+### Fixes
+- **New stories at the top appear in place**, like Google Discover: when new stories arrive while
+  the feed is at (or very near) the top, they slide in above the cards you're looking at, with no
+  "↑ New stories" pill. The pill is now only for when you've scrolled down into the stories; tapping
+  it still jumps to the top and shows them, and scrolling back to the top yourself shows them too
+  and takes the pill away. The pill no longer sits over the greeting: it only floats just under the
+  status bar, once the header has scrolled away.
+
+## 1.1.0 (1 January 2027)
+
 ### Updates sheet: what changed since your build
 - **About › Updates › Download and install** now opens an **Updates** sheet first, like Origami's:
   "Build #390 → #394" (or "1.0.0 → 1.1.0" between stable releases), then a card for every commit

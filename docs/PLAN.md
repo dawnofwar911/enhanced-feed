@@ -172,6 +172,16 @@ parts were replaced:
   on screen without counting it as scrolled past (`ImpressionTracker.forgetVisible`). Same code for
   the overlay and FeedActivity (both host FeedScreen); the reset-to-top after a long time away still
   shows the plain ranking.
+  **At the top, in place** (January 2027, nightly only, `new-stories-at-top`): as in Discover, the
+  pill is only for a list scrolled down into the stories. The list counts as at the top while its
+  header is the first visible row scrolled by at most 48 dp (`PendingStories.nearTop`); `scrolledDown`
+  follows that. A held list at the top (held only by the 30-minute hold after opening a story) gets
+  the cards led by new stories inserted above what it shows, in the ranker's order among themselves,
+  its own order kept below and recorded in the held order (`PendingStories.arrival` / `toInsert`,
+  `FeedRepository.insertInPlace`), with no pill; story cards carry `Modifier.animateItem()` so they
+  slide in. Scrolling back to the top while the pill shows does the same (`FeedRepository.onReachedTop`).
+  The pill is drawn only away from the top, under the status bar on its scrim band, so it never
+  overlaps the greeting. Tested in `PendingStoriesTest`; no new strings.
 
 - [x] **Discover-style refresh freshness** (December 2026, `SeenStories`, `FeedFreshness`,
   `FeedFreshnessTest`): a pull to refresh used to show much the same cards, because the ranker
@@ -285,7 +295,10 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   build number from the sha in versionName, so its APK can't be rebuilt as plain "1.0.0" (it would
   offer itself as an update forever) and keeps `1.0.0-<sha>`.
 
-- [x] **1.0.1 fixes** (nightly only, `fix-1.0.1`): **Baseline profile**: a hand-written
+- [x] **1.1.0** (1 Jan 2027): the `v1.1.0` release, built from main at `1d86ec8` by
+  `.github/workflows/release.yml` as above; everything from "1.0.1 fixes" to "Updates sheet" below
+  (marked 1.1.0) shipped in it. CHANGELOG.md's "Unreleased" section became "1.1.0 (1 January 2027)".
+- [x] **1.0.1 fixes** (1.1.0, `fix-1.0.1`): **Baseline profile**: a hand-written
   `app/src/main/baseline-prof.txt` (process start, the reader, the -1 overlay, feed data, learning,
   strip; settings post-startup) that AGP compiles into the APK (`assets/dexopt/baseline.prof`,
   rewritten through R8's mapping), installed by `androidx.profileinstaller` on first launch, which
@@ -299,7 +312,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   `DebugRedactionTest`) and this process's logcat with the same scrubbing, as one file through the
   share sheet (FileProvider `.debugreport`).
 
-- [x] **Units & formats, Backup & restore** (nightly only, `units-backup`): Look › Units & formats
+- [x] **Units & formats, Backup & restore** (1.1.0, `units-backup`): Look › Units & formats
   (`time_format`: phone / 12 / 24, `temperature_unit`: phone / c / f, both in `fold_feed`;
   `feed/Units.kt`, JVM-tested in `UnitsTest`): "Phone" follows `DateFormat.is24HourFormat` and
   androidx `LocalePreferences.getTemperatureUnit()` (Android 14+ regional preference, else the
@@ -314,7 +327,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   teams and adds the saved stories; a built-in source newer than the backup is kept (switched as on
   an existing install). A newer schema is refused; unknown or mistyped keys are skipped.
 
-- [x] **Share to Feed** (nightly only, `share-to-feed`): `share/ShareToFeedActivity` takes
+- [x] **Share to Feed** (1.1.0, `share-to-feed`): `share/ShareToFeedActivity` takes
   `ACTION_SEND` `text/plain` (label "Save to Feed", translucent `Theme.App.Share`, its own task,
   excluded from recents). The first http(s) link in `EXTRA_TEXT` (else the subject) and a title
   (the subject, else the text around the link, else the host) come from `feed/ShareLink.kt`
@@ -325,7 +338,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   validating each like Publications › Add by link; a feed already followed is shown as such.
   `ACTION_VIEW` isn't handled (not needed).
 
-- [x] **Muted words** (nightly only, `mute-words`): Your feed › Muted words (new page
+- [x] **Muted words** (1.1.0, `mute-words`): Your feed › Muted words (new page
   `MUTED_WORDS`, key `muted_words` in `fold_feed`, carried by Backup). `feed/MuteWords.kt`
   (JVM-tested in `MuteWordsTest`): case-insensitive whole-word matching (no letter or digit either
   side; inner spaces match any whitespace; special characters literal), per-word expiry (1 day,
@@ -337,7 +350,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   offers the title's names (runs of capitalised words: "House of the Dragon", "Max Verstappen") as
   chips and pre-fills the first.
 
-- [x] **OPML** (nightly only, `opml`): Publications gains an OPML group: Import OPML (SAF
+- [x] **OPML** (1.1.0, `opml`): Publications gains an OPML group: Import OPML (SAF
   `OpenDocument`) and Export OPML (`CreateDocument`, `enhanced-feed-publications-<date>.opml`).
   `feed/Opml.kt` (no XML parser, JVM-tested in `OpmlTest`): OPML 2.0 export of the switched-on
   RSS/Atom publications (`text`, `title`, `xmlUrl`, `htmlUrl`, `category` = topic; Google News
@@ -349,7 +362,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   (`FeedStore.addSources`). Feeds aren't fetched at import; one that never loads shows in the
   health check's "Sources keep failing".
 
-- [x] **Reading accessibility** (nightly only, `reading-a11y`): Look › Reading & touch gains Font
+- [x] **Reading accessibility** (1.1.0, `reading-a11y`): Look › Reading & touch gains Font
   (`reading_font`: Default / Atkinson Hyperlegible, regular and bold TTFs from the Braille Institute's
   release at github.com/googlefonts/atkinson-hyperlegible, unmodified, SIL OFL 1.1, licence in
   `licenses/OFL-AtkinsonHyperlegible.txt` and NOTICE), Line spacing (`line_spacing`: ×1 / ×1.2 /
@@ -360,7 +373,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   black/white cards and pills, 50% rim). All three keys are in `Backup.SETTINGS` and the settings
   search catalogue.
 
-- [x] **Translate story** (nightly only, `translate-story`): Google ML Kit, free and on-device
+- [x] **Translate story** (1.1.0, `translate-story`): Google ML Kit, free and on-device
   (`com.google.mlkit:translate` 17.0.3, dynamically downloaded models not tied to Play services;
   `com.google.mlkit:language-id` 17.0.6, bundled model). A story's menu identifies the title +
   summary (first 400 chars) on first open (`StoryTranslator.identify`, cached per story) and offers
@@ -376,7 +389,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   have added ~60 MB. Pure logic in `feed/StoryLanguage.kt`
   (`StoryLanguageTest`).
 
-- [x] **Regional editions** (nightly only, `regional-editions`): `feed/Editions.kt` `Edition`
+- [x] **Regional editions** (1.1.0, `regional-editions`): `feed/Editions.kt` `Edition`
   (13: GB, IE, US, CA, AU, IN, DE, FR, ES, IT, BR, NL, PL; key, country, language, Google News
   `hl`/`gl`/`ceid`, each checked with curl). `FeedStore.edition` (`edition`): stored, else
   `Edition.LEGACY` (UK) on an install that already has `sources` (so an update changes nothing),
@@ -391,7 +404,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   publications and choices on international built-ins. `edition` is in `Backup.SETTINGS`;
   restore merges with the restored edition's built-ins. New topics use the current edition.
 
-- [x] **Translations** (nightly only, `translations`): the UI in German, French, Spanish, Italian,
+- [x] **Translations** (1.1.0, `translations`): the UI in German, French, Spanish, Italian,
   Brazilian Portuguese, Dutch and Polish (`values-de`, `-fr`, `-es`, `-it`, `-pt-rBR`, `-nl`, `-pl`,
   one file per English source file). AI-written (no machine-translation service: written by the
   agent, then checked by a script that every string and plural exists, placeholders match the
@@ -403,7 +416,7 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   the English value shows until it is translated. Still English in code: the feed's "Updated …"
   ages (`timeAgo`: now / 5m / 2h / 3d) and the debug report's share-sheet subject and text.
 
-- [x] **Film & TV and Gaming** (nightly only, `film-tv-gaming`): `FeedDefaults.TOPICS_OFF`
+- [x] **Film & TV and Gaming** (1.1.0, `film-tv-gaming`): `FeedDefaults.TOPICS_OFF`
   ("Film & TV", "Gaming": built-in Google News searches, every edition, shipped `enabled = false`
   so they are suggestions) and both in `PRESET_TOPICS` (Topics and the first-run setup's topic card).
   Built-in publications with topic `FILM_TV` / `GAMING`, all shipped off: international Collider,
