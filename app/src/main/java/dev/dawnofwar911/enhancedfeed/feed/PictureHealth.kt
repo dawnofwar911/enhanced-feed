@@ -141,8 +141,8 @@ object PictureHealth {
         var feedsRefused = 0; private set
         var feedsRefusedAt = 0L; private set
 
-        /** Publisher pages that refused the Chrome headers and answered the app's old User-Agent. */
-        var uaFallbackOk = 0; private set
+        /** Publisher pages that refused the app's old User-Agent (tried first) and answered Chrome's headers. */
+        var chromeAfterAppOk = 0; private set
 
         // Bing News RSS headline searches (PictureSources.Bing), the last resort, unless its setting is off.
         var bingOk = 0; private set
@@ -167,7 +167,7 @@ object PictureHealth {
         @Synchronized fun borrowed(n: Int) { borrowed = n }
         @Synchronized fun publisherFeed(read: Boolean) { if (read) publisherFeedsRead++ else publisherFeedsFailed++ }
         @Synchronized fun publisherFeedNoMatch() { publisherFeedNoMatch++ }
-        @Synchronized fun uaFallback() { uaFallbackOk++ }
+        @Synchronized fun chromeAfterApp() { chromeAfterAppOk++ }
         @Synchronized fun bing(found: Boolean) { if (found) bingOk++ else bingNone++ }
         @Synchronized fun bingFailed(now: Long, reason: String) { bingFailed++; error(now, "Bing News: $reason") }
         @Synchronized fun feedRefused(now: Long, code: Int) { feedsRefused++; feedsRefusedAt = now; error(now, "Google News feed: HTTP $code") }
@@ -188,7 +188,7 @@ object PictureHealth {
             .put("pFound", pageFound).put("pNone", pageNone).put("pError", pageError).put("pFeed", pageFeedFallback)
             .put("fRefused", feedsRefused).put("fRefusedAt", feedsRefusedAt)
             .put("pfRead", publisherFeedsRead).put("pfFailed", publisherFeedsFailed).put("pfNoMatch", publisherFeedNoMatch)
-            .put("gBatches", googleBatches).put("uaApp", uaFallbackOk).put("bOk", bingOk).put("bNone", bingNone).put("bFailed", bingFailed)
+            .put("gBatches", googleBatches).put("uaChrome", chromeAfterAppOk).put("bOk", bingOk).put("bNone", bingNone).put("bFailed", bingFailed)
             .put("err", lastError).put("errAt", lastErrorAt).put("gOkAt", lastGoogleOkAt)
             .toString()
 
@@ -205,7 +205,7 @@ object PictureHealth {
             pageFound = o.optInt("pFound"); pageNone = o.optInt("pNone"); pageError = o.optInt("pError"); pageFeedFallback = o.optInt("pFeed")
             feedsRefused = o.optInt("fRefused"); feedsRefusedAt = o.optLong("fRefusedAt")
             publisherFeedsRead = o.optInt("pfRead"); publisherFeedsFailed = o.optInt("pfFailed"); publisherFeedNoMatch = o.optInt("pfNoMatch")
-            googleBatches = o.optInt("gBatches"); uaFallbackOk = o.optInt("uaApp"); bingOk = o.optInt("bOk"); bingNone = o.optInt("bNone"); bingFailed = o.optInt("bFailed")
+            googleBatches = o.optInt("gBatches"); chromeAfterAppOk = o.optInt("uaChrome"); bingOk = o.optInt("bOk"); bingNone = o.optInt("bNone"); bingFailed = o.optInt("bFailed")
             lastError = o.optString("err"); lastErrorAt = o.optLong("errAt"); lastGoogleOkAt = o.optLong("gOkAt")
         }
     }
@@ -249,7 +249,8 @@ object PictureHealth {
                 "decoded locally ${stats.googleOldStyle}, failed ${stats.googleFailed}, refused ${stats.googleRefused}; " +
                 "skipped: $skips",
             "pictures Google lane: $paused, ${lane.callsLastHour}/${lane.perHour} lookups in the last hour, ${lane.queued} queued, " +
-                "${lane.linksKnown} links known, ${lane.linksBackingOff} links and ${lane.storiesBackingOff} stories waiting to retry, " +
+                "${lane.linksKnown} links known; waiting to retry: ${lane.linksBackingOff} Google News links (publisher URL not found yet), " +
+                "${lane.storiesBackingOff} stories (picture lookup failed); " +
                 "last ok ${time(stats.lastGoogleOkAt)}",
             "pictures queued for later: ${lane.queuedForLater} stories, asked again " +
                 (if (lane.opensAt > now) "after ${time(lane.opensAt)}" else "as the lane frees") +
@@ -257,7 +258,7 @@ object PictureHealth {
             "pictures publisher pages: found ${stats.pageFound}, no picture ${stats.pageNone}, errors ${stats.pageError}, " +
                 "from the publisher's feed after a refusal ${stats.pageFeedFallback} (feeds read ${stats.publisherFeedsRead}, " +
                 "unreadable ${stats.publisherFeedsFailed}, no matching story ${stats.publisherFeedNoMatch}); " +
-                "answered the old app UA after refusing Chrome's ${stats.uaFallbackOk}; " +
+                "answered Chrome headers after refusing the old app UA ${stats.chromeAfterAppOk}; " +
                 "Google News feeds refused ${stats.feedsRefused}" + if (stats.feedsRefusedAt > 0) " (last ${time(stats.feedsRefusedAt)})" else "",
             "pictures last error: " + if (stats.lastError.isEmpty()) "none" else "${time(stats.lastErrorAt)} ${stats.lastError}",
         )

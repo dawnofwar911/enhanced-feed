@@ -67,25 +67,46 @@ internal object DeveloperOptions {
         (shown(context) as MutableStateFlow).value = on
     }
 
+    /**
+     * The one message on screen for the version taps. Android queues every Toast and shows each
+     * for its full time, so separate toasts for fast taps fall behind ("3 taps away" still showing
+     * after the last tap). Each new message cancels the one before, so it always says the current count.
+     */
+    private var toast: Toast? = null
+    private var toastAt = Long.MIN_VALUE
+
     /** A tap on the version: counts towards showing Developer options, with Android's hints. */
     fun versionTapped(context: Context, taps: VersionTaps) {
+        val now = SystemClock.elapsedRealtime()
         if (shown(context).value) {
-            Toast.makeText(context, R.string.developer_options_already, Toast.LENGTH_SHORT).show()
+            // Taps straight after unlocking (or on "already enabled") leave the message on screen
+            // alone rather than stacking another one behind it.
+            if (toastAt != Long.MIN_VALUE && now - toastAt in 0..MESSAGE_MS) return
+            show(context, context.getString(R.string.developer_options_already), now)
             return
         }
-        val left = taps.tap(SystemClock.elapsedRealtime())
+        val left = taps.tap(now)
         when {
             left == 0 -> {
                 set(context, true)
-                Toast.makeText(context, R.string.developer_options_shown, Toast.LENGTH_SHORT).show()
+                show(context, context.getString(R.string.developer_options_shown), now)
             }
-            VersionTaps.hint(left) -> Toast.makeText(
+            VersionTaps.hint(left) -> show(
                 context,
                 context.resources.getQuantityString(R.plurals.developer_options_taps_left, left, left),
-                Toast.LENGTH_SHORT,
-            ).show()
+                now,
+            )
         }
     }
+
+    private fun show(context: Context, text: String, now: Long) {
+        toast?.cancel()
+        toast = Toast.makeText(context.applicationContext, text, Toast.LENGTH_SHORT).also { it.show() }
+        toastAt = now
+    }
+
+    /** About how long a short Toast stays on screen. */
+    private const val MESSAGE_MS = 2_000L
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

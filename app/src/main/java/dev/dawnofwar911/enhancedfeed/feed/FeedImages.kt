@@ -891,7 +891,8 @@ object FeedImages {
             try {
                 val head = pageHeadWith(url, ua)
                 publisherUa.worked(host, ua)
-                if (i > 0) stats.uaFallback()
+                // Counted only for the default order's fallback: the old app UA refused (403), Chrome answered.
+                if (i > 0 && ua == PictureSources.Ua.CHROME) stats.chromeAfterApp()
                 return head
             } catch (e: HttpStatusException) {
                 // Refused with one User-Agent (HTTP 403): asked once more with the other.
