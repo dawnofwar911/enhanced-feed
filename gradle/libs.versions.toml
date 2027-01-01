@@ -47,7 +47,3 @@ kotlinx-serialization-json = "org.jetbrains.kotlinx:kotlinx-serialization-json:1
 # Glance): the real org.json, so ESPN responses parse on the JVM as on the phone (the Android stub
 # answers empties). Same version as Enhanced Glance.
 org-json = "org.json:json:20240303"
-# Story "Translate" (StoryTranslator): Google ML Kit, free, on-device. Language ID's model is bundled;
-# each translation language model is downloaded on demand (not through Play services).
-mlkit-translate = "com.google.mlkit:translate:17.0.3"
-mlkit-language-id = "com.google.mlkit:language-id:17.0.6"

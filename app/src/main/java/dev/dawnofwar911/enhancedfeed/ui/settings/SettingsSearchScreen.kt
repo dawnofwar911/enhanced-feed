@@ -167,8 +167,6 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.READING_FONT -> R.string.settings_reading_font to R.string.settings_reading_font_description
     SettingsOption.LINE_SPACING -> R.string.settings_line_spacing to R.string.settings_line_spacing_search
     SettingsOption.HIGH_CONTRAST -> R.string.settings_high_contrast to R.string.settings_high_contrast_description
-    SettingsOption.TRANSLATE_MOBILE_DATA -> R.string.translate_mobile_data to R.string.translate_mobile_data_description
-    SettingsOption.TRANSLATE_REMOVE -> R.string.translate_remove to R.string.translate_remove_search
     SettingsOption.LIGHTER_FEED -> R.string.settings_lighter_feed to R.string.settings_lighter_feed_description
     SettingsOption.HAPTICS -> R.string.settings_haptics to R.string.settings_haptics_description
     SettingsOption.TIME_FORMAT -> R.string.settings_time_format to R.string.settings_time_format_search

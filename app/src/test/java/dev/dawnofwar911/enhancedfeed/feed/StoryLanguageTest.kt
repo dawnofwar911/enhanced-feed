@@ -29,10 +29,11 @@ class StoryLanguageTest {
         assertNull(StoryLanguage.base("und"))
         assertNull(StoryLanguage.base(""))
         assertNull(StoryLanguage.base(null))
+        assertNull(StoryLanguage.base("english"))
     }
 
     @Test
-    fun offeredOnlyWhenLanguagesDiffer() {
+    fun offeredOnlyForAnotherLanguage() {
         assertTrue(StoryLanguage.offer("fr", "en-GB"))
         assertFalse(StoryLanguage.offer("en", "en-GB"))
         assertFalse(StoryLanguage.offer("pt-PT", "pt-BR"))
@@ -42,24 +43,54 @@ class StoryLanguageTest {
     }
 
     @Test
-    fun sampleJoinsAndCaps() {
-        assertEquals("Titre. Résumé", StoryLanguage.sample(" Titre ", " Résumé "))
-        assertEquals("Titre", StoryLanguage.sample("Titre", "  "))
-        assertEquals(StoryLanguage.SAMPLE_CHARS, StoryLanguage.sample("x".repeat(1000), null).length)
+    fun googleNewsFeedsUseTheirEdition() {
+        // Regional editions: the language comes from hl, else ceid, whatever the feed declares.
+        assertEquals("de", StoryLanguage.feedLanguage("https://news.google.com/rss?hl=de&gl=DE&ceid=DE:de", "en"))
+        assertEquals("en", StoryLanguage.feedLanguage("https://news.google.com/rss/search?q=F1&hl=en-GB&gl=GB&ceid=GB:en", null))
+        assertEquals("fr", StoryLanguage.feedLanguage("https://news.google.com/rss/headlines/section/topic/WORLD?gl=CH&ceid=CH:fr", null))
+        assertEquals("pt", StoryLanguage.feedLanguage("https://news.google.com/rss?hl=pt-BR&gl=BR&ceid=BR:pt-419", null))
+        // No edition in the link: what the feed declares.
+        assertEquals("es", StoryLanguage.feedLanguage("https://news.google.com/rss", "es-ES"))
     }
 
     @Test
-    fun shownFollowsState() {
-        val t = StoryLanguage.Translated("Title", "Summary", "fr", "en")
-        assertEquals("Titre" to "Résumé", StoryLanguage.shown("Titre", "Résumé", null))
-        assertEquals("Titre" to "Résumé", StoryLanguage.shown("Titre", "Résumé", StoryLanguage.State.Working("fr")))
-        assertEquals("Title" to "Summary", StoryLanguage.shown("Titre", "Résumé", StoryLanguage.State.Done(t)))
-        assertEquals("Titre" to "Résumé", StoryLanguage.shown("Titre", "Résumé", StoryLanguage.State.Done(t, showingOriginal = true)))
-        assertEquals("Title" to "Résumé", StoryLanguage.shown("Titre", "Résumé", StoryLanguage.State.Done(t.copy(summary = null))))
+    fun otherFeedsUseTheirDeclaredLanguage() {
+        assertEquals("fr", StoryLanguage.feedLanguage("https://www.lemonde.fr/rss/une.xml", "fr-FR"))
+        assertEquals("en", StoryLanguage.feedLanguage("https://feeds.bbci.co.uk/news/rss.xml", "en-gb"))
+        assertNull(StoryLanguage.feedLanguage("https://example.com/feed?hl=de", null))
+        assertNull(StoryLanguage.feedLanguage("https://example.com/feed", "  "))
+        assertNull(StoryLanguage.feedLanguage(null, null))
     }
 
     @Test
-    fun mobileDataSettingIsBackedUp() {
-        assertEquals(Backup.Type.BOOL, Backup.SETTINGS.first { it.key == "translate_mobile_data" }.type)
+    fun handOffTextIsHeadlineThenSummary() {
+        assertEquals("Titre\n\nRésumé", StoryLanguage.handOffText(" Titre ", " Résumé "))
+        assertEquals("Titre", StoryLanguage.handOffText("Titre", "  "))
+        assertEquals("Titre", StoryLanguage.handOffText("Titre", null))
+    }
+
+    @Test
+    fun webTranslateGoesIntoTheAppLanguage() {
+        assertEquals("pt", StoryLanguage.translateTarget("pt-BR"))
+        assertEquals("zh-TW", StoryLanguage.translateTarget("zh-Hant-TW"))
+        assertEquals("zh-CN", StoryLanguage.translateTarget("zh-CN"))
+        assertEquals("en", StoryLanguage.translateTarget(null))
+        assertEquals(
+            "https://translate.google.com/translate?sl=auto&tl=en&u=https%3A%2F%2Fwww.lemonde.fr%2Fa%3Fx%3D1%26y%3D2",
+            StoryLanguage.webTranslateUrl("https://www.lemonde.fr/a?x=1&y=2", "en-GB"),
+        )
+    }
+
+    @Test
+    fun onlyMlKitFilesAreCleanedUp() {
+        assertTrue(LegacyTranslateCleanup.isMlKitLeftover("com.google.mlkit.translate.models"))
+        assertTrue(LegacyTranslateCleanup.isMlKitLeftover("com.google.mlkit.InstallationId"))
+        assertFalse(LegacyTranslateCleanup.isMlKitLeftover("fold_feed.xml"))
+        assertFalse(LegacyTranslateCleanup.isMlKitLeftover("com.google.android.gms"))
+    }
+
+    @Test
+    fun translateSettingIsGone() {
+        assertTrue(Backup.SETTINGS.none { it.key == "translate_mobile_data" })
     }
 }

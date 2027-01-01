@@ -585,6 +585,8 @@ class FeedRepository private constructor(private val context: Context) {
             fromGoogleNews = google,
             // A Google News description is only the headline and the outlet again.
             summary = if (google) null else e.summary?.takeUnless { similar(it, title) },
+            // Story menu Translate: the language the feed (or Google News edition) says it's in.
+            language = StoryLanguage.feedLanguage(source.url, parsed.language),
         )
     }
 

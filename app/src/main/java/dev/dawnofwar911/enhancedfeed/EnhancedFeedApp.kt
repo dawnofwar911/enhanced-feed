@@ -16,13 +16,15 @@
 package dev.dawnofwar911.enhancedfeed
 
 import android.app.Application
+import dev.dawnofwar911.enhancedfeed.feed.LegacyTranslateCleanup
 import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
 import dev.dawnofwar911.enhancedfeed.ui.theme.LauncherColorsReader
 import dev.dawnofwar911.enhancedfeed.update.UpdateCheckJob
 
 /**
  * Schedules the daily update check (Settings › About › Updates) whenever the process starts, and
- * decides once whether this install gets the first-run setup (before anything opens the feed store).
+ * decides once whether this install gets the first-run setup (before anything opens the feed store),
+ * and clears what the old on-device Translate left behind (LegacyTranslateCleanup).
  */
 class EnhancedFeedApp : Application() {
     override fun onCreate() {
@@ -30,5 +32,8 @@ class EnhancedFeedApp : Application() {
         LauncherColorsReader.install(this)
         SetupPrefs.init(this)
         UpdateCheckJob.sync(this)
+        // Once after the update that removed ML Kit: its old setting and downloaded models.
+        val app = this
+        Thread({ LegacyTranslateCleanup.runOnce(app) }, "translate-cleanup").start()
     }
 }

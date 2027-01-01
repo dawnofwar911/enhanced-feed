@@ -37,9 +37,10 @@ android {
         val appVersion = (project.findProperty("appVersion") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.0"
         versionName = System.getenv("RELEASE_VERSION")?.takeIf { it.isNotBlank() }
             ?: ("$appVersion-" + (System.getenv("GITHUB_SHA")?.take(7) ?: "local"))
-        // 64-bit ARM only: ML Kit Translate (story Translate) ships a ~16 MB native library per ABI,
-        // stored uncompressed, so all four ABIs would add ~60 MB to the APK. Every Android 12+
-        // (minSdk 31) phone this targets is arm64; emulators need an arm64 image.
+        // 64-bit ARM only: every Android 12+ (minSdk 31) phone this targets is arm64, and native
+        // libraries are stored uncompressed, so other ABIs would only add size. Since ML Kit left
+        // (January 2027) the only native code is two small AndroidX libraries, so this could widen;
+        // emulators still need an arm64 image.
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
@@ -110,8 +111,6 @@ dependencies {
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     implementation(libs.androidx.profileinstaller)
-    implementation(libs.mlkit.translate)
-    implementation(libs.mlkit.language.id)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.serialization.json)

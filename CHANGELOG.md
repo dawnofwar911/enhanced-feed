@@ -7,6 +7,17 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+### Changes
+- **A much smaller app: Translate now uses your translation app.** The built-in translator (Google
+  ML Kit) made up about 17 MB of the app's 24.5 MB download, so it's gone. "Translate" is still in a
+  story's menu: it sends the headline and summary to your phone's translation app (such as Google
+  Translate), or, if you don't have one, opens the article in Google Translate's web page in your
+  browser, in the app's language. It shows on stories whose feed or Google News edition is in
+  another language than the app; regional editions work as before.
+- **Look › Reading & touch** no longer has "Download languages on mobile data" or "Remove downloaded
+  languages". Languages the old Translate downloaded (about 30 MB each) are deleted the first time
+  the updated app starts.
+
 ### Fixes
 - **Tapping the version to show Developer options keeps up with your taps.** The "n taps away"
   messages queued up one behind another, so they lagged behind the taps and looked like more were
@@ -41,8 +52,6 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   you're reading. Up to 60 lookups an hour now (was 30), spent on what you're about to see.
 - **Pictures from sites that turn the app away** (such as Sky News): page requests now look like a
   phone browser's, and when Sky News still refuses, the picture comes from its own news feed.
-- **Translate works in the release build again**: the app's size optimiser removed parts that
-  story Translate and language detection need, so they couldn't start.
 - **Nightly builds show the version they follow**: About now reads e.g. "1.1.1-2b9a32a" instead of
   "1.0.0-…".
 - **Copy feed diagnostics** has a **pictures queued for later** line, and counts pictures taken from

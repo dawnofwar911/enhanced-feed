@@ -129,6 +129,11 @@ data class FeedItem(
     val summary: String? = null,
     /** [imageUrl]'s width in pixels when the feed gave it, else null ([FeedImages] looks for a bigger one). */
     val imageWidth: Int? = null,
+    /**
+     * The story's language as its feed declares it (base code such as "de"; StoryLanguage.feedLanguage),
+     * or null when the feed says nothing. The story menu offers Translate when it isn't the app's.
+     */
+    val language: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
@@ -143,6 +148,7 @@ data class FeedItem(
         .put("gnews", fromGoogleNews)
         .put("summary", summary ?: JSONObject.NULL)
         .put("imageWidth", imageWidth ?: JSONObject.NULL)
+        .put("lang", language ?: JSONObject.NULL)
 
     companion object {
         fun fromJson(o: JSONObject): FeedItem? {
@@ -160,6 +166,7 @@ data class FeedItem(
                 fromGoogleNews = o.optBoolean("gnews"),
                 summary = o.optString("summary").takeIf { it.isNotBlank() && it != "null" },
                 imageWidth = o.optInt("imageWidth", 0).takeIf { it > 0 },
+                language = o.optString("lang").takeIf { it.isNotBlank() && it != "null" },
             )
         }
 

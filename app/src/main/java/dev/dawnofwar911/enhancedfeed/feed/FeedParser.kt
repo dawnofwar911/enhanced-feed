@@ -34,7 +34,8 @@ import org.xmlpull.v1.XmlPullParser
  */
 object FeedParser {
 
-    data class Parsed(val title: String?, val siteUrl: String?, val iconUrl: String?, val items: List<Entry>)
+    /** [language]: the feed's declared language (RSS `<language>`, Atom `xml:lang`), as written. */
+    data class Parsed(val title: String?, val siteUrl: String?, val iconUrl: String?, val items: List<Entry>, val language: String? = null)
 
     data class Entry(
         val title: String,
@@ -62,6 +63,7 @@ object FeedParser {
         var feedTitle: String? = null
         var siteUrl: String? = null
         var iconUrl: String? = null
+        var language: String? = null
         val items = ArrayList<Entry>()
 
         var inItem = false
@@ -150,7 +152,11 @@ object FeedParser {
                                 }
                             }
                         } else {
+                            if (language == null && (name == "rss" || name == "feed" || name == "channel")) {
+                                language = parser.getAttributeValue(null, "xml:lang")?.trim()?.takeIf { it.isNotEmpty() }
+                            }
                             when (name) {
+                                "language", "dc:language" -> if (language == null && !inImage) language = readText(parser)?.trim()?.takeIf { it.isNotEmpty() }
                                 "image" -> inImage = true
                                 "title" -> if (feedTitle == null && !inImage) feedTitle = readText(parser)
                                 "url" -> if (inImage && iconUrl == null) iconUrl = readText(parser)
@@ -190,7 +196,7 @@ object FeedParser {
             // Broken markup part-way through: keep the stories read so far, if any.
             if (items.isEmpty()) throw e
         }
-        return Parsed(clean(feedTitle), siteUrl, iconUrl, items)
+        return Parsed(clean(feedTitle), siteUrl, iconUrl, items, language)
     }
 
     /** Reads an element's text (CDATA included), skipping any nested tags. */

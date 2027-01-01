@@ -1,23 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Translate" in a story's menu (on-device ML Kit) and its settings in Look › Reading & touch. -->
+<!-- "Translate" in a story's menu: hands the story to a translation app, or Google Translate's web page. -->
 <resources>
     <string name="translate_story_menu">Translate</string>
-    <string name="translate_show_original">Show original</string>
-    <string name="translate_show_translation">Show translation</string>
-    <string name="translate_working">Translating from %1$s…</string>
-    <string name="translate_from">Translated from %1$s</string>
-    <string name="translate_needs_wifi">Connect to Wi-Fi to download %1$s for translation (about 30 MB), or allow mobile data in Look › Reading &amp; touch</string>
-    <string name="translate_download_failed">Couldn\'t download %1$s for translation. Try again on Wi-Fi.</string>
-    <string name="translate_failed">Couldn\'t translate this story</string>
-    <string name="translate_unsupported">%1$s can\'t be translated on this phone</string>
-    <string name="translate_settings_action">Settings</string>
-    <string name="translate_mobile_data">Download languages on mobile data</string>
-    <string name="translate_mobile_data_description">Translate downloads each language once (about 30 MB) and translates on your phone. Off: Wi-Fi only.</string>
-    <string name="translate_remove">Remove downloaded languages</string>
-    <string name="translate_remove_search">Free the space translation languages use</string>
-    <plurals name="translate_downloaded">
-        <item quantity="one">%1$d language downloaded</item>
-        <item quantity="other">%1$d languages downloaded</item>
-    </plurals>
-    <string name="translate_none_downloaded">No languages downloaded</string>
 </resources>
