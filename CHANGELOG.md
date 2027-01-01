@@ -49,7 +49,7 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 - **Top stories' pictures, found in batches.** Instead of one Google lookup at a time, the feed now
   asks Google about up to 16 stories in a single request, nearest the screen first, a batch every
   ten seconds or so while cards are waiting.
-- **Test picture sources** (Settings › About & troubleshooting › Picture sources): tries every way
+- **Test picture sources** (now in Settings › About & troubleshooting › Developer options): tries every way
   of finding a story's picture once on a few current stories and shows what worked, how long it
   took and what went wrong. The result is added to Copy feed diagnostics.
 - **Pictures from more sites that turn the app away**: a site that refuses the phone-browser
@@ -72,7 +72,13 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   News by headline. It now finds Top stories too: Google's " - Publisher" ending is left out of the
   search, quotes and punctuation don't count, the same story must share at least 60% of its words,
   a copy from the story's own publisher is preferred, and with no close headline it searches that
-  publisher's site, then the headline exactly as Google gave it. It can be turned off in Settings › About & troubleshooting › Picture sources.
+  publisher's site, then the headline exactly as Google gave it. It can be turned off in
+  Settings › About & troubleshooting › Developer options (see below).
+- **Picture source tools moved to Developer options**: Test picture sources and the Bing News
+  switch are no longer in About & troubleshooting. They're on a new hidden page, **Developer
+  options**: tap **Version** (Settings › About & troubleshooting) seven times and it appears under
+  Troubleshooting; its "Show developer options" switch hides it again. Bing News stays on. A test's
+  result is still added to Copy feed diagnostics once a test has been run.
 
 ## 1.1.1 (1 January 2027)
 

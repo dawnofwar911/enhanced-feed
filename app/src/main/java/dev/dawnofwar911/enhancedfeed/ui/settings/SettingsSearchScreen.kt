@@ -25,11 +25,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.R
@@ -110,19 +113,24 @@ fun routeTitle(route: SettingsRoute): String = stringResource(
         SettingsRoute.ABOUT -> R.string.settings_about_troubleshooting
         SettingsRoute.UPDATES -> R.string.update_heading
         SettingsRoute.BACKUP -> R.string.backup_heading
+        SettingsRoute.DEVELOPER -> R.string.developer_options
     },
 )
 
 /**
  * Every option ([SettingsOption]) by name, with its summary and the words someone might search for
  * it by. The `when`s are exhaustive, so an option can't be added without its search entry. Colours
- * is left out while its group is hidden (Origami isn't the home app).
+ * is left out while its group is hidden (Origami isn't the home app), and Developer options' rows
+ * while that page is hidden (DeveloperOptions).
  */
 @Composable
 private fun settingsIndex(): List<SettingsSearch.Entry> {
     val colours = rememberColourState(rememberColourPref()).choice != ColourChoice.SYSTEM_HIDDEN
+    val context = LocalContext.current
+    val developer by remember { DeveloperOptions.shown(context) }.collectAsState()
     return SettingsOption.entries
         .filter { colours || it != SettingsOption.COLOURS }
+        .filter { developer || it.route != SettingsRoute.DEVELOPER }
         .map { option ->
             val (title, summary) = optionText(option)
             SettingsSearch.Entry(stringResource(title), stringResource(summary), option.route, option.keywords, option)
@@ -185,6 +193,9 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.DEBUG_LOGS -> R.string.feed_share_debug_logs to R.string.feed_share_debug_logs_description
     SettingsOption.MOTION_LOG -> R.string.settings_motion_log to R.string.settings_motion_log_description
     SettingsOption.COPY_DIAGNOSTICS -> R.string.feed_copy_diagnostics to R.string.settings_copy_diagnostics_description
+    SettingsOption.PICTURE_SOURCE_TEST -> R.string.picture_sources_test to R.string.picture_sources_test_description
+    SettingsOption.BING_PICTURES -> R.string.picture_sources_bing to R.string.picture_sources_bing_description
+    SettingsOption.DEVELOPER_OPTIONS -> R.string.developer_options_show to R.string.developer_options_show_description
     SettingsOption.UPDATE_CHANNEL -> R.string.update_source to R.string.update_source_description
     SettingsOption.CHECK_FOR_UPDATES -> R.string.update_check to R.string.settings_check_updates_search
     SettingsOption.WHATS_NEW -> R.string.whats_new_title to R.string.whats_new_switch_description

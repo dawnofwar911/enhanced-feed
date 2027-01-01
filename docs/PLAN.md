@@ -621,7 +621,8 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   `<News:Image>` as https with `&w=800` and the publisher URL from the apiclick link's `url=`; its
   own 1.5 s spacing, 120/h cap and 30 min pause on 429/403/HTML. Used for a Google story before
   its Google lookup and for a publisher story after its page and feed fallback failed. **Test
-  picture sources** (Settings › About & troubleshooting › Picture sources): picks up to 8 current
+  picture sources** (then Settings › About & troubleshooting › Picture sources; since `picture-sources-debug`
+  About › Developer options › Picture sources): picks up to 8 current
   stories without a picture (half Google leads, half publisher-direct when there are enough), tries
   each method once, 2.5 s apart: (a) one story per batchexecute call, (g) all Google stories in one
   batch, (b) one Google News page, (c)/(d) the publisher's og:image with Chrome headers and with the
@@ -670,6 +671,18 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   toward the 120/h cap. The test's row (f) says whether the hit came from the story's publisher and
   which search found it. Live check from the sandbox on 1 Jan 2027
   (Google News GB top stories RSS, the Bing RSS search with the app's User-Agent): see the PR.
+- [x] **Picture sources moved to Developer options** (January 2027, nightly only,
+  `picture-sources-debug`). The picture source test and the Bing News switch are for working on the
+  app, not for everyday use, so they left About & troubleshooting for a new hidden page, About ›
+  **Developer options** (`SettingsRoute.DEVELOPER`, `DeveloperSettings`). Enhanced Feed had no
+  debug page before; like Android's build number, tapping About › Version seven times (each within
+  1.5 s, `VersionTaps`, `VersionTapsTest`) shows it as a row in Troubleshooting (`DeveloperOptions`,
+  `developer_options` preferences, off by default, on the phone only), and its Show developer
+  options switch hides it again. While hidden its rows (`PICTURE_SOURCE_TEST`, `BING_PICTURES`,
+  `DEVELOPER_OPTIONS`) are left out of settings search. Bing stays on by default (`bing` in
+  `fold_feed_pictures`, unchanged). The test's table is still added to Copy feed diagnostics and the
+  debug logs only once a test has been run (`files/feed_picture_source_test_v1.txt`); with no test
+  there is no table, just the "pictures sources" status line.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

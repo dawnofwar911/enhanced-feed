@@ -33,7 +33,7 @@ import java.net.URLEncoder
  *   old User-Agent goes first (nightly 200's test: same success as Chrome's headers, faster).
  * - [Bing]: Bing News RSS headline search, a free picture source with no key, used only as the
  *   last resort when a story's own page refuses the app or has no picture.
- * - [Trial]: the results table of Settings › About › Test picture sources.
+ * - [Trial]: the results table of Settings › About › Developer options › Test picture sources.
  */
 object PictureSources {
 
@@ -338,7 +338,7 @@ object PictureSources {
 
     // ---- Test picture sources ----
 
-    /** The methods Settings › About › Test picture sources tries, in its table's order. */
+    /** The methods Settings › About › Developer options › Test picture sources tries, in its table's order. */
     enum class Method(val code: String, val label: String) {
         GOOGLE_DECODE("a", "Google per-story decode (one batchexecute per story)"),
         PAGE_CHROME("c", "publisher page og:image, Chrome headers"),
