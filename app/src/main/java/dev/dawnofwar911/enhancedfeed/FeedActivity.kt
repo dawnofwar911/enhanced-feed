@@ -331,7 +331,8 @@ class FeedActivity : ComponentActivity(), FeedHost {
         FeedLearning.opened(store, item)
         openedItem = item
         openedAt = SystemClock.elapsedRealtime()
-        val uri = Uri.parse(item.link)
+        // A Google News story opens the publisher's article when it is known (FeedImages).
+        val uri = Uri.parse(FeedImages.shareLink(item))
         try {
             // The tab's menu has "Save story" (SaveStoryReceiver).
             val builder = SaveStoryReceiver.addMenuItem(this, CustomTabsIntent.Builder().setShowTitle(true), item)

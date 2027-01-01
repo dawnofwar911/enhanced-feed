@@ -446,6 +446,24 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   line and marker) with the reason: rate limit, offline, unknown commit, local build. Only fetched
   when the sheet opens (the daily check makes no compare call). Download, SHA-256 and signing checks
   unchanged. Strings `strings_update_changes.xml` (7 locales machine-translated).
+- [x] **Google News pictures** (January 2027, nightly only, `gnews-pictures`): Google News topic
+  stories (Top stories and its sections, `news.google.com/rss`) carry no picture and link to
+  `news.google.com/rss/articles/<id>`. `feed/GoogleNewsLinks.kt` (pure, `GoogleNewsLinksTest`):
+  `borrow` (run in `FeedRepository.rerank`, no network) gives a Google story without a picture the
+  picture, width and link of a publisher-feed story with the same `headlineKey` (lower case, letters
+  and digits, Google's " - Outlet" suffix dropped, at least 20 characters), ids unchanged;
+  `articleId` / `oldStyleUrl` decode older ids (base64url protobuf 0x08 <type> 0x22 <varint> URL)
+  locally; newer "AU_yqL…" ids go through `signature` (the article page's `data-n-a-ts` /
+  `data-n-a-sg`), `batchBody` (batchexecute `Fbv4je` `garturlreq`, as news.google.com's web page)
+  and `parseBatch` (`garturlres`). `LinkCache` keeps publisher URLs per id (800 newest) and failed
+  ids for 2 h, on disk in `cache/fold_feed_gnews_links_v1.json`. `FeedImages` runs the lookup only
+  from `prefetch` (the cards about to show, off the main thread, never holding the list back beyond
+  the usual reveal timeout), one at a time, 1.5 s apart, 30 an hour, paused 6 h after a 429 / 403 /
+  sorry page; Google requests carry consent cookies so the EU/UK consent page doesn't stand in for
+  the article (a consent page still reached counts as a failure). Then the normal og:image lookup on
+  the publisher URL. `FeedImages.shareLink` (now also used to open stories from the overlay and
+  FeedActivity) and `faviconSite` (the feed's `<source url>`, else the resolved article's origin)
+  use the cached publisher URL. A failure leaves the text card. No new strings.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

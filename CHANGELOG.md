@@ -14,6 +14,14 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   it still jumps to the top and shows them, and scrolling back to the top yourself shows them too
   and takes the pill away. The pill no longer sits over the greeting: it only floats just under the
   status bar, once the header has scrolled away.
+- **Pictures for Top stories**: stories from Google News (Top stories and its sections, such as
+  World news and Sport) now get the publisher's picture, as your own publications' stories do. When
+  one of your publications has the same headline, its picture and link are used straight away;
+  otherwise the feed finds the publisher's article behind Google's link, the way Google News's own
+  web page does (one at a time, a few a minute at most, remembered on the phone so each story is
+  looked up once), for the cards about to show only. The story then opens the publisher's page
+  directly, and shows the publisher's icon. When the article can't be found, the card stays text
+  only, as before.
 
 ## 1.1.0 (1 January 2027)
 
