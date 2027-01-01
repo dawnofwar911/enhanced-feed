@@ -20,9 +20,3 @@ atkinson_hyperlegible_bold.ttf, unmodified) is Copyright 2020 Braille Institute 
 (https://www.brailleinstitute.org/freefont, https://github.com/googlefonts/atkinson-hyperlegible),
 licensed under the SIL Open Font License 1.1; the licence text is in
 licenses/OFL-AtkinsonHyperlegible.txt.
-
-Story translation uses Google ML Kit (com.google.mlkit:translate and com.google.mlkit:language-id,
-binary dependencies from Google's Maven repository, free of charge), used under the ML Kit Terms of
-Service (https://developers.google.com/ml-kit/terms). ML Kit is not open source and is not part of
-this product's source; it sends Google anonymous diagnostics when used
-(https://developers.google.com/ml-kit/android-data-disclosure).

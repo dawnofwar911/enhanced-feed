@@ -2,22 +2,4 @@
 <!-- AI-written translation of values/translate_strings.xml; corrections welcome -->
 <resources>
     <string name="translate_story_menu">Vertalen</string>
-    <string name="translate_show_original">Origineel tonen</string>
-    <string name="translate_show_translation">Vertaling tonen</string>
-    <string name="translate_working">Vertalen uit het %1$s…</string>
-    <string name="translate_from">Vertaald uit het %1$s</string>
-    <string name="translate_needs_wifi">Maak verbinding met wifi om %1$s te downloaden voor vertaling (ongeveer 30 MB), of sta mobiele data toe in Uiterlijk › Lezen en aanraken</string>
-    <string name="translate_download_failed">Kan %1$s niet downloaden voor vertaling. Probeer het opnieuw via wifi.</string>
-    <string name="translate_failed">Kan dit artikel niet vertalen</string>
-    <string name="translate_unsupported">%1$s kan niet worden vertaald op deze telefoon</string>
-    <string name="translate_settings_action">Instellingen</string>
-    <string name="translate_mobile_data">Talen downloaden via mobiele data</string>
-    <string name="translate_mobile_data_description">Vertalen downloadt elke taal één keer (ongeveer 30 MB) en vertaalt op je telefoon. Uit: alleen wifi.</string>
-    <string name="translate_remove">Gedownloade talen verwijderen</string>
-    <string name="translate_remove_search">De ruimte vrijmaken die vertaaltalen innemen</string>
-    <plurals name="translate_downloaded">
-        <item quantity="one">%1$d taal gedownload</item>
-        <item quantity="other">%1$d talen gedownload</item>
-    </plurals>
-    <string name="translate_none_downloaded">Geen talen gedownload</string>
 </resources>

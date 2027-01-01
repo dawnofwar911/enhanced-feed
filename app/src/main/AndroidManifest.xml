@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Story Translate: language models download on Wi-Fi only unless mobile data is allowed. -->
+    <!-- Whether a network is up (the image loader checks it before fetching pictures). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- In-app updater: installs a newer build of this app from its GitHub release (Android asks first). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -32,6 +32,14 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
+        </intent>
+        <!-- A story's Translate: the phone's translation app (ui/StoryTranslate.kt) -->
+        <intent>
+            <action android:name="android.intent.action.TRANSLATE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
         </intent>
         <!-- Look > Colours > Use launcher's colours: Origami's published scheme (origami-core LauncherColors) -->
         <provider android:authorities="dev.dawnofwar911.foldlauncher.colors" />

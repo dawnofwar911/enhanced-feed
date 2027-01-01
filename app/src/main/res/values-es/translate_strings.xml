@@ -2,23 +2,4 @@
 <!-- AI-written translation of values/translate_strings.xml; corrections welcome -->
 <resources>
     <string name="translate_story_menu">Traducir</string>
-    <string name="translate_show_original">Ver original</string>
-    <string name="translate_show_translation">Ver traducción</string>
-    <string name="translate_working">Traduciendo del idioma: %1$s…</string>
-    <string name="translate_from">Traducido del idioma: %1$s</string>
-    <string name="translate_needs_wifi">Conéctate a una red Wi-Fi para descargar %1$s para traducir (unos 30 MB), o permite los datos móviles en Aspecto › Lectura y tacto</string>
-    <string name="translate_download_failed">No se ha podido descargar %1$s para traducir. Vuelve a intentarlo con Wi-Fi.</string>
-    <string name="translate_failed">No se ha podido traducir esta noticia</string>
-    <string name="translate_unsupported">%1$s no se puede traducir en este teléfono</string>
-    <string name="translate_settings_action">Ajustes</string>
-    <string name="translate_mobile_data">Descargar idiomas con datos móviles</string>
-    <string name="translate_mobile_data_description">La traducción descarga cada idioma una vez (unos 30 MB) y traduce en tu teléfono. Desactivado: solo Wi-Fi.</string>
-    <string name="translate_remove">Quitar idiomas descargados</string>
-    <string name="translate_remove_search">Libera el espacio que usan los idiomas de traducción</string>
-    <plurals name="translate_downloaded">
-        <item quantity="one">%1$d idioma descargado</item>
-        <item quantity="many">%1$d idiomas descargados</item>
-        <item quantity="other">%1$d idiomas descargados</item>
-    </plurals>
-    <string name="translate_none_downloaded">No hay idiomas descargados</string>
 </resources>

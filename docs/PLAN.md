@@ -373,7 +373,8 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   black/white cards and pills, 50% rim). All three keys are in `Backup.SETTINGS` and the settings
   search catalogue.
 
-- [x] **Translate story** (1.1.0, `translate-story`): Google ML Kit, free and on-device
+- [x] **Translate story** (1.1.0, `translate-story`; **replaced in January 2027** by the hand-off in
+  "Translate without ML Kit" below, which removed everything ML Kit in this entry): Google ML Kit, free and on-device
   (`com.google.mlkit:translate` 17.0.3, dynamically downloaded models not tied to Play services;
   `com.google.mlkit:language-id` 17.0.6, bundled model). A story's menu identifies the title +
   summary (first 400 chars) on first open (`StoryTranslator.identify`, cached per story) and offers
@@ -526,7 +527,8 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   gradle.properties (1.1.1; bump it with each stable tag), instead of a hard-coded 1.0.0; the
   updater only reads the sha after the last "-". **ML Kit**: R8 had removed the no-arg constructors
   of ML Kit's `ComponentRegistrar` classes (confirmed in the nightly 193 APK's dex), so language id
-  and Translate failed to register in release builds; proguard-rules.pro now keeps them.
+  and Translate failed to register in release builds; proguard-rules.pro now keeps them (removed
+  again with ML Kit, see "Translate without ML Kit").
 - [x] **Google News pictures in bulk, Sky fallback matching, late pictures grow in** (January 2027,
   nightly only, `pictures-bulk`). A nightly 195 report ~20 min after install: 150 cards, 64 still
   looking; 94 Google News leads, 20 with a picture; Google lookups ok 37 but 340 skipped as "queue
@@ -683,6 +685,35 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   `fold_feed_pictures`, unchanged). The test's table is still added to Copy feed diagnostics and the
   debug logs only once a test has been run (`files/feed_picture_source_test_v1.txt`); with no test
   there is no table, just the "pictures sources" status line.
+- [x] **Translate without ML Kit** (January 2027, nightly only, `drop-mlkit-translate`). ML Kit made
+  the APK four times its 1.0.0 size: nightly 204 was 24.5 MB, of which `libtranslate_jni.so`
+  (15.6 MB), `liblanguage_id_l2c_jni.so` (1.0 MB) and `assets/tflite_langid.tflite.jpg` (0.3 MB)
+  came from `com.google.mlkit:translate` 17.0.3 and `language-id` 17.0.6 (1.0.0 was 6.1 MB). Both
+  dependencies are gone, with `StoryTranslator`, the ML Kit R8 keep rules, the card's in-place
+  translation (Translating… / Show original) and Look › Reading & touch's Download languages on
+  mobile data (`translate_mobile_data`) and Remove downloaded languages, their strings in every
+  language and their settings-search entries and backup key. **Translate** stays in a story's menu
+  as a hand-off that adds nothing to the APK (`ui/StoryTranslate.kt`): the headline and summary go
+  to the phone's translation app by `Intent.ACTION_TRANSLATE`; failing that, by
+  `ACTION_PROCESS_TEXT` to a translation app that offers it (Google Translate, Microsoft Translator,
+  DeepL, Papago, Yandex, or a text action labelled Translate); failing that, the article (the
+  publisher's link when known, `FeedImages.shareLink`) opens through Google Translate's web page,
+  `https://translate.google.com/translate?sl=auto&tl=<app language>&u=<url>`, in the browser. The
+  manifest's `<queries>` declares the two intents so the app can see those apps. **When it's
+  offered**: with no language identification, a story's language is what its feed declares, read at
+  fetch time (`StoryLanguage.feedLanguage`, stored as `FeedItem.language`, JSON `lang`): a Google
+  News feed's `hl` (else its `ceid`), so every regional edition gives its own language, else an RSS
+  `<language>` / `dc:language` or Atom `xml:lang` (`FeedParser.Parsed.language`). The menu item
+  shows when that base language differs from the app's (`StoryLanguage.offer`); a feed that
+  declares nothing never offers it, and stories cached before the update gain a language on the next
+  refresh. Regional editions never used ML Kit (grep: nothing else did). **Clean-up**: on the first
+  launch after the update, `LegacyTranslateCleanup` (once, off the main thread, from
+  `EnhancedFeedApp`) removes the `translate_mobile_data` key and, with plain file deletes, every
+  `com.google.mlkit.*` entry in `no_backup/` and `files/` (the downloaded models,
+  `com.google.mlkit.translate.models`, about 30 MB a language, plus ML Kit's install id and config)
+  and any `com.google.mlkit.*` shared preferences; anything missed is still private app data that
+  goes with the app. The APK stays arm64-v8a only; only two small AndroidX native libraries remain.
+  `StoryLanguageTest` covers the feed-language rules, the hand-off text and the web URL.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
