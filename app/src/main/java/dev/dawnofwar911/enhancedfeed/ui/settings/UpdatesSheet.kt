@@ -30,13 +30,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -44,12 +42,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
@@ -78,18 +71,20 @@ import dev.dawnofwar911.enhancedfeed.update.UpdateState
  * release: a card per stable release in between with its release notes (headings, bullets, bold);
  * a tap opens the release. When GitHub can't list them ([UpdateChanges.Result.Fallback]) the
  * release notes show instead, with one grey line saying why. Cancel, or Download update (download, verify, install,
- * exactly as the Download and install row). Opened from About › Updates when a build is available.
+ * exactly as the Download and install row). Opened from About › Updates when a build is available,
+ * with [result] already fetched (AppUpdater.changesForSheet, while the row says "Checking what's
+ * new…"): its content never changes after it opens, so the sheet rises once, straight to its
+ * final height, instead of opening short with a spinner and jumping up when the list arrives.
  */
 @Composable
 internal fun UpdatesSheet(
     available: UpdateState.Available,
+    result: UpdateChanges.Result,
     onDismiss: () -> Unit,
     onDownload: () -> Unit,
 ) {
     val context = LocalContext.current
     val updater = remember { AppUpdater.get(context) }
-    var result by remember(available) { mutableStateOf<UpdateChanges.Result?>(null) }
-    LaunchedEffect(available) { result = updater.changesFor(available) }
     val installed = updater.installed
     ChangesSheet(
         header = UpdateChanges.header(installed, available.latest),
@@ -102,14 +97,13 @@ internal fun UpdatesSheet(
 
 /**
  * The same Updates sheet once after a nightly update (WhatsNewAfterUpdate): "Build #193 → #195"
- * and the commits from the build last seen to the installed one, with just a Close button.
+ * and the commits from the build last seen to the installed one ([result], fetched before it
+ * opens: AppUpdater.changesSinceSeenForSheet), with just a Close button.
  */
 @Composable
-fun InstalledUpdatesSheet(lastSeenBuild: Int, lastSeenSha: String?, onDismiss: () -> Unit) {
+fun InstalledUpdatesSheet(lastSeenBuild: Int, lastSeenSha: String?, result: UpdateChanges.Result, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val updater = remember { AppUpdater.get(context) }
-    var result by remember { mutableStateOf<UpdateChanges.Result?>(null) }
-    LaunchedEffect(Unit) { result = updater.changesSinceSeen(lastSeenBuild, lastSeenSha) }
     val installed = updater.installed
     val from = dev.dawnofwar911.enhancedfeed.update.UpdateVersion.BuildId(lastSeenBuild, lastSeenSha.orEmpty())
     ChangesSheet(
@@ -126,7 +120,7 @@ fun InstalledUpdatesSheet(lastSeenBuild: Int, lastSeenSha: String?, onDismiss: (
 private fun ChangesSheet(
     header: UpdateChanges.Header,
     range: UpdateChanges.Range?,
-    result: UpdateChanges.Result?,
+    result: UpdateChanges.Result,
     onDismiss: () -> Unit,
     onDownload: (() -> Unit)?,
 ) {
@@ -159,17 +153,6 @@ private fun ChangesSheet(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 when (val r = result) {
-                    null -> item {
-                        Row(Modifier.padding(horizontal = 8.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            Text(
-                                stringResource(R.string.update_changes_loading),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 12.dp),
-                            )
-                        }
-                    }
                     is UpdateChanges.Result.Commits -> {
                         if (r.commits.isEmpty()) {
                             item { NoteCard(stringResource(R.string.update_changes_version_only), segmentShape(0, 0)) }
@@ -404,6 +387,7 @@ private fun fallbackReason(why: UpdateChanges.Why): Int = when (why) {
     UpdateChanges.Why.OFFLINE -> R.string.update_changes_offline
     UpdateChanges.Why.UNAVAILABLE -> R.string.update_changes_unavailable
     UpdateChanges.Why.NO_RANGE -> R.string.update_changes_no_range
+    UpdateChanges.Why.SLOW -> R.string.update_changes_slow
 }
 
 /** "8m", "3h", "2d" like Origami's ChangesDialog; the date itself when it can't be read. */

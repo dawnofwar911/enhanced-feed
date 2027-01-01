@@ -5,9 +5,10 @@
     <string name="update_changes_versions">%1$s → %2$s</string>
     <string name="update_changes_from_local">Build personale → %1$s</string>
     <string name="update_changes_commit_info">di %1$s • %2$s • %3$s</string>
-    <string name="update_changes_loading">Caricamento delle modifiche…</string>
+    <string name="update_changes_loading">Controllo delle novità…</string>
     <string name="update_changes_rate_limited">Per ora è stato raggiunto il limite di GitHub per elencare le modifiche, quindi ecco le note di rilascio.</string>
     <string name="update_changes_offline">Impossibile raggiungere GitHub per elencare le modifiche, quindi ecco le note di rilascio.</string>
+    <string name="update_changes_slow">GitHub è lento a elencare le modifiche in questo momento, quindi ecco le note di rilascio.</string>
     <string name="update_changes_unavailable">L\'elenco delle modifiche non è disponibile per questa build, quindi ecco le note di rilascio.</string>
     <string name="update_changes_no_range">Questa è una build personale, quindi ecco le note di rilascio.</string>
     <string name="update_changes_no_notes">Nessuna nota di rilascio per questa build.</string>

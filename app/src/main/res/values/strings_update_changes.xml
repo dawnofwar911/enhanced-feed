@@ -5,9 +5,10 @@
     <string name="update_changes_versions">%1$s → %2$s</string>
     <string name="update_changes_from_local">Your own build → %1$s</string>
     <string name="update_changes_commit_info">by %1$s • %2$s • %3$s</string>
-    <string name="update_changes_loading">Loading the changes…</string>
+    <string name="update_changes_loading">Checking what\'s new…</string>
     <string name="update_changes_rate_limited">GitHub\'s limit for listing changes is reached for now, so here are the release notes.</string>
     <string name="update_changes_offline">Couldn\'t reach GitHub to list the changes, so here are the release notes.</string>
+    <string name="update_changes_slow">GitHub is slow to list the changes right now, so here are the release notes.</string>
     <string name="update_changes_unavailable">The list of changes isn\'t available for this build, so here are the release notes.</string>
     <string name="update_changes_no_range">This is a build of your own, so here are the release notes.</string>
     <string name="update_changes_no_notes">No release notes for this build.</string>

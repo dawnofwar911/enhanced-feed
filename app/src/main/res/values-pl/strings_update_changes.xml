@@ -5,9 +5,10 @@
     <string name="update_changes_versions">%1$s → %2$s</string>
     <string name="update_changes_from_local">Własna kompilacja → %1$s</string>
     <string name="update_changes_commit_info">autor: %1$s • %2$s • %3$s</string>
-    <string name="update_changes_loading">Wczytywanie zmian…</string>
+    <string name="update_changes_loading">Sprawdzanie nowości…</string>
     <string name="update_changes_rate_limited">Limit GitHuba na wyświetlanie zmian został na razie osiągnięty, więc oto informacje o wydaniu.</string>
     <string name="update_changes_offline">Nie udało się połączyć z GitHubem, aby wyświetlić zmiany, więc oto informacje o wydaniu.</string>
+    <string name="update_changes_slow">GitHub wolno wyświetla teraz zmiany, więc oto informacje o wydaniu.</string>
     <string name="update_changes_unavailable">Lista zmian nie jest dostępna dla tej kompilacji, więc oto informacje o wydaniu.</string>
     <string name="update_changes_no_range">To jest własna kompilacja, więc oto informacje o wydaniu.</string>
     <string name="update_changes_no_notes">Brak informacji o wydaniu dla tej kompilacji.</string>

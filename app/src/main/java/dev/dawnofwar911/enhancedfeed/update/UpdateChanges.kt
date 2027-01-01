@@ -70,7 +70,22 @@ object UpdateChanges {
     data class Release(val version: String, val build: Int, val date: String, val notes: List<NoteBlock>)
 
     /** Why the sheet shows release notes instead of commits. */
-    enum class Why { RATE_LIMITED, OFFLINE, UNAVAILABLE, NO_RANGE }
+    enum class Why {
+        RATE_LIMITED,
+        OFFLINE,
+        UNAVAILABLE,
+        NO_RANGE,
+
+        /** GitHub didn't answer within [SHEET_WAIT_MS], so the sheet opened with the notes (the answer is cached when it comes). */
+        SLOW,
+    }
+
+    /**
+     * How long a tap on Download and install (or What's new) waits for the changes before the
+     * sheet opens anyway with the release notes: the sheet opens already filled, so it rises once
+     * to its final height instead of opening short with a spinner and jumping up.
+     */
+    const val SHEET_WAIT_MS = 3_000L
 
     sealed interface Result {
         /**

@@ -761,6 +761,21 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   below, else About with home above it, e.g. when opened from search; `SettingsCatalogTest`,
   `VersionTapsTest`).
 
+- [x] **Updates sheet rises once** (January 2027, nightly only, `fix/updates-sheet-rise`; app-side
+  only). The sheet opened with a spinner row ("Loading the changes…") and grew when the list arrived
+  about 0.3 s later, so the `ModalBottomSheet` (already `skipPartiallyExpanded`) re-anchored mid-rise:
+  a jerky double swipe-up with an overshoot. Now its content is fetched before it opens and never
+  changes after: `AppUpdater.changesForSheet` / `changesSinceSeenForSheet` run `changesFor` /
+  `changesSinceSeen` in the updater's own scope (`withinSheetWait`, `async` + `withTimeoutOrNull`,
+  since a blocking request isn't cancelled by a timeout) for at most `UpdateChanges.SHEET_WAIT_MS`
+  (3 s), else open with the release notes and `Why.SLOW` ("GitHub is slow to list the changes right
+  now…", `update_changes_slow`); the late answer still lands in the memory and disk cache, so the
+  next open is instant. Download and install shows "Checking what's new…" (`update_changes_loading`,
+  reworded) with a small spinner and is disabled meanwhile; `UpdatesSheet` / `InstalledUpdatesSheet`
+  take the result and have no loading state. What's new (`loadWhatsNewNotes`, the row shows the same
+  progress) and the after-update sheets (`WhatsNewAfterUpdate` composes nothing until loaded) work
+  the same way. Strings in all 8 languages (7 machine-translated). Enhanced Glance gets the same fix.
+
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download
    `EnhancedFeed-1.0.0.apk`; for every build as it lands, use **feed-nightly** instead (or use
