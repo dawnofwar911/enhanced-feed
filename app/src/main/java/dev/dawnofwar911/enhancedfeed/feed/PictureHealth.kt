@@ -123,6 +123,8 @@ object PictureHealth {
         var googleOldStyle = 0; private set
         var googleFailed = 0; private set
         var googleRefused = 0; private set
+        /** batchexecute calls made by the lane, each for up to a batch of stories. */
+        var googleBatches = 0; private set
         val skipped = LinkedHashMap<Skip, Int>()
 
         // Publisher pages read for og:image (RSS stories and resolved Google stories).
@@ -149,12 +151,21 @@ object PictureHealth {
         var feedsRefused = 0; private set
         var feedsRefusedAt = 0L; private set
 
+        /** Publisher pages that refused the Chrome headers and answered the app's old User-Agent. */
+        var uaFallbackOk = 0; private set
+
+        // Bing News RSS headline searches (PictureSources.Bing), when its setting is on.
+        var bingOk = 0; private set
+        var bingNone = 0; private set
+        var bingFailed = 0; private set
+
         var lastError = ""; private set
         var lastErrorAt = 0L; private set
         var lastGoogleOkAt = 0L; private set
 
         @Synchronized fun googleOk(now: Long) { googleOk++; lastGoogleOkAt = now }
         @Synchronized fun googleCached() { googleCached++ }
+        @Synchronized fun googleBatch() { googleBatches++ }
         @Synchronized fun googleOldStyle() { googleOldStyle++ }
         @Synchronized fun googleFailed(now: Long, reason: String) { googleFailed++; error(now, "Google lookup: $reason") }
         @Synchronized fun googleRefused(now: Long, reason: String) { googleRefused++; error(now, "Google refused: $reason") }
@@ -169,6 +180,9 @@ object PictureHealth {
         @Synchronized fun googlePage(now: Long, thumbs: Int, links: Int) { pagesFetched++; pageThumbs += thumbs; pageLinks += links; lastPageAt = now }
         @Synchronized fun googlePageRefused(now: Long, reason: String) { pagesRefused++; error(now, "Google News page refused: $reason") }
         @Synchronized fun googlePageFailed(now: Long, reason: String) { pagesFailed++; error(now, "Google News page: $reason") }
+        @Synchronized fun uaFallback() { uaFallbackOk++ }
+        @Synchronized fun bing(found: Boolean) { if (found) bingOk++ else bingNone++ }
+        @Synchronized fun bingFailed(now: Long, reason: String) { bingFailed++; error(now, "Bing News: $reason") }
         @Synchronized fun feedRefused(now: Long, code: Int) { feedsRefused++; feedsRefusedAt = now; error(now, "Google News feed: HTTP $code") }
 
         @Synchronized
@@ -189,6 +203,7 @@ object PictureHealth {
             .put("pfRead", publisherFeedsRead).put("pfFailed", publisherFeedsFailed).put("pfNoMatch", publisherFeedNoMatch)
             .put("gpOk", pagesFetched).put("gpRefused", pagesRefused).put("gpFailed", pagesFailed)
             .put("gpThumbs", pageThumbs).put("gpLinks", pageLinks).put("gpAt", lastPageAt)
+            .put("gBatches", googleBatches).put("uaApp", uaFallbackOk).put("bOk", bingOk).put("bNone", bingNone).put("bFailed", bingFailed)
             .put("err", lastError).put("errAt", lastErrorAt).put("gOkAt", lastGoogleOkAt)
             .toString()
 
@@ -207,6 +222,7 @@ object PictureHealth {
             publisherFeedsRead = o.optInt("pfRead"); publisherFeedsFailed = o.optInt("pfFailed"); publisherFeedNoMatch = o.optInt("pfNoMatch")
             pagesFetched = o.optInt("gpOk"); pagesRefused = o.optInt("gpRefused"); pagesFailed = o.optInt("gpFailed")
             pageThumbs = o.optInt("gpThumbs"); pageLinks = o.optInt("gpLinks"); lastPageAt = o.optLong("gpAt")
+            googleBatches = o.optInt("gBatches"); uaFallbackOk = o.optInt("uaApp"); bingOk = o.optInt("bOk"); bingNone = o.optInt("bNone"); bingFailed = o.optInt("bFailed")
             lastError = o.optString("err"); lastErrorAt = o.optLong("errAt"); lastGoogleOkAt = o.optLong("gOkAt")
         }
     }
@@ -264,6 +280,7 @@ object PictureHealth {
             "pictures publisher pages: found ${stats.pageFound}, no picture ${stats.pageNone}, errors ${stats.pageError}, " +
                 "from the publisher's feed after a refusal ${stats.pageFeedFallback} (feeds read ${stats.publisherFeedsRead}, " +
                 "unreadable ${stats.publisherFeedsFailed}, no matching story ${stats.publisherFeedNoMatch}); " +
+                "answered the old app UA after refusing Chrome's ${stats.uaFallbackOk}; " +
                 "Google News feeds refused ${stats.feedsRefused}" + if (stats.feedsRefusedAt > 0) " (last ${time(stats.feedsRefusedAt)})" else "",
             "pictures Google pages: fetched ${stats.pagesFetched}, refused ${stats.pagesRefused}, failed ${stats.pagesFailed}, " +
                 "thumbnails found ${stats.pageThumbs}, matched to stories ${coverage.googleFromPages} (cards on screen), " +

@@ -577,6 +577,63 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   commit was kept finds it from build.yml's successful main push runs (`UpdateChanges.shaForBuild`,
   build = run number + 100, else the newest main build before it; `UpdateChangesTest`), falling back
   to the installed build's notes inside the same sheet.
+- [x] **Google lane in batches, page path off by default, picture source test, publisher UA fallback,
+  Bing option** (January 2027, nightly only, `pictures-lanes`). A nightly 198 report ~1 min after
+  install: 150 cards, 74 without a picture; Google pages fetched 0, refused 1, and that single page
+  refusal paused the whole Google lane for 15 min (per-story lookups ok 0, 39 skipped "Google
+  refusing (paused)"), while on 195 the per-story lane had worked from the phone and the RSS feeds
+  were never refused. From the sandbox on 1 Jan 2027 every Google News web page (`/topstories`,
+  `/topics/…`, `/home`, `/search`, `/articles/<id>`) answered 302 to `www.google.com/sorry/index`
+  (429) whatever the headers, while `/rss` and `/rss/articles/<id>` answered 200: Google treats the
+  web pages as browser-only, which is almost certainly the phone's refusal too (github.com/
+  mohamidi74/gnews-decoder reports the same for `/search`, `/articles` and `/read`). Changes:
+  **Lanes** (`PictureSources.Lanes`, pure, `PictureSourcesTest`): the per-story lane and the page
+  path back off on their own; a page refusal (sorry page, 429, 403, or the consent page again after
+  a retry with the edition's hl/gl/ceid, `GoogleNewsPages.withParams`) turns the page path off for
+  the session, never pauses per-story lookups, and `PageRound.abort` releases every story waiting
+  for a page at once (no 90 s wait). The page path is **off by default** behind a setting.
+  **Refusal detail**: `FeedImages.http` reads what came back instead of the page
+  (`PictureSources.Refusal`: status, final host and path after redirects, size, first 80 characters
+  of `<title>` with any query cut) into the diagnostics for Google (publishers: status only, no
+  article path). **Batched Google lane**, the method gnews-decoder measured live (50 of 50 with 50
+  signature GETs and one decode call, Sep 2026) and SSujitX/google-news-url-decoder documents:
+  `drainGnews` takes up to 16 waiting stories a round (nearest the screen first), fetches their
+  `/rss/articles/<id>?<edition params>` signatures (`data-n-a-ts`, `data-n-a-sg`; both sit ~600 KB
+  into the ~610 KB page, so reading stops a little after `data-n-a-sg=`) 3 at a time, then makes
+  ONE batchexecute call for all of them (`GoogleNewsLinks.batchEntry` / `batchRequestMany`: one
+  outer array holding one array of every entry, each with its own seq, the edition's ceid; rows
+  matched back by seq in `parseBatchMany`, since Google can reorder and `[[e1],[e2]]` gets only the
+  first answered). Rounds are at least 10 s apart while cards wait; a refusal pauses the lane 15
+  min doubling to 6 h; the 1.5 s spacing and 60/h cap are gone (a 600 signature GETs/h safety cap
+  remains); decoded URLs are cached per id as before, never the signatures (they change each
+  fetch). From the sandbox the signature GETs worked (12 of 12 in 0.6 s with the consent cookie)
+  but batchexecute itself answered 302 to the sorry page, even for one entry, so the batch is
+  unit tested but not verified live; the test below checks it from the phone. **Publisher pages**:
+  a 403 to Chrome's headers is asked once more with the pre-195 app User-Agent
+  (`PictureSources.PublisherUa`, remembered per host, session only). From the sandbox
+  androidauthority.com (Cloudflare) and news.sky.com (Akamai) answered 403 to both User-Agents and
+  to link-preview bots, theguardian.com 403 to both browser UAs, mancity.com, bbc.co.uk and
+  theverge.com 200 to both: the datacenter IP is blocked, so which UA the phone needs is for the
+  test to show. **Bing News** (`PictureSources.Bing`, off by default): the RSS search
+  `bing.com/news/search?q=<headline>&format=rss&mkt=<edition>` answers RSS only to a plain
+  client User-Agent ("EnhancedFeed/1.1"; a browser's or anything naming Android gets the HTML page);
+  the best headline match (same key, else 55% shared words, same outlet counts a little) gives
+  `<News:Image>` as https with `&w=800` and the publisher URL from the apiclick link's `url=`; its
+  own 1.5 s spacing, 120/h cap and 30 min pause on 429/403/HTML. Used for a Google story before
+  its Google lookup and for a publisher story after its page and feed fallback failed. **Test
+  picture sources** (Settings › About & troubleshooting › Picture sources): picks up to 8 current
+  stories without a picture (half Google leads, half publisher-direct when there are enough), tries
+  each method once, 2.5 s apart: (a) one story per batchexecute call, (g) all Google stories in one
+  batch, (b) one Google News page, (c)/(d) the publisher's og:image with Chrome headers and with the
+  old app UA, (e) the publisher's own RSS, (f) Bing; a table per method (ok count, average time,
+  commonest errors) and per story, labelled by kind and host only, shown in a dialog with Copy and
+  added to Copy feed diagnostics (`files/feed_picture_source_test_v1.txt`). **Stale text cards**:
+  cards remembered their shape per story for as long as they stayed composed, so one at the top when
+  its picture arrived stayed text across reopen and refresh. `FeedImages.layoutEpoch` (bumped by
+  `forgetLayouts` and by `reapplyPictures`, called on opening the feed and on pull to refresh) keys
+  the card's remembered shape, and `reapplyPictures` clears the text shape of cards whose picture
+  has since arrived. Diagnostics add a "pictures sources" line (page path state and why, Bing, the
+  lane's batches) and "answered the old app UA after refusing Chrome's" on the publisher line.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

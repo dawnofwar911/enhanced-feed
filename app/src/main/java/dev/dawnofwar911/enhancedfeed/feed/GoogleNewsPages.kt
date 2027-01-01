@@ -66,6 +66,17 @@ object GoogleNewsPages {
         return "https://news.google.com$rest" + (query?.let { "?$it" } ?: "")
     }
 
+    /**
+     * [page] with the edition's `hl`, `gl` and `ceid` ([params], "hl=en-GB&gl=GB&ceid=GB:en") for
+     * any of them it lacks: asked again with them when Google's consent page stood in for it.
+     */
+    fun withParams(page: String, params: String): String {
+        val have = page.substringAfter('?', "").split('&').map { it.substringBefore('=') }.toSet()
+        val add = params.split('&').filter { it.isNotEmpty() && it.substringBefore('=') !in have }
+        if (add.isEmpty()) return page
+        return page + (if (page.contains('?')) "&" else "?") + add.joinToString("&")
+    }
+
     /** Whether [page] (read so far) has a story link for every id in [wanted], so reading can stop early. */
     fun hasAll(page: String, wanted: Collection<String>): Boolean =
         wanted.isNotEmpty() && wanted.all { page.contains("/read/$it") || page.contains("/articles/$it") }

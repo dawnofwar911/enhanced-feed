@@ -295,7 +295,11 @@ class FeedRepository private constructor(private val context: Context) {
         // Google refusing a Google News feed shows in the diagnostics header's pictures lines.
         GlanceNet.onRefused = { host, code -> if (GoogleNewsLinks.isGoogleNews("https://$host/")) FeedImages.noteFeedRefused(code) }
         // Pictures and article lookups ask for the edition's language (FeedImages).
-        store.edition.onEach { FeedImages.acceptLanguage = it.acceptLanguage }.launchIn(scope)
+        store.edition.onEach {
+            FeedImages.acceptLanguage = it.acceptLanguage
+            FeedImages.googleNewsParams = it.googleNewsParams
+            FeedImages.bingMarket = PictureSources.Bing.market(it.language, it.country)
+        }.launchIn(scope)
         // Learning, hidden stories or Top stories changed: re-rank what we have.
         combine(store.interests, store.hidden, store.sources, store.mutedWords, store.topStoriesCard) { _, _, _, _, _ -> }
             .drop(1)
@@ -378,6 +382,8 @@ class FeedRepository private constructor(private val context: Context) {
     fun refresh(userInitiated: Boolean = true) {
         if (refreshJob?.isActive == true) return
         sourcesChanged = false
+        // Pulled to refresh: cards laid out as text whose pictures have since arrived take them now.
+        if (userInitiated) FeedImages.reapplyPictures()
         _state.value = _state.value.copy(refreshing = true)
         refreshJob = scope.launch {
             val stripLoad = async { runCatching { FeedStrip.load(context, store.strip.value, previousWeather = shownWeather()) }.getOrNull() }

@@ -53,6 +53,23 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   an old stable release's notes first) now opens only after a new stable release, and never both.
 - **Copy feed diagnostics** has a **pictures Google pages** line (pages read, refused, pictures found
   and matched to cards), and says how the publisher-feed fallback went.
+- **Top stories' pictures, found in batches.** Instead of one Google lookup at a time, the feed now
+  asks Google about up to 16 stories in a single request, nearest the screen first, a batch every
+  ten seconds or so while cards are waiting.
+- **One refusal no longer stops every Top stories picture.** Reading Google News's own web pages
+  (the bulk method in the last nightly) is now off by default, and if Google refuses it, only that
+  method stops for the session; the story-by-story lookups carry on, and stories that were waiting
+  for a page go straight to them.
+- **Test picture sources** (Settings › About & troubleshooting › Picture sources): tries every way
+  of finding a story's picture once on a few current stories and shows what worked, how long it
+  took and what went wrong. The result is added to Copy feed diagnostics. Two optional sources,
+  **Google News pages** and **Bing News**, can be turned on there (both off by default).
+- **Pictures from more sites that turn the app away**: a site that refuses the phone-browser
+  request is asked once more the way older versions asked, and the way that works is remembered.
+- **Cards stay text less often**: a card that was at the top of the screen when its picture arrived
+  now takes it when you open the feed again or pull to refresh.
+- **Copy feed diagnostics** says exactly what a refused Google request got back (status, where it
+  was sent, size and page title), which picture sources are on, and how many batches were made.
 
 ## 1.1.1 (1 January 2027)
 

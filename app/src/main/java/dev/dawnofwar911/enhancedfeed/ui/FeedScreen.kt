@@ -1482,14 +1482,19 @@ private fun StoryCard(
     // else as a text card, even if a picture turns up later. Only a first-screen lookup that
     // finds nothing can still drop its slot. A picture known to be small (PictureSize) gets the
     // square thumbnail beside the headline instead of a stretched 16:9 crop.
+    // Decided again when the feed is opened or pulled to refresh (FeedImages.layoutEpoch), so a card
+    // whose picture arrived while it sat at the top doesn't stay text for the rest of the session.
+    val layoutEpoch by FeedImages.layoutEpoch.collectAsState()
     val firstLayout = if (light) {
         PictureSize.Layout.NONE
     } else {
-        remember(item.id) {
+        remember(item.id, layoutEpoch) {
+            // The picture as known right now, in case this card's image state hasn't caught up yet.
+            val known = image.url ?: FeedImages.bestUrl(context, item)?.ifEmpty { null }
             FeedImages.layoutFor(item.id) ?: FeedImages.rememberLayout(
                 item.id,
                 when {
-                    !(image.url != null || (image.pending && allowPendingSlot)) -> PictureSize.Layout.NONE
+                    !(known != null || (image.pending && allowPendingSlot)) -> PictureSize.Layout.NONE
                     FeedImages.isLarge(context, item) == false -> PictureSize.Layout.THUMB
                     else -> PictureSize.Layout.LARGE
                 },
