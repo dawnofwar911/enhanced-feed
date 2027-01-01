@@ -36,6 +36,7 @@ import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
 import org.json.JSONObject
 
@@ -252,6 +254,34 @@ class AppUpdater private constructor(private val context: Context) {
             ?: return@withContext UpdateChanges.Result.Fallback(UpdateChanges.Why.NO_RANGE, notes)
         compare(range, notes)
     }
+
+    /**
+     * [fetch] run in the updater's own scope, waited for at most [UpdateChanges.SHEET_WAIT_MS]; null
+     * when it takes longer. It carries on in the background and caches its answer, so opening the
+     * sheet again is instant. (A blocking request isn't cancelled by a timeout, so waiting on it
+     * directly would hold the tap until the connection timed out.)
+     */
+    suspend fun <T : Any> withinSheetWait(fetch: suspend () -> T?): T? {
+        val job = scope.async { fetch() }
+        return withTimeoutOrNull(UpdateChanges.SHEET_WAIT_MS) { job.await() }
+    }
+
+    /**
+     * [changesFor], fetched before the Updates sheet opens (About › Updates › Download and install
+     * shows "Checking what's new…" meanwhile): at most [UpdateChanges.SHEET_WAIT_MS], then the
+     * offered release's notes ([UpdateChanges.Why.SLOW]). Instant when the answer is cached.
+     */
+    suspend fun changesForSheet(available: UpdateState.Available): UpdateChanges.Result =
+        withinSheetWait { changesFor(available) }
+            ?: UpdateChanges.Result.Fallback(UpdateChanges.Why.SLOW, UpdateChanges.releaseNotes(available.notes))
+
+    /** [changesSinceSeen] for the after-update sheet, fetched before it opens in the same way. */
+    suspend fun changesSinceSeenForSheet(lastSeenBuild: Int, lastSeenSha: String?): UpdateChanges.Result =
+        withinSheetWait { changesSinceSeen(lastSeenBuild, lastSeenSha) }
+            ?: UpdateChanges.Result.Fallback(
+                UpdateChanges.Why.SLOW,
+                UpdateChanges.releaseNotes(SetupPrefs.cachedNotes(context, installed.build)),
+            )
 
     /** GitHub's compare of [range] as pull request cards, else [notes] with the reason. */
     private fun compare(range: UpdateChanges.Range, notes: List<String>): UpdateChanges.Result =

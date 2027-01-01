@@ -7,6 +7,14 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+### Fixes
+- **The Updates sheet rises once.** About › Updates › Download and install used to open the sheet
+  short with "Loading the changes…", then jump up (and overshoot) when the list arrived. The row now
+  says **Checking what's new…** while it fetches (at most 3 seconds), and the sheet opens already
+  filled, straight to its final height. If GitHub is slower than that, it opens with the release
+  notes and says so; the list is kept when it comes, so opening again is instant. What's new and the
+  sheet after an update are fetched first the same way.
+
 ## 1.1.3 (1 January 2027)
 
 ### Changes

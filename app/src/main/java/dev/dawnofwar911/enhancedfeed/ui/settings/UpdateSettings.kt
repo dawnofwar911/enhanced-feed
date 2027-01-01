@@ -36,17 +36,22 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
 import dev.dawnofwar911.enhancedfeed.FeedSettingsActivity
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
+import dev.dawnofwar911.enhancedfeed.setup.WhatsNewNotes
 import dev.dawnofwar911.enhancedfeed.setup.WhatsNewSheet
+import dev.dawnofwar911.enhancedfeed.setup.loadWhatsNewNotes
 import dev.dawnofwar911.enhancedfeed.update.AppUpdater
+import dev.dawnofwar911.enhancedfeed.update.UpdateChanges
 import dev.dawnofwar911.enhancedfeed.update.UpdatePrefs
 import dev.dawnofwar911.enhancedfeed.update.UpdateState
 import dev.dawnofwar911.enhancedfeed.update.UpdateVersion
@@ -54,7 +59,8 @@ import dev.dawnofwar911.enhancedfeed.update.UpdateVersion
 /**
  * Settings › About & troubleshooting › Updates (Origami's in-app updater): Check for updates with the
  * installed build, Download and install (first the Updates sheet: the commits since the installed
- * build, then Download update) with progress (then Android's install prompt), What's
+ * build, fetched first while the row says "Checking what's new…", then Download update) with
+ * progress (then Android's install prompt), What's
  * new and the channel's latest release on GitHub; then what happens automatically: What's new
  * after an update, the daily check, and the notification permission the daily check needs to tell
  * you. The update notification opens here. Enhanced Glance's Updates page has the same layout,
@@ -76,15 +82,22 @@ fun UpdateSettings(navigator: SettingsNavigator) {
     }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsAllowed = it }
     val installed = updater.installed
-    var whatsNew by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // Both sheets open with what they list already loaded (the tapped row says "Checking what's
+    // new…" meanwhile, at most UpdateChanges.SHEET_WAIT_MS), so each rises once to its final height.
+    var whatsNew by remember { mutableStateOf<WhatsNewNotes?>(null) }
+    var loadingWhatsNew by remember { mutableStateOf(false) }
     var whatsNewAfterUpdate by remember { mutableStateOf(SetupPrefs.whatsNewEnabled(context)) }
-    if (whatsNew) WhatsNewSheet(onDismiss = { whatsNew = false })
+    whatsNew?.let { WhatsNewSheet(notes = it, onDismiss = { whatsNew = null }) }
     // The Updates sheet (Origami's): the commits since the installed build, then Download update.
-    var changesOpen by remember { mutableStateOf(false) }
+    var changes by remember { mutableStateOf<Pair<UpdateState.Available, UpdateChanges.Result>?>(null) }
+    var loadingChanges by remember { mutableStateOf(false) }
     val availableNow = state as? UpdateState.Available
-    LaunchedEffect(availableNow) { if (availableNow == null) changesOpen = false }
-    if (changesOpen && availableNow != null) {
-        UpdatesSheet(available = availableNow, onDismiss = { changesOpen = false }, onDownload = { updater.downloadAndInstall() })
+    LaunchedEffect(availableNow) { if (availableNow == null) changes = null }
+    changes?.let { (forBuild, result) ->
+        if (forBuild == availableNow) {
+            UpdatesSheet(available = forBuild, result = result, onDismiss = { changes = null }, onDownload = { updater.downloadAndInstall() })
+        }
     }
 
     PreferenceLayout(label = stringResource(R.string.update_heading), onBack = navigator.back) {
@@ -116,11 +129,30 @@ fun UpdateSettings(navigator: SettingsNavigator) {
                 is UpdateState.Available -> ClickablePreference(
                     label = stringResource(R.string.update_download_install),
                     icon = Icons.Rounded.Download,
-                    subtitle = stringResource(
-                        R.string.update_download_install_description,
-                        listOf(s.latest.display, UpdateVersion.sizeLabel(s.size)).filter { it.isNotEmpty() }.joinToString(" · "),
-                    ),
-                    onClick = { changesOpen = true },
+                    subtitle = if (loadingChanges) {
+                        stringResource(R.string.update_changes_loading)
+                    } else {
+                        stringResource(
+                            R.string.update_download_install_description,
+                            listOf(s.latest.display, UpdateVersion.sizeLabel(s.size)).filter { it.isNotEmpty() }.joinToString(" · "),
+                        )
+                    },
+                    enabled = !loadingChanges,
+                    endWidget = if (loadingChanges) {
+                        { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        loadingChanges = true
+                        scope.launch {
+                            try {
+                                changes = s to updater.changesForSheet(s)
+                            } finally {
+                                loadingChanges = false
+                            }
+                        }
+                    },
                 )
                 is UpdateState.Downloading -> ClickablePreference(
                     label = stringResource(R.string.update_download_install),
@@ -144,10 +176,29 @@ fun UpdateSettings(navigator: SettingsNavigator) {
             }
             ClickablePreference(
                 label = stringResource(R.string.whats_new_title),
-                subtitle = stringResource(R.string.whats_new_row_description, installed.display),
+                subtitle = if (loadingWhatsNew) {
+                    stringResource(R.string.update_changes_loading)
+                } else {
+                    stringResource(R.string.whats_new_row_description, installed.display)
+                },
                 icon = Icons.Rounded.NewReleases,
+                enabled = !loadingWhatsNew,
+                endWidget = if (loadingWhatsNew) {
+                    { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
+                } else {
+                    null
+                },
                 modifier = Modifier.searchTarget(SettingsOption.WHATS_NEW),
-                onClick = { whatsNew = true },
+                onClick = {
+                    loadingWhatsNew = true
+                    scope.launch {
+                        try {
+                            whatsNew = loadWhatsNewNotes(context)
+                        } finally {
+                            loadingWhatsNew = false
+                        }
+                    }
+                },
             )
             // The update channel's newest build on GitHub: the latest release, or the rolling nightly.
             val stable = channel == UpdateVersion.Channel.STABLE

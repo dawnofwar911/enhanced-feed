@@ -15,6 +15,7 @@
  */
 package dev.dawnofwar911.enhancedfeed.setup
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -24,13 +25,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +62,8 @@ import kotlinx.coroutines.launch
 /**
  * Opens one sheet once after an update ([SetupPrefs.takeAfterUpdate]), in the reader or settings:
  * after a nightly (or main) build, the Updates sheet of commits since the build last seen; after a
- * new stable release, its release notes ([WhatsNewSheet]). Never both.
+ * new stable release, its release notes ([WhatsNewSheet]). Never both. What it lists is fetched
+ * first (at most [UpdateChanges.SHEET_WAIT_MS]), so the sheet opens already filled and rises once.
  */
 @Composable
 fun WhatsNewAfterUpdate() {
@@ -72,42 +72,59 @@ fun WhatsNewAfterUpdate() {
     var show by remember { mutableStateOf(take.sheet != AfterUpdate.Sheet.NONE) }
     if (!show) return
     when (take.sheet) {
-        AfterUpdate.Sheet.CHANGES -> dev.dawnofwar911.enhancedfeed.ui.settings.InstalledUpdatesSheet(
-            lastSeenBuild = take.lastSeenBuild,
-            lastSeenSha = take.lastSeenSha,
-            onDismiss = { show = false },
-        )
-        AfterUpdate.Sheet.NOTES -> WhatsNewSheet(onDismiss = { show = false })
+        AfterUpdate.Sheet.CHANGES -> {
+            val result by produceState<UpdateChanges.Result?>(null) {
+                value = AppUpdater.get(context).changesSinceSeenForSheet(take.lastSeenBuild, take.lastSeenSha)
+            }
+            result?.let {
+                dev.dawnofwar911.enhancedfeed.ui.settings.InstalledUpdatesSheet(
+                    lastSeenBuild = take.lastSeenBuild,
+                    lastSeenSha = take.lastSeenSha,
+                    result = it,
+                    onDismiss = { show = false },
+                )
+            }
+        }
+        AfterUpdate.Sheet.NOTES -> {
+            val notes by produceState<WhatsNewNotes?>(null) { value = loadWhatsNewNotes(context) }
+            notes?.let { WhatsNewSheet(notes = it, onDismiss = { show = false }) }
+        }
         AfterUpdate.Sheet.NONE -> Unit
     }
 }
 
-private sealed interface Notes {
-    data object Loading : Notes
-    data class Ready(val blocks: List<UpdateChanges.NoteBlock>) : Notes
-    data object Unavailable : Notes
+/** The installed build's release notes for [WhatsNewSheet], loaded before it opens ([loadWhatsNewNotes]). */
+sealed interface WhatsNewNotes {
+    data class Ready(val blocks: List<UpdateChanges.NoteBlock>) : WhatsNewNotes
+    data object Unavailable : WhatsNewNotes
+}
+
+/**
+ * The installed build's release notes (cached after the first time, else from GitHub), waited for at
+ * most [UpdateChanges.SHEET_WAIT_MS] so What's new opens already filled; unavailable after that (the
+ * notes are cached once they come, for next time).
+ */
+suspend fun loadWhatsNewNotes(context: Context): WhatsNewNotes {
+    val build = SetupPrefs.installedBuild
+    if (build <= 0) return WhatsNewNotes.Unavailable
+    val updater = AppUpdater.get(context)
+    val body = updater.withinSheetWait { updater.notesFor(build) } ?: return WhatsNewNotes.Unavailable
+    return WhatsNewNotes.Ready(UpdateChanges.noteBlocks(body))
 }
 
 /**
  * What's new in the installed build: its release notes (a stable release's CHANGELOG section, or
  * the merged pull requests CI listed in the feed-nightly release), cleaned and drawn as simple
  * markdown ([UpdateChanges.noteBlocks], [ReleaseNotesText]), with a link to the release page. Opens by itself after an update (switchable
- * in About › Updates) and from About › Updates › What's new.
+ * in About › Updates) and from About › Updates › What's new, with [notes] already loaded
+ * ([loadWhatsNewNotes]) so it rises once to its final height.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WhatsNewSheet(onDismiss: () -> Unit) {
+fun WhatsNewSheet(notes: WhatsNewNotes, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val build = SetupPrefs.installedBuild
     val installedId = remember { UpdateVersion.installed(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME) }
-    val notes by produceState<Notes>(Notes.Loading, build) {
-        val body = if (build > 0) AppUpdater.get(context).notesFor(build) else null
-        value = if (body == null) {
-            Notes.Unavailable
-        } else {
-            Notes.Ready(UpdateChanges.noteBlocks(body))
-        }
-    }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     fun close() {
@@ -129,13 +146,12 @@ fun WhatsNewSheet(onDismiss: () -> Unit) {
             }
             Box(Modifier.fillMaxWidth().heightIn(min = 96.dp, max = 420.dp).padding(top = 16.dp)) {
                 when (val n = notes) {
-                    Notes.Loading -> CircularProgressIndicator(Modifier.size(32.dp).align(Alignment.Center))
-                    Notes.Unavailable -> Text(
+                    WhatsNewNotes.Unavailable -> Text(
                         stringResource(R.string.whats_new_unavailable),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    is Notes.Ready -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                    is WhatsNewNotes.Ready -> Column(Modifier.verticalScroll(rememberScrollState())) {
                         if (n.blocks.isEmpty()) {
                             Text(stringResource(R.string.whats_new_none), style = MaterialTheme.typography.bodyLarge)
                         } else {
