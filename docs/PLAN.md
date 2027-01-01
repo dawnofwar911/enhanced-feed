@@ -439,8 +439,9 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   `update/UpdateChanges.kt` (pure, `UpdateChangesTest`): range = installed sha (versionName) ...
   offered sha (asset `EnhancedFeed-main-<n>-<sha>.apk`); Stable: `v<installed>`...`v<offered>` (an installed
   nightly: its sha...tag); none for a local build. GitHub compare API unauthenticated, newest first,
-  merge commits kept, at most 30 (Origami's cap) plus "N earlier changes on GitHub". Card: title,
-  "by author • sha7 • age" (Origami's 8m/3h/2d units), first body line. `AppUpdater.changesFor`
+  at most 30 (Origami's cap) plus "N earlier changes on GitHub"; since January 2027 one card per
+  merged pull request, and release notes per stable release for a stable update (see "Readable
+  Updates sheet" below). Ages in Origami's 8m/3h/2d units. `AppUpdater.changesFor`
   caches the latest range in memory and `cache/update_changes/<range>.json` (a range between two
   commits never changes), remembers a 403/429 until `x-ratelimit-reset` / `retry-after`, and falls
   back to the release notes (`UpdateChanges.releaseNotes`, the nightly's bullets without the build
@@ -714,6 +715,46 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   and any `com.google.mlkit.*` shared preferences; anything missed is still private app data that
   goes with the app. The APK stays arm64-v8a only; only two small AndroidX native libraries remain.
   `StoryLanguageTest` covers the feed-language rules, the hand-off text and the web URL.
+
+- [x] **Readable Updates sheet, edge-to-edge strip, tools in Developer options** (January 2027,
+  nightly only, `updates-readable-pills`). **Updates sheet** (`UpdateChanges`, pure,
+  `UpdateChangesTest`; app-side only, no CI change): it listed every raw commit, so each pull request
+  showed twice (its branch commits, then "Merge pull request #54 from …/release-1.1.1"). Now a
+  **nightly** lists one card per merged pull request: `parseCompare` walks main's first-parent line
+  from the newest commit in the compare answer (GitHub gives `parents`), so the branch commits a
+  merge brought in are hidden; a "Merge pull request #N from owner/branch" commit becomes a card
+  titled with the pull request's title (the merge message's first body line, else the branch name)
+  and "#N • sha7 • age", tapping to the pull request; release bumps ("Release x.y.z", as a PR or a
+  commit) are hidden; a commit made straight on main shows its first line ("by author • sha7 •
+  age"), a squash title's "(#N)" becoming its number. A range of only a release bump says "Nothing to
+  list" instead of the fallback. A **stable** update (the offered build is a `v*` release, or a stable
+  install after an update) lists each stable release after the installed build up to the offered
+  one, newest first (`releasesBetween`: GitHub's releases list, pre-releases, drafts and releases
+  without a build marker left out, picked by the marker's build number), with its notes cleaned by
+  `noteBlocks` (the leading "Enhanced Feed X." line, HTML comments such as the build marker and CI's
+  "Build N from sha" line removed; headings, bullets with their wrapped lines joined, paragraphs;
+  "No notes" and headings left empty dropped) and drawn as simple markdown (`spans`: `**bold**`,
+  links as their text, `code` as plain text; `ReleaseNotesText` in `UpdatesSheet.kt`), tapping to
+  the release page. The What's new sheet (after a stable update, About › Updates › What's new) draws
+  its notes the same way, so bullets are no longer cut at their first line. The fallback (rate
+  limit, offline, unknown commit, local build) keeps its reason line and now joins wrapped bullets
+  and shows bold. `AppUpdater.cachedGet` caches either answer in memory and on disk as before
+  (compare by range, releases by `releases_<from>_<to>`). **Strip pills**: the pill row sat inside
+  the grid's side padding, so a long second pill ("Rain at …") ended in a flat cut 16-24 dp before
+  the screen edge. `PillRow` now widens itself past the padding (`Modifier.bleed`: the page margin
+  plus any system inset on each side, placed relative so right-to-left mirrors) and pads its content
+  by the same amounts: the first pill lines up with the cards and the rest scroll off the real
+  screen edge, in one lane, the wide two-lane layout (the strip spans both lanes) and the -1 overlay
+  window (the same `FeedScreen`). Pill text never wraps (`softWrap = false`, measured unbounded), so
+  a pill always sizes to its whole text. **Developer options**: Motion log and Copy feed diagnostics
+  moved from About & troubleshooting › Troubleshooting to Developer options › Troubleshooting (and
+  out of search while the page is hidden); Troubleshooting keeps Share debug logs with the report
+  note, plus the Developer options row once unlocked. **Show developer options** is now the first
+  row of the page; turning it off (`DeveloperOptions.hide`) hides the page, turns the motion log off
+  (as Enhanced Glance does), starts the seven version taps again (`VersionTaps.reset`, one count for
+  the app) and returns to About & troubleshooting (`SettingsStack.upTo`: down the stack when About is
+  below, else About with home above it, e.g. when opened from search; `SettingsCatalogTest`,
+  `VersionTapsTest`).
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

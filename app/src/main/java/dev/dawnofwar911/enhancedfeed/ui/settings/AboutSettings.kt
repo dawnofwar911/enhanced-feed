@@ -15,15 +15,11 @@
  */
 package dev.dawnofwar911.enhancedfeed.ui.settings
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeveloperMode
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
@@ -41,18 +37,16 @@ import androidx.compose.ui.res.stringResource
 import dev.dawnofwar911.enhancedfeed.BuildConfig
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.feed.FeedDebugReport
-import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
 import dev.dawnofwar911.enhancedfeed.setup.SetupActivity
 import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
 import dev.dawnofwar911.enhancedfeed.update.UpdateVersion
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Settings > About & troubleshooting: the version and source code, Updates (its own page), help
- * (setup again, the health check) and troubleshooting (debug logs, the motion log, diagnostics,
- * and Developer options once shown by tapping the version seven times; DeveloperSettings).
+ * (setup again, the health check) and troubleshooting (Share debug logs, and Developer options
+ * once shown by tapping the version seven times; the motion log and Copy feed diagnostics live
+ * there, DeveloperSettings).
  */
 @Composable
 fun AboutSettings(navigator: SettingsNavigator) {
@@ -60,7 +54,6 @@ fun AboutSettings(navigator: SettingsNavigator) {
     val scope = rememberCoroutineScope()
     // "1.0.0" for a stable release; "1.0.0-abc1234 (151)" for a nightly
     val version = remember { UpdateVersion.versionText(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME) }
-    val versionTaps = remember { VersionTaps() }
     val developer by remember { DeveloperOptions.shown(context) }.collectAsState()
     PreferenceLayout(label = stringResource(R.string.settings_about_troubleshooting), onBack = navigator.back) {
         PreferenceGroup(heading = stringResource(R.string.app_name)) {
@@ -70,7 +63,7 @@ fun AboutSettings(navigator: SettingsNavigator) {
                 description = { Text(version) },
                 startWidget = { PreferenceIcon(Icons.Rounded.Info) },
                 // Tapping the version seven times shows Developer options (Troubleshooting).
-                onClick = { DeveloperOptions.versionTapped(context, versionTaps) },
+                onClick = { DeveloperOptions.versionTapped(context) },
             )
             ClickablePreference(
                 label = stringResource(R.string.settings_source_code),
@@ -125,27 +118,6 @@ fun AboutSettings(navigator: SettingsNavigator) {
                 icon = Icons.Rounded.BugReport,
                 modifier = Modifier.searchTarget(SettingsOption.DEBUG_LOGS),
                 onClick = { scope.launch { FeedDebugReport.share(context) } },
-            )
-            SwitchPreference(
-                checked = SettingsMotionDebug.enabled,
-                onCheckedChange = { SettingsMotionDebug.set(context, it) },
-                label = stringResource(R.string.settings_motion_log),
-                description = stringResource(R.string.settings_motion_log_description),
-                modifier = Modifier.searchTarget(SettingsOption.MOTION_LOG),
-            )
-            ClickablePreference(
-                label = stringResource(R.string.feed_copy_diagnostics),
-                subtitle = stringResource(R.string.settings_copy_diagnostics_description),
-                icon = Icons.Rounded.ContentCopy,
-                modifier = Modifier.searchTarget(SettingsOption.COPY_DIAGNOSTICS),
-                onClick = {
-                    scope.launch {
-                        val text = withContext(Dispatchers.IO) { FeedDiagnostics.statusText(context) }
-                        context.getSystemService(ClipboardManager::class.java)
-                            ?.setPrimaryClip(ClipData.newPlainText("Enhanced Feed diagnostics", text))
-                        Toast.makeText(context, R.string.feed_diagnostics_copied, Toast.LENGTH_SHORT).show()
-                    }
-                },
             )
             if (developer) {
                 PagePreference(

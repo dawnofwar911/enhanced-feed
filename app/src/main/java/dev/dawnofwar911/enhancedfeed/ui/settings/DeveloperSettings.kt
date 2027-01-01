@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,14 +45,19 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dawnofwar911.enhancedfeed.R
+import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
 import dev.dawnofwar911.enhancedfeed.feed.FeedImages
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Whether Developer options are shown: hidden until the version in About & troubleshooting is
- * tapped seven times ([VersionTaps]), then a row in Troubleshooting until turned off on the page.
+ * tapped seven times ([VersionTaps]), then a row in Troubleshooting until turned off at the top of
+ * the page ([hide]).
  * Kept in its own small preferences file, on this phone only.
  */
 internal object DeveloperOptions {
@@ -67,6 +74,23 @@ internal object DeveloperOptions {
         (shown(context) as MutableStateFlow).value = on
     }
 
+    /** The version taps counting towards showing the page (one count for the whole app). */
+    private val taps = VersionTaps()
+
+    /**
+     * Developer options › Show developer options turned off: hides the page (and its rows in
+     * search), turns the motion log off with it (as Enhanced Glance does), and starts the seven
+     * taps again from nothing, with no message left over from unlocking.
+     */
+    fun hide(context: Context) {
+        set(context, false)
+        SettingsMotionDebug.set(context, false)
+        taps.reset()
+        toast?.cancel()
+        toast = null
+        toastAt = Long.MIN_VALUE
+    }
+
     /**
      * The one message on screen for the version taps. Android queues every Toast and shows each
      * for its full time, so separate toasts for fast taps fall behind ("3 taps away" still showing
@@ -76,7 +100,7 @@ internal object DeveloperOptions {
     private var toastAt = Long.MIN_VALUE
 
     /** A tap on the version: counts towards showing Developer options, with Android's hints. */
-    fun versionTapped(context: Context, taps: VersionTaps) {
+    fun versionTapped(context: Context) {
         val now = SystemClock.elapsedRealtime()
         if (shown(context).value) {
             // Taps straight after unlocking (or on "already enabled") leave the message on screen
@@ -113,21 +137,22 @@ internal object DeveloperOptions {
 
 /**
  * About & troubleshooting › Developer options: tools for working on the app rather than using it,
- * hidden until the version is tapped seven times. Picture sources (the test and the Bing News
- * switch) and the switch that hides this page again.
+ * hidden until the version is tapped seven times. First the switch that hides this page again (at
+ * the top, so it is obvious how), then Troubleshooting (the motion log and Copy feed diagnostics,
+ * moved here from About & troubleshooting) and Picture sources (the test and the Bing News switch).
+ * Turning the switch off ([DeveloperOptions.hide]) returns to About & troubleshooting.
  */
 @Composable
 fun DeveloperSettings(navigator: SettingsNavigator) {
     val context = LocalContext.current
     PreferenceLayout(label = stringResource(R.string.developer_options), onBack = navigator.back) {
-        PictureSourcesGroup()
         PreferenceGroup {
             SwitchPreference(
                 checked = true,
                 onCheckedChange = { on ->
                     if (!on) {
-                        DeveloperOptions.set(context, false)
-                        navigator.back()
+                        DeveloperOptions.hide(context)
+                        navigator.upTo(SettingsRoute.ABOUT)
                     }
                 },
                 label = stringResource(R.string.developer_options_show),
@@ -135,6 +160,41 @@ fun DeveloperSettings(navigator: SettingsNavigator) {
                 modifier = Modifier.searchTarget(SettingsOption.DEVELOPER_OPTIONS),
             )
         }
+        TroubleshootingGroup()
+        PictureSourcesGroup()
+    }
+}
+
+/**
+ * Developer options › Troubleshooting: the motion log (a frame counter over the settings pages,
+ * every frame in logcat) and Copy feed diagnostics. Share debug logs stays in About & troubleshooting.
+ */
+@Composable
+private fun TroubleshootingGroup() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    PreferenceGroup(heading = stringResource(R.string.settings_troubleshooting)) {
+            SwitchPreference(
+                checked = SettingsMotionDebug.enabled,
+                onCheckedChange = { SettingsMotionDebug.set(context, it) },
+                label = stringResource(R.string.settings_motion_log),
+                description = stringResource(R.string.settings_motion_log_description),
+                modifier = Modifier.searchTarget(SettingsOption.MOTION_LOG),
+            )
+            ClickablePreference(
+                label = stringResource(R.string.feed_copy_diagnostics),
+                subtitle = stringResource(R.string.settings_copy_diagnostics_description),
+                icon = Icons.Rounded.ContentCopy,
+                modifier = Modifier.searchTarget(SettingsOption.COPY_DIAGNOSTICS),
+                onClick = {
+                    scope.launch {
+                        val text = withContext(Dispatchers.IO) { FeedDiagnostics.statusText(context) }
+                        context.getSystemService(ClipboardManager::class.java)
+                            ?.setPrimaryClip(ClipData.newPlainText("Enhanced Feed diagnostics", text))
+                        Toast.makeText(context, R.string.feed_diagnostics_copied, Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
     }
 }
 

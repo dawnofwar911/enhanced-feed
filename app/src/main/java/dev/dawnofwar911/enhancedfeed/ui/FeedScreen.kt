@@ -145,6 +145,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -807,6 +808,10 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                 PillRow(
                                     pills = state.strip,
                                     look = look,
+                                    // Edge to edge: the row spans the whole window, the first pill
+                                    // starts at the page margin and the rest slide off the screen edge.
+                                    bleedStart = start + side,
+                                    bleedEnd = end + side,
                                     savedCount = if (savedPill) saved.size else 0,
                                     onSaved = host::openSaved,
                                     onOpen = {
@@ -1150,19 +1155,32 @@ private fun ownerFirstName(context: Context): String? {
 
 // ---- Pills ----
 
+/**
+ * The strip's pills in one horizontal row. It scrolls edge to edge: the grid gives the strip the
+ * width inside the page's side margins, so the row widens itself by [bleedStart] / [bleedEnd] (the
+ * margin plus any system inset on each side) to the full window and pads its content by the same
+ * amounts. The first pill lines up with the cards, and pills scroll off the real screen edge instead
+ * of being cut flat at the margin. Nothing clips the overhang (the grid clips at the window), and
+ * touches there still reach the row, so it can be swiped from the margin too. Pills size to their
+ * text (measured unbounded, no wrapping), so no text is cut inside a pill.
+ */
 @Composable
 private fun PillRow(
     pills: List<StripItem>,
     look: FeedLook,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
+    bleedStart: Dp = 0.dp,
+    bleedEnd: Dp = 0.dp,
     savedCount: Int = 0,
     onSaved: () -> Unit = {},
 ) {
     LazyRow(
         modifier = modifier
             .fillMaxWidth()
+            .bleed(bleedStart, bleedEnd)
             .padding(vertical = 4.dp),
+        contentPadding = PaddingValues(start = bleedStart, end = bleedEnd),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(pills, key = { it.key }) { item ->
@@ -1173,6 +1191,23 @@ private fun PillRow(
             item(key = "saved") { SavedPill(savedCount, look, onSaved) }
         }
     }
+}
+
+/**
+ * Measures the content [start] + [end] wider than the slot it is given and places it [start] to the
+ * start of it (mirrored in right-to-left), so it reaches past the parent's padding to the window
+ * edges while taking only the slot's width in the layout.
+ */
+private fun Modifier.bleed(start: Dp, end: Dp): Modifier = layout { measurable, constraints ->
+    val s = start.roundToPx()
+    val e = end.roundToPx()
+    if ((s == 0 && e == 0) || !constraints.hasBoundedWidth) {
+        val p = measurable.measure(constraints)
+        return@layout layout(p.width, p.height) { p.placeRelative(0, 0) }
+    }
+    val w = constraints.maxWidth + s + e
+    val p = measurable.measure(constraints.copy(minWidth = w, maxWidth = w))
+    layout(constraints.maxWidth, p.height) { p.placeRelative(-s, 0) }
 }
 
 /** The strip's "Saved" pill: opens Saved stories. */
@@ -1195,9 +1230,9 @@ private fun SavedPill(count: Int, look: FeedLook, onOpen: () -> Unit) {
     ) {
         Icon(Icons.Rounded.Bookmarks, contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.feed_saved_pill), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.text, maxLines = 1)
+        Text(stringResource(R.string.feed_saved_pill), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.text, maxLines = 1, softWrap = false)
         Spacer(Modifier.width(10.dp))
-        Text(count.toString(), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary, maxLines = 1)
+        Text(count.toString(), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary, maxLines = 1, softWrap = false)
     }
 }
 
@@ -1216,7 +1251,7 @@ private fun Pill(item: StripItem, look: FeedLook, onOpen: (String) -> Unit) {
     ) {
         PillLeading(item)
         Spacer(Modifier.width(10.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LocalFeedPalette.current.text, maxLines = 1)
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LocalFeedPalette.current.text, maxLines = 1, softWrap = false)
         if (detail.isNotBlank()) {
             Spacer(Modifier.width(10.dp))
             Text(
@@ -1225,6 +1260,7 @@ private fun Pill(item: StripItem, look: FeedLook, onOpen: (String) -> Unit) {
                 color = if (isLive(item)) MaterialTheme.colorScheme.error else LocalFeedPalette.current.textSecondary,
                 fontWeight = if (isLive(item)) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
+                softWrap = false,
             )
         }
     }

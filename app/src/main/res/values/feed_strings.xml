@@ -91,9 +91,9 @@
     <string name="picture_sources_close">Close</string>
     <string name="picture_sources_copied">Test result copied</string>
     <string name="developer_options">Developer options</string>
-    <string name="developer_options_summary">Picture sources test and other tools for working on the app</string>
+    <string name="developer_options_summary">Motion log, feed diagnostics, picture sources and other tools for working on the app</string>
     <string name="developer_options_show">Show developer options</string>
-    <string name="developer_options_show_description">Turn off to hide this page again; tap Version seven times to bring it back</string>
+    <string name="developer_options_show_description">Turn off to hide this page again (the motion log turns off too); tap Version seven times to bring it back</string>
     <string name="developer_options_shown">Developer options are now in Troubleshooting</string>
     <string name="developer_options_already">Developer options are already in Troubleshooting</string>
     <plurals name="developer_options_taps_left">

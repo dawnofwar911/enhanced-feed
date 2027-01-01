@@ -46,6 +46,15 @@ class VersionTapsTest {
     }
 
     @Test
+    fun hidingDeveloperOptionsStartsTheSevenTapsAgain() {
+        val taps = VersionTaps()
+        repeat(5) { taps.tap(1_000L + it * 300L) }
+        taps.reset()
+        // The next quick tap is the first of seven again, not the sixth.
+        assertEquals(6, taps.tap(2_600L))
+    }
+
+    @Test
     fun onlyTheLastFewTapsGetAHint() {
         assertFalse(VersionTaps.hint(6))
         assertFalse(VersionTaps.hint(4))
