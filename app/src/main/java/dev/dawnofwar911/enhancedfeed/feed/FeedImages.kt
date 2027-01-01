@@ -84,7 +84,7 @@ import org.json.JSONObject
  *   off), only as the last resort: when the story's own page refused the app (after the other
  *   User-Agent and, for Sky, its own RSS feed) or was read and had no og:image. Searched by the
  *   headline without Google's " - Publisher" ending, then, with no close headline, limited to the
- *   publisher's site; an item from the story's publisher is preferred. Free, no key; its own
+ *   publisher's site, then with the headline as given; an item from the story's publisher is preferred. Free, no key; its own
  *   spacing, cap and pause.
  *
  * - Settings › About › Test picture sources ([testSources]) tries every method once on a few
@@ -1097,28 +1097,34 @@ object FeedImages {
 
     private class BingNotRssException : IOException("answered without RSS (a web page or a check)")
 
-    /** What a Bing search found: the [item] (or null), whether the site-limited second search found it, and the searches made. */
-    private data class BingResult(val item: PictureSources.Bing.Item?, val bySite: Boolean, val searches: Int)
+    /** What a Bing search found: the [item] (or null), which search found it ([via], null when none did), and the searches made. */
+    private data class BingResult(val item: PictureSources.Bing.Item?, val via: String?, val searches: Int)
 
     /**
      * Bing News RSS for [item]'s headline without Google's " - Publisher" ending; when no headline
      * is close, once more limited to the publisher's site ([article]'s host, else the story's
-     * site), [BING_GAP_MS] later. [onCall] hears each request. Throws when Bing can't be read.
+     * site), and last with the headline as the feed gave it (Bing sometimes lists a syndicated
+     * copy with a picture only for that), each [BING_GAP_MS] after the one before. [onCall] hears
+     * each request. Throws when Bing can't be read.
      */
     private fun bingSearch(item: FeedItem, article: String?, onCall: () -> Unit = {}): BingResult {
         val host = (article ?: item.publisherSite)?.let(::hostOf)?.takeIf { it != "?" && !it.endsWith("google.com") }
-        fun search(q: String): List<PictureSources.Bing.Item> {
+        val stripped = PictureSources.Bing.query(item.title, item.publisher)
+        val queries = listOfNotNull(
+            "headline" to stripped,
+            PictureSources.Bing.siteQuery(item.title, item.publisher, host)?.let { "site" to it },
+            item.title.trim().takeIf { it != stripped }?.let { "full headline" to it },
+        )
+        var searches = 0
+        for ((via, q) in queries) {
+            if (searches > 0) Thread.sleep(BING_GAP_MS)
             onCall()
+            searches++
             val xml = http(PictureSources.Bing.searchUrl(q, bingMarket), null, MAX_HTML, userAgent = PictureSources.Bing.USER_AGENT)
             if (!PictureSources.Bing.isRss(xml)) throw BingNotRssException()
-            return PictureSources.Bing.parse(xml)
+            PictureSources.Bing.best(PictureSources.Bing.parse(xml), item.title, item.publisher, host)?.let { return BingResult(it, via, searches) }
         }
-        val first = search(PictureSources.Bing.query(item.title, item.publisher))
-        PictureSources.Bing.best(first, item.title, item.publisher, host)?.let { return BingResult(it, bySite = false, searches = 1) }
-        val site = PictureSources.Bing.siteQuery(item.title, item.publisher, host) ?: return BingResult(null, false, 1)
-        Thread.sleep(BING_GAP_MS)
-        val second = search(site)
-        return BingResult(PictureSources.Bing.best(second, item.title, item.publisher, host), bySite = true, searches = 2)
+        return BingResult(null, null, searches)
     }
 
     // ---- Card shapes across reopen and refresh ----
@@ -1311,8 +1317,8 @@ object FeedImages {
                 trials += PictureSources.Trial(PictureSources.Method.BING, label, hit?.image != null, ms, when {
                     hit?.image != null -> "picture" + (hit.article?.let { " (${hostOf(it)})" } ?: "") +
                         (if (PictureSources.Bing.sameOutlet(hit, item.publisher, host)) ", same publisher" else "") +
-                        (if (res?.bySite == true) ", site search" else "")
-                    r.isSuccess -> "no close headline" + if ((res?.searches ?: 1) > 1) " (also by site)" else ""
+                        (res?.via?.takeIf { it != "headline" }?.let { ", by $it" } ?: "")
+                    r.isSuccess -> "no close headline (${res?.searches ?: 1} searches)"
                     else -> why(r.exceptionOrNull())
                 })
                 lastBingAt = System.currentTimeMillis()

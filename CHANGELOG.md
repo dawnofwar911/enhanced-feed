@@ -72,7 +72,7 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   News by headline. It now finds Top stories too: Google's " - Publisher" ending is left out of the
   search, quotes and punctuation don't count, the same story must share at least 60% of its words,
   a copy from the story's own publisher is preferred, and with no close headline it searches that
-  publisher's site. It can be turned off in Settings › About & troubleshooting › Picture sources.
+  publisher's site, then the headline exactly as Google gave it. It can be turned off in Settings › About & troubleshooting › Picture sources.
 
 ## 1.1.1 (1 January 2027)
 

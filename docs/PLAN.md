@@ -664,8 +664,11 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   host, `siteName` giving "bbc" for bbc.co.uk and bbc.com, or the same source name with Bing's
   " on MSN" dropped), then the largest overlap. With no close item, one more search adds
   `site:<publisher host>` (`siteQuery`; the host is the resolved article's, else the story's site),
-  1.5 s later; both searches count toward the 120/h cap. The test's row (f) says whether the hit came
-  from the story's publisher and from the site search. Live check from the sandbox on 1 Jan 2027
+  and with still none, a last one with the headline exactly as the feed gave it (live, the stripped
+  Guardian headline found only the Guardian's own item without a picture, while the full Google
+  headline found a syndicated copy with one), each 1.5 s after the one before; every search counts
+  toward the 120/h cap. The test's row (f) says whether the hit came from the story's publisher and
+  which search found it. Live check from the sandbox on 1 Jan 2027
   (Google News GB top stories RSS, the Bing RSS search with the app's User-Agent): see the PR.
 
 ## Install / sideload
