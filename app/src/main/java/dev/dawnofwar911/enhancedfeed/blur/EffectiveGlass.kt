@@ -46,6 +46,12 @@ data class EffectiveGlass(
     /** True when the opacity is the host's (dev.dawnofwar911.glass.opacity), not our setting. */
     val opacityFromHost: Boolean,
     val blur: Blur,
+    /**
+     * The launcher's grain over the glass (host glass `texture`), or null. Like Origami's
+     * GlassDrawable, the grain belongs to the blur: none while nothing blurs (glass off, or a plain
+     * tint on this screen). Enhanced Feed has no grain setting of its own.
+     */
+    val grain: GlassGrainSpec? = null,
 ) {
     enum class Blur {
         /** Glass off: nothing blurs. */
@@ -84,18 +90,20 @@ data class EffectiveGlass(
         ): EffectiveGlass {
             val glass = host?.enabled ?: ownEnabled
             val hostOpacity = host?.opacity
+            val blur = when {
+                !glass -> Blur.OFF
+                canCopyWallpaper -> Blur.WALLPAPER_COPY
+                compositorBlur -> Blur.COMPOSITOR
+                else -> Blur.PLAIN_TINT
+            }
             return EffectiveGlass(
                 glass = glass,
                 liquid = host?.liquid ?: ownLiquid,
                 radiusDp = host?.radiusDp ?: ownRadiusDp,
                 opacity = hostOpacity ?: ownOpacity(ownOpacityPercent, dark),
                 opacityFromHost = hostOpacity != null,
-                blur = when {
-                    !glass -> Blur.OFF
-                    canCopyWallpaper -> Blur.WALLPAPER_COPY
-                    compositorBlur -> Blur.COMPOSITOR
-                    else -> Blur.PLAIN_TINT
-                },
+                blur = blur,
+                grain = if (blur == Blur.WALLPAPER_COPY || blur == Blur.COMPOSITOR) host?.grain else null,
             )
         }
 

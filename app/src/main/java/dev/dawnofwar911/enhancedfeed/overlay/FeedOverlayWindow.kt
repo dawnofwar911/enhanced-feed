@@ -53,6 +53,7 @@ import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.StoryTabActivity
 import dev.dawnofwar911.enhancedfeed.blur.EffectiveGlass
 import dev.dawnofwar911.enhancedfeed.blur.FoldScreenWallpapers
+import dev.dawnofwar911.enhancedfeed.blur.GlassGrainSpec
 import dev.dawnofwar911.enhancedfeed.blur.GlassPowerSave
 import dev.dawnofwar911.enhancedfeed.blur.LiveWallpaperCapture
 import dev.dawnofwar911.enhancedfeed.blur.WallpaperBackdrop
@@ -141,6 +142,9 @@ internal class FeedOverlayWindow(
 
     private var glass = false
     private var liquid = false
+
+    /** The launcher's grain over the glass while it blurs (EffectiveGlass.grain), or null. */
+    private var grain: GlassGrainSpec? = null
 
     /** What blurs behind the glass on this screen, from [resolveGlass]; for diagnostics. */
     private var blurSource = EffectiveGlass.Blur.OFF
@@ -408,7 +412,7 @@ internal class FeedOverlayWindow(
         return try {
             val view = FeedPanelView(context, this, glass, liquid)
             view.backdrop = backdrop
-            view.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint, hostGlass?.dark)
+            view.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint, hostGlass?.dark, grain)
             parent.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             panel = view
             view.post { if (panel === view) logPanelState("built") }
@@ -843,6 +847,7 @@ internal class FeedOverlayWindow(
         )
         glass = effective.glass
         liquid = effective.liquid
+        grain = effective.grain
         blurSource = effective.blur
         val radius = effective.radiusDp
         copyRadiusDp = radius.coerceAtLeast(1)
@@ -883,14 +888,14 @@ internal class FeedOverlayWindow(
         updateBackdrop(force = radius != copyRadiusDp)
         blurStep = -1
         updateWindowFlags()
-        panel?.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint, hostGlass?.dark)
+        panel?.setGlass(glass, liquid, hostGlass?.opacity, hostGlass?.tint, hostGlass?.dark, grain)
         panel?.invalidate()
         noteGlassMode()
         // The launcher's theme (host glass dark) or tint may have changed: bar icons follow.
         updateSystemBars()
         Log.i(
             FEED_TAG,
-            "glass applied ($reason): glass=$glass liquid=$liquid copyRadius=${copyRadiusDp}dp blurBehindRadius=${blurRadiusDp}dp " +
+            "glass applied ($reason): glass=$glass liquid=$liquid grain=${grain?.let { "${it.texture.wire}@${it.intensity}" } ?: "none"} copyRadius=${copyRadiusDp}dp blurBehindRadius=${blurRadiusDp}dp " +
                 "opacity=${hostGlass?.opacity ?: "own"} host=${hostGlass?.describe() ?: "none"}",
         )
     }
@@ -949,6 +954,11 @@ internal class FeedOverlayWindow(
             else -> "plain tint (blur paused)"
         }
         FeedDiagnostics.backdropSource = backdrop?.sourceName ?: ""
+        FeedDiagnostics.glassDrawn = if (!glass) {
+            "material"
+        } else {
+            (if (liquid) "liquid" else "standard") + (grain?.let { " + ${it.texture.wire} grain ${(it.intensity * 100).toInt()}%" } ?: " no grain")
+        }
     }
 
     /**

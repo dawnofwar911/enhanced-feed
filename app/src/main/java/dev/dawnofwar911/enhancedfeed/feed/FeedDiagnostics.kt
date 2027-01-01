@@ -72,6 +72,9 @@ object FeedDiagnostics {
 
     /** How the feed's glass is drawn now: off, compositor, wallpaper copy, or Material surfaces. */
     @Volatile var glassMode = ""
+
+    /** What the panel draws on its glass: the style in effect (launcher's or ours) and any grain. */
+    @Volatile var glassDrawn = ""
     @Volatile var backdropSource = ""
     @Volatile var lastFling = ""
 
@@ -161,6 +164,7 @@ object FeedDiagnostics {
             appendLine(
                 "glass: pref=${safe { prefs.glassBlurEnabled.getBlocking() }} style=${safe { prefs.glassBlurStyle.getBlocking() }} " +
                     "radius=${safe { prefs.glassBlurRadius.getBlocking() }}dp mode=${glassMode.ifEmpty { "not drawn yet" }} " +
+                    "drawn=${glassDrawn.ifEmpty { "-" }} " +
                     "backdrop=${backdropSource.ifEmpty { "none" }}",
             )
             appendLine("launcher glass: ${hostGlass.ifEmpty { "none (our own settings)" }}${if (hostGlassApplied.isNotEmpty()) " applied on $hostGlassApplied" else ""}")

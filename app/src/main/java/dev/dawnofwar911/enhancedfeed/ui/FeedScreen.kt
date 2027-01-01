@@ -62,6 +62,8 @@ import kotlin.math.min
 import android.provider.ContactsContract
 import android.text.format.DateFormat
 import androidx.core.text.util.LocalePreferences
+import androidx.compose.ui.graphics.RectangleShape
+import dev.dawnofwar911.enhancedfeed.blur.GlassGrainSpec
 import dev.dawnofwar911.enhancedfeed.feed.TemperatureUnit
 import dev.dawnofwar911.enhancedfeed.feed.Units
 import dev.dawnofwar911.enhancedfeed.feed.UnitsSettings
@@ -222,8 +224,12 @@ private val CardShape = RoundedCornerShape(24.dp)
 private val PillShape = RoundedCornerShape(percent = 50)
 private val Papaya = Color(0xFFFF8000)
 
-/** How cards look: frosted glass over the blurred wallpaper, or Material 3 surfaces. */
-private data class FeedLook(val glass: Boolean, val liquid: Boolean)
+/**
+ * How cards look: frosted glass over the blurred wallpaper, or Material 3 surfaces. [grain] is the
+ * launcher's texture over its glass (Origami's film or paper grain), drawn over the scrim and on
+ * every card and pill, as Origami draws it on each glass surface; null for none.
+ */
+private data class FeedLook(val glass: Boolean, val liquid: Boolean, val grain: GlassGrainSpec? = null)
 
 /**
  * The feed's colours, all derived from the background the feed itself draws, never from the
@@ -415,15 +421,14 @@ private fun Modifier.feedSurface(look: FeedLook, shape: Shape, tonal: Boolean = 
     val palette = LocalFeedPalette.current
     val fill = if (tonal) palette.pillFill else palette.cardFill
     return if (look.glass) {
-        val rim = if (look.liquid) {
-            Brush.verticalGradient(listOf(palette.cardRim.copy(alpha = (palette.cardRim.alpha * 1.6f).coerceAtMost(0.4f)), palette.cardRim.copy(alpha = palette.cardRim.alpha * 0.8f)))
-        } else {
-            SolidColor(palette.cardRim)
-        }
+        // Liquid: Origami's liquid layers (origamiGlassLayers) bring their own white rim, so the
+        // palette's rim is only kept where it separates a light card from a light page.
+        val rim = if (look.liquid && palette.dark) null else palette.cardRim
         this
             .clip(shape)
             .background(fill, shape)
-            .border(1.dp, rim, shape)
+            .origamiGlassLayers(shape, look.liquid, look.grain)
+            .then(if (rim != null) Modifier.border(1.dp, SolidColor(rim), shape) else Modifier)
     } else {
         this.clip(shape).background(fill, shape)
     }
@@ -439,7 +444,8 @@ private fun Modifier.feedSurface(look: FeedLook, shape: Shape, tonal: Boolean = 
 @Composable
 fun FeedScreen(host: FeedHost) {
     val context = LocalContext.current
-    val look = remember(host.isGlass, host.liquidGlass) { FeedLook(glass = host.isGlass, liquid = host.liquidGlass) }
+    val grain = host.glassGrain
+    val look = remember(host.isGlass, host.liquidGlass, grain) { FeedLook(glass = host.isGlass, liquid = host.liquidGlass, grain = if (host.isGlass) grain else null) }
     // The feed paints its own background (a scrim over the wallpaper, or the surface), so it can
     // follow any theme: the launcher's (host glass dark) when it sends one, else the system's.
     val systemDark = isSystemInDarkTheme()
@@ -726,7 +732,10 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(palette.scrim ?: palette.page),
+                .background(palette.scrim ?: palette.page)
+                // The launcher's grain over the whole glass page (Origami's grain over its blurred
+                // wallpaper and sheets); none without glass.
+                .then(if (palette.scrim != null) Modifier.origamiGlassLayers(RectangleShape, liquid = false, grain = look.grain) else Modifier),
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth >= 600.dp
