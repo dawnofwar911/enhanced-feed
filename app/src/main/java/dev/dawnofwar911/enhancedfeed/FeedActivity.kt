@@ -251,6 +251,8 @@ class FeedActivity : ComponentActivity(), FeedHost {
     override fun onStart() {
         super.onStart()
         FeedDiagnostics.lastOpenAt = System.currentTimeMillis()
+        // Cards laid out as text whose pictures arrived meanwhile take them as the feed shows again.
+        FeedImages.reapplyPictures()
         // Away longer than FeedViewMemory.KEEP_MS: back to the top with the freshest ranking.
         if (FeedViewMemory.takeExpired()) {
             FeedViewMemory.reset()

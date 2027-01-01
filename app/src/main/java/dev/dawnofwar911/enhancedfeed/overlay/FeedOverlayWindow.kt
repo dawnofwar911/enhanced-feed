@@ -525,6 +525,8 @@ internal class FeedOverlayWindow(
         }
         val view = ensurePanel() ?: return false
         if (progress > 0f) return true
+        // Opening: cards laid out as text whose pictures arrived meanwhile take them before they show.
+        FeedImages.reapplyPictures()
         if (FeedViewMemory.takeExpired()) {
             FeedViewMemory.reset()
             FeedImages.forgetLayouts()

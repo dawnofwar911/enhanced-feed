@@ -123,6 +123,58 @@ object GoogleNewsLinks {
             ?.takeIf { !isGoogleNews(it) }
     }
 
+    // ---- Many ids in one batchexecute call ----
+
+    /**
+     * One article's entry in a batched `f.req`: `["Fbv4je", "<garturlreq JSON>", null, "<seq>"]`.
+     * [seq] names the row in the answer (Google can answer in another order); [ceid] is the
+     * edition's ("GB:en"). The payload is the one github.com/mohamidi74/gnews-decoder sends
+     * (measured live, 50 of 50 in one call, September 2026).
+     */
+    fun batchEntry(id: String, ts: String, sig: String, ceid: String, seq: String): String {
+        val inner = "[\"garturlreq\",[[\"X\",\"X\",[\"X\",\"X\"],null,null,1,1,${JSONObject.quote(ceid)},null,1,null,null,null,null,null,0,1]," +
+            "\"X\",\"X\",1,[1,1,1],1,1,null,0,0,null,0],${JSONObject.quote(id)},$ts,${JSONObject.quote(sig)}]"
+        return "[\"Fbv4je\"," + JSONObject.quote(inner) + ",null," + JSONObject.quote(seq) + "]"
+    }
+
+    /**
+     * The `f.req` value for many entries: ONE outer array holding ONE array of every entry,
+     * `[[e1,e2,e3]]`. `[[e1],[e2],[e3]]` is accepted too, but Google then answers only the first.
+     */
+    fun batchRequestMany(entries: List<String>): String = "[[" + entries.joinToString(",") + "]]"
+
+    fun batchBodyMany(entries: List<String>): String =
+        "f.req=" + java.net.URLEncoder.encode(batchRequestMany(entries), "UTF-8")
+
+    /**
+     * The publisher URL for each row of a batched answer, by its seq: rows are
+     * `["wrb.fr","Fbv4je","[\"garturlres\",\"<url>\",1]",null,null,null,"<seq>"]`, in
+     * `)]}'`-prefixed, length-prefixed JSON chunks. Rows without a URL are left out.
+     */
+    fun parseBatchMany(response: String): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (line in response.lineSequence()) {
+            val t = line.trim()
+            if (!t.startsWith("[")) continue
+            val outer = runCatching { JSONArray(t) }.getOrNull() ?: continue
+            for (i in 0 until outer.length()) {
+                val row = outer.optJSONArray(i) ?: continue
+                if (row.optString(0) != "wrb.fr" || row.optString(1) != "Fbv4je") continue
+                val seq = row.optString(6).takeIf { it.isNotEmpty() && it != "null" } ?: continue
+                val payload = runCatching { JSONArray(row.optString(2)) }.getOrNull() ?: continue
+                if (payload.optString(0) != "garturlres") continue
+                val url = payload.optString(1)
+                if ((url.startsWith("https://") || url.startsWith("http://")) && !isGoogleNews(url)) out[seq] = url
+            }
+        }
+        return out
+    }
+
+    /** The `ceid` in Google News parameters ("hl=en-GB&gl=GB&ceid=GB:en" gives "GB:en"), else "US:en". */
+    fun ceidOf(params: String): String =
+        params.split('&').firstOrNull { it.startsWith("ceid=") }?.removePrefix("ceid=")
+            ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }?.ifEmpty { null } ?: "US:en"
+
     private val RESULT = Regex("""garturlres\\",\\"(https?://[^\\"]+)""")
 
     // ---- Borrowing from publisher feeds ----
