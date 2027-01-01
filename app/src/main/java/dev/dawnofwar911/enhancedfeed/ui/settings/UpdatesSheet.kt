@@ -85,8 +85,46 @@ internal fun UpdatesSheet(
     var result by remember(available) { mutableStateOf<UpdateChanges.Result?>(null) }
     LaunchedEffect(available) { result = updater.changesFor(available) }
     val installed = updater.installed
-    val header = UpdateChanges.header(installed, available.latest)
-    val range = UpdateChanges.range(installed, available.latest)
+    ChangesSheet(
+        header = UpdateChanges.header(installed, available.latest),
+        range = UpdateChanges.range(installed, available.latest),
+        result = result,
+        onDismiss = onDismiss,
+        onDownload = onDownload,
+    )
+}
+
+/**
+ * The same Updates sheet once after a nightly update (WhatsNewAfterUpdate): "Build #193 → #195"
+ * and the commits from the build last seen to the installed one, with just a Close button.
+ */
+@Composable
+fun InstalledUpdatesSheet(lastSeenBuild: Int, lastSeenSha: String?, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val updater = remember { AppUpdater.get(context) }
+    var result by remember { mutableStateOf<UpdateChanges.Result?>(null) }
+    LaunchedEffect(Unit) { result = updater.changesSinceSeen(lastSeenBuild, lastSeenSha) }
+    val installed = updater.installed
+    val from = dev.dawnofwar911.enhancedfeed.update.UpdateVersion.BuildId(lastSeenBuild, lastSeenSha.orEmpty())
+    ChangesSheet(
+        header = UpdateChanges.header(from, installed),
+        range = lastSeenSha?.let { UpdateChanges.sinceRange(it, installed) },
+        result = result,
+        onDismiss = onDismiss,
+        onDownload = null,
+    )
+}
+
+/** The Updates sheet's layout: header, commit cards (or the notes fallback), Cancel and Download, or Close alone. */
+@Composable
+private fun ChangesSheet(
+    header: UpdateChanges.Header,
+    range: UpdateChanges.Range?,
+    result: UpdateChanges.Result?,
+    onDismiss: () -> Unit,
+    onDownload: (() -> Unit)?,
+) {
+    val context = LocalContext.current
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -180,12 +218,16 @@ internal fun UpdatesSheet(
                     .padding(horizontal = 24.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
-                OutlinedButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = {
-                    onDownload()
-                    onDismiss()
-                }) { Text(stringResource(R.string.update_changes_download)) }
+                if (onDownload == null) {
+                    Button(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) }
+                } else {
+                    OutlinedButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+                    Spacer(Modifier.width(8.dp))
+                    Button(onClick = {
+                        onDownload()
+                        onDismiss()
+                    }) { Text(stringResource(R.string.update_changes_download)) }
+                }
             }
         }
     }

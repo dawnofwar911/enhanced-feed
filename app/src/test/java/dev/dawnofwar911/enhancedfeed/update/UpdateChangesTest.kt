@@ -167,4 +167,31 @@ class UpdateChangesTest {
         assertNull(UpdateChanges.age(now, "not a date"))
         assertTrue(UpdateChanges.age(now, "2027-01-01T00:00:00Z")!!.unit == AgeUnit.JUST_NOW)
     }
+
+    private val runs = """{"total_count":4,"workflow_runs":[
+        {"run_number":95,"head_sha":"f2d838b0000000000000000000000000000000aa","head_branch":"main","event":"push","conclusion":"success"},
+        {"run_number":94,"head_sha":"9999999000000000000000000000000000000000","head_branch":"pictures-queue","event":"pull_request","conclusion":"success"},
+        {"run_number":93,"head_sha":"2b9a32a0000000000000000000000000000000bb","head_branch":"main","event":"push","conclusion":"success"},
+        {"run_number":91,"head_sha":"1151ad40000000000000000000000000000000cc","head_branch":"main","event":"push","conclusion":"success"}
+    ]}"""
+
+    @Test
+    fun theCommitOfALastSeenBuildComesFromTheMainRuns() {
+        assertEquals("2b9a32a0000000000000000000000000000000bb", UpdateChanges.shaForBuild(runs, 193))
+        // 194 was a pull request build: the newest main build before it.
+        assertEquals("2b9a32a0000000000000000000000000000000bb", UpdateChanges.shaForBuild(runs, 194))
+        assertEquals("1151ad40000000000000000000000000000000cc", UpdateChanges.shaForBuild(runs, 192))
+        assertNull(UpdateChanges.shaForBuild(runs, 150))
+        assertNull(UpdateChanges.shaForBuild("not json", 193))
+        assertNull(UpdateChanges.shaForBuild(runs, 0))
+    }
+
+    @Test
+    fun theRangeSinceTheLastSeenBuildEndsAtTheInstalledCommit() {
+        val installed = UpdateVersion.BuildId(195, "f2d838b")
+        assertEquals(UpdateChanges.Range("2b9a32a", "f2d838b"), UpdateChanges.sinceRange("2b9a32a", installed))
+        assertNull(UpdateChanges.sinceRange(null, installed))
+        assertNull(UpdateChanges.sinceRange("f2d838b0000", installed))
+        assertNull(UpdateChanges.sinceRange("2b9a32a", UpdateVersion.BuildId(200, "", "1.2.0")))
+    }
 }

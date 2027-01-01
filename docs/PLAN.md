@@ -527,6 +527,56 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   updater only reads the sha after the last "-". **ML Kit**: R8 had removed the no-arg constructors
   of ML Kit's `ComponentRegistrar` classes (confirmed in the nightly 193 APK's dex), so language id
   and Translate failed to register in release builds; proguard-rules.pro now keeps them.
+- [x] **Google News pictures in bulk, Sky fallback matching, late pictures grow in** (January 2027,
+  nightly only, `pictures-bulk`). A nightly 195 report ~20 min after install: 150 cards, 64 still
+  looking; 94 Google News leads, 20 with a picture; Google lookups ok 37 but 340 skipped as "queue
+  full", 38/60 of the hourly cap used: one decode at a time, 1.5 s apart, 60 an hour, can never keep
+  up with ~90 Google leads. Now each Google News feed's web page (`GoogleNewsPages.pageUrl`: the RSS
+  path without `/rss`, `/rss?` to `/topstories`) is read once per 30 min, 3 s apart, at most 30 pages
+  an hour, only for feeds whose cards on screen still lack a picture (most such cards first), with
+  the consent cookies and an HTML Accept, reading stopped early once every wanted story id is on the
+  page (pages are 3-4 MB of HTML, about 0.5 MB gzipped). `GoogleNewsPages.parse` (pure,
+  `GoogleNewsPagesTest` against `test/resources/gnews/topic-page.html`, a cut-down page with made-up
+  stories) splits the page at `<article` (or at the `jsname="hXwDdf"` story links when there are no
+  article tags) and takes from each block the `./read/<id>` (same id as the feed's
+  `/rss/articles/<id>`), the first big-enough `/api/attachments/…` or `googleusercontent.com`
+  picture (favicons, avatars under 60 px left out) resized to 720 px wide keeping its shape, the
+  headline (`headlineKey`) and the publisher URL packed in the link's `jslog` ("5:<base64>", the
+  URL last). `FeedImages` keeps thumbnails by id and by headline (`googleThumb`, on disk in
+  `fold_feed_gnews_thumbs_v1.json`, 1500 max) and adds the publisher URLs to the link cache, so those
+  stories open, share and show favicons without a batchexecute lookup. A Google story whose feed's
+  page is still to be read waits for it (up to 90 s, `Skip.WAITING_FOR_PAGE`); the per-story lane
+  stays as the fallback for stories the pages missed, skips a story whose thumbnail arrived while it
+  waited, and a page refusal pauses every Google request with the lane's backoff (`noteRefused`).
+  Not verified live: news.google.com (and web.archive.org) answered 429 / the "sorry" page to the
+  build sandbox, so the markup comes from public scrapers' selectors (`article`, `./read/`,
+  `img[src*="/api/attachments/"]`, `jsname="hXwDdf"`, jslog "5:") and the parser is tolerant of order
+  and class names. **Sky fallback**: the 195 report had 12 page errors (last news.sky.com 403) and
+  0 feed fallbacks. feeds.skynews.com answered 200 from the sandbox, but each section feed holds only
+  ~10 stories, and Google News headlines differ from Sky's own ("Donald Trump reignites…" against
+  "Trump reignites…"): of 9 Sky stories on Google's UK headlines page that day, 2 matched by exact
+  headline, 4 more only by similar wording, 3 were not in any section feed. `PublisherFeeds.match`
+  now also matches by site plus trailing story number ("…-13629038") and by headlines sharing 75% of
+  their words (at least five each); a feed that failed is re-asked after a minute, not 20; and a
+  refused Google story takes its Google page thumbnail first. Diagnostics: the publisher line adds
+  feeds read / unreadable / no matching story, and a new "pictures Google pages" line (fetched,
+  refused, failed, thumbnails found, matched to stories on screen, publisher links learned, pages in
+  the last hour, still to read). **Late pictures**: `FeedImages.arrivals` bumps whenever a picture
+  turns up (a page, a lookup); a text card on screen picks it up (`rememberStoryImage`) and, when its
+  top is at or below the top of the list's content (`offset.y >= 0`), grows into the picture layout
+  with a 260 ms `animateContentSize` (`growLayout` keeps that shape); a card at or above the top keeps
+  the old rule and takes it the next time it is laid out off screen.
+  **After-update sheet**: after nightly 193 -> 195 the old release-notes sheet (`WhatsNewSheet`,
+  with a stale stable release's notes) opened instead of the Origami-style Updates sheet.
+  `AfterUpdate.decide` (pure, `FirstRunTest`) now picks one sheet per update: `CHANGES` for a
+  nightly/main build, `NOTES` only for a stable build whose version's notes weren't shown
+  (`whats_new_notes_version`), `NONE` otherwise. `SetupPrefs.takeAfterUpdate` marks the build seen
+  (number, commit in `whats_new_last_seen_sha`, stable version) whatever shows. `InstalledUpdatesSheet`
+  reuses the Updates sheet layout (`ChangesSheet`, Close only) with `AppUpdater.changesSinceSeen`:
+  GitHub compare from the last seen build's commit to the installed one; an install from before the
+  commit was kept finds it from build.yml's successful main push runs (`UpdateChanges.shaForBuild`,
+  build = run number + 100, else the newest main build before it; `UpdateChangesTest`), falling back
+  to the installed build's notes inside the same sheet.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

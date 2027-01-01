@@ -58,12 +58,26 @@ import dev.dawnofwar911.enhancedfeed.update.AppUpdater
 import dev.dawnofwar911.enhancedfeed.update.UpdateVersion
 import kotlinx.coroutines.launch
 
-/** Opens [WhatsNewSheet] once after an update (SetupPrefs.takeWhatsNew), in the reader or settings. */
+/**
+ * Opens one sheet once after an update ([SetupPrefs.takeAfterUpdate]), in the reader or settings:
+ * after a nightly (or main) build, the Updates sheet of commits since the build last seen; after a
+ * new stable release, its release notes ([WhatsNewSheet]). Never both.
+ */
 @Composable
 fun WhatsNewAfterUpdate() {
     val context = LocalContext.current
-    var show by remember { mutableStateOf(SetupPrefs.takeWhatsNew(context)) }
-    if (show) WhatsNewSheet(onDismiss = { show = false })
+    val take = remember { SetupPrefs.takeAfterUpdate(context) }
+    var show by remember { mutableStateOf(take.sheet != AfterUpdate.Sheet.NONE) }
+    if (!show) return
+    when (take.sheet) {
+        AfterUpdate.Sheet.CHANGES -> dev.dawnofwar911.enhancedfeed.ui.settings.InstalledUpdatesSheet(
+            lastSeenBuild = take.lastSeenBuild,
+            lastSeenSha = take.lastSeenSha,
+            onDismiss = { show = false },
+        )
+        AfterUpdate.Sheet.NOTES -> WhatsNewSheet(onDismiss = { show = false })
+        AfterUpdate.Sheet.NONE -> Unit
+    }
 }
 
 private sealed interface Notes {

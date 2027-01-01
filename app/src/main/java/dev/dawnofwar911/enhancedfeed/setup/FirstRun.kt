@@ -63,6 +63,29 @@ object WhatsNewGate {
 }
 
 /**
+ * Which sheet opens after an update (pure, FirstRunTest), at most one. A nightly or main build shows
+ * the Updates sheet of commits since the build last seen ([Sheet.CHANGES], Origami's layout); the
+ * release-notes sheet ([Sheet.NOTES]) is only for a stable release whose notes weren't shown yet
+ * ([lastNotesVersion] is the stable version whose notes were last shown). Nightly 195 showed the
+ * old notes sheet (with a stale stable release's notes) after a nightly update instead.
+ */
+object AfterUpdate {
+    enum class Sheet { NONE, CHANGES, NOTES }
+
+    fun decide(
+        enabled: Boolean,
+        setupPending: Boolean,
+        lastSeen: Int,
+        installed: dev.dawnofwar911.enhancedfeed.update.UpdateVersion.BuildId,
+        lastNotesVersion: String?,
+    ): Sheet = when {
+        setupPending || !WhatsNewGate.shouldShow(enabled, lastSeen, installed.build) -> Sheet.NONE
+        installed.isStable -> if (installed.version != lastNotesVersion) Sheet.NOTES else Sheet.NONE
+        else -> Sheet.CHANGES
+    }
+}
+
+/**
  * The feed-nightly release body CI writes: a first line, then the merged pull requests since the
  * previous nightly as "- " lines. [items] returns those lines; a body without any is shown whole.
  */

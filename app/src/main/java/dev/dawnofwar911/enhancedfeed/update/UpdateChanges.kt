@@ -83,6 +83,44 @@ object UpdateChanges {
         return Range(base, head)
     }
 
+    /**
+     * CI's build numbers are the workflow run number plus this (build.yml `BUILD_NUMBER_OFFSET`: the
+     * repository was recreated and its run numbers restarted).
+     */
+    const val BUILD_NUMBER_OFFSET = 100
+
+    /** The main branch's push builds of build.yml, newest first: run numbers and commits ([shaForBuild]). */
+    fun runsUrl(owner: String, repo: String): String =
+        "https://api.github.com/repos/$owner/$repo/actions/workflows/build.yml/runs?branch=main&event=push&status=success&per_page=100"
+
+    /**
+     * The commit of nightly [build], from the workflow runs answer: the successful main push run
+     * whose build number ([BUILD_NUMBER_OFFSET] + run number) is [build], else the newest one before
+     * it (the build last seen may have been a pull request's or skipped). Null when none matches.
+     */
+    fun shaForBuild(json: String, build: Int, offset: Int = BUILD_NUMBER_OFFSET): String? {
+        if (build <= 0) return null
+        val runs = runCatching { JSONObject(json).getJSONArray("workflow_runs") }.getOrNull() ?: return null
+        var best: Pair<Int, String>? = null
+        for (i in 0 until runs.length()) {
+            val r = runs.optJSONObject(i) ?: continue
+            if (r.optString("head_branch") != "main" || r.optString("event") != "push") continue
+            if (r.optString("conclusion") != "success") continue
+            val n = r.optInt("run_number", -1) + offset
+            val sha = r.optString("head_sha").takeIf { it.length >= 7 } ?: continue
+            if (n <= build && (best == null || n > best.first)) best = n to sha.lowercase()
+        }
+        return best?.second
+    }
+
+    /** The commits from the build last seen ([baseSha]) to the installed one, or null without both. */
+    fun sinceRange(baseSha: String?, installed: UpdateVersion.BuildId): Range? {
+        val base = baseSha?.trim().orEmpty()
+        if (installed.isStable || installed.sha.isEmpty() || base.isEmpty()) return null
+        if (base.startsWith(installed.sha, true) || installed.sha.startsWith(base, true)) return null
+        return Range(base, installed.sha)
+    }
+
     fun compareUrl(owner: String, repo: String, range: Range): String =
         "https://api.github.com/repos/$owner/$repo/compare/${range.base}...${range.head}"
 
