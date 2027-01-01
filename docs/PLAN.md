@@ -566,6 +566,17 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   top is at or below the top of the list's content (`offset.y >= 0`), grows into the picture layout
   with a 260 ms `animateContentSize` (`growLayout` keeps that shape); a card at or above the top keeps
   the old rule and takes it the next time it is laid out off screen.
+  **After-update sheet**: after nightly 193 -> 195 the old release-notes sheet (`WhatsNewSheet`,
+  with a stale stable release's notes) opened instead of the Origami-style Updates sheet.
+  `AfterUpdate.decide` (pure, `FirstRunTest`) now picks one sheet per update: `CHANGES` for a
+  nightly/main build, `NOTES` only for a stable build whose version's notes weren't shown
+  (`whats_new_notes_version`), `NONE` otherwise. `SetupPrefs.takeAfterUpdate` marks the build seen
+  (number, commit in `whats_new_last_seen_sha`, stable version) whatever shows. `InstalledUpdatesSheet`
+  reuses the Updates sheet layout (`ChangesSheet`, Close only) with `AppUpdater.changesSinceSeen`:
+  GitHub compare from the last seen build's commit to the installed one; an install from before the
+  commit was kept finds it from build.yml's successful main push runs (`UpdateChanges.shaForBuild`,
+  build = run number + 100, else the newest main build before it; `UpdateChangesTest`), falling back
+  to the installed build's notes inside the same sheet.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

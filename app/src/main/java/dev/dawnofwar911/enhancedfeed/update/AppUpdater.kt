@@ -225,23 +225,44 @@ class AppUpdater private constructor(private val context: Context) {
         val notes = UpdateChanges.releaseNotes(available.notes)
         val range = UpdateChanges.range(installed, available.latest)
             ?: return@withContext UpdateChanges.Result.Fallback(UpdateChanges.Why.NO_RANGE, notes)
+        compare(range, notes)
+    }
+
+    /**
+     * After a nightly update: the commits from the build last seen to the installed one, for the
+     * Updates sheet that opens once (SetupPrefs.takeAfterUpdate). [lastSeenSha] is the commit kept
+     * when that build was seen; an install from before it was kept finds it from the workflow runs
+     * ([UpdateChanges.shaForBuild]). Falls back to the installed build's release notes.
+     */
+    suspend fun changesSinceSeen(lastSeenBuild: Int, lastSeenSha: String?): UpdateChanges.Result = withContext(Dispatchers.IO) {
+        val notes = UpdateChanges.releaseNotes(SetupPrefs.cachedNotes(context, installed.build))
+        val base = lastSeenSha?.takeIf { it.isNotBlank() } ?: runCatching {
+            UpdateChanges.shaForBuild(httpGetText(UpdateChanges.runsUrl(OWNER, REPO)), lastSeenBuild)
+        }.onFailure { Log.w(TAG, "changes since seen: runs ${it.javaClass.simpleName}: ${it.message}") }.getOrNull()
+        val range = UpdateChanges.sinceRange(base, installed)
+            ?: return@withContext UpdateChanges.Result.Fallback(UpdateChanges.Why.NO_RANGE, notes)
+        compare(range, notes)
+    }
+
+    /** GitHub's compare of [range] as commit cards (cached on disk and in memory), else [notes] with the reason. */
+    private fun compare(range: UpdateChanges.Range, notes: List<String>): UpdateChanges.Result {
         val key = range.cacheKey
-        synchronized(changesMemory) { changesMemory[key] }?.let { return@withContext it }
+        synchronized(changesMemory) { changesMemory[key] }?.let { return it }
         val dir = File(context.cacheDir, "update_changes")
         val cached = File(dir, "$key.json")
         if (cached.isFile) {
             runCatching { UpdateChanges.parseCompare(cached.readText()) }.getOrNull()?.takeIf { it.commits.isNotEmpty() }?.let {
                 synchronized(changesMemory) { changesMemory[key] = it }
-                return@withContext it
+                return it
             }
         }
         val now = System.currentTimeMillis()
         if (now < changesRetryAt) {
             Log.i(TAG, "changes: rate limited until $changesRetryAt, showing release notes")
-            return@withContext UpdateChanges.Result.Fallback(UpdateChanges.Why.RATE_LIMITED, notes)
+            return UpdateChanges.Result.Fallback(UpdateChanges.Why.RATE_LIMITED, notes)
         }
         var code: Int? = null
-        try {
+        return try {
             val conn = open(UpdateChanges.compareUrl(OWNER, REPO, range))
             try {
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
@@ -252,12 +273,12 @@ class AppUpdater private constructor(private val context: Context) {
                         changesRetryAt = UpdateChanges.retryAt(now, conn.getHeaderField("x-ratelimit-reset"), conn.getHeaderField("retry-after"))
                     }
                     Log.w(TAG, "changes: compare ${range.base}...${range.head} answered HTTP $status")
-                    return@withContext UpdateChanges.Result.Fallback(UpdateChanges.whyFor(status), notes)
+                    return UpdateChanges.Result.Fallback(UpdateChanges.whyFor(status), notes)
                 }
                 val text = conn.inputStream.bufferedReader().use { it.readText() }
                 val result = UpdateChanges.parseCompare(text)
                 if (result.commits.isEmpty()) {
-                    return@withContext UpdateChanges.Result.Fallback(UpdateChanges.Why.UNAVAILABLE, notes)
+                    return UpdateChanges.Result.Fallback(UpdateChanges.Why.UNAVAILABLE, notes)
                 }
                 runCatching {
                     dir.mkdirs()

@@ -35,6 +35,10 @@ object SetupPrefs {
     private const val KEY_HEALTH = "health_card"
     private const val KEY_NOTES_BUILD = "notes_build"
     private const val KEY_NOTES_BODY = "notes_body"
+    /** The commit of the build last seen (whats_new_last_seen), where the next Updates sheet's commits start. */
+    private const val KEY_LAST_SEEN_SHA = "whats_new_last_seen_sha"
+    /** The stable version whose release notes were last shown after an update. */
+    private const val KEY_NOTES_VERSION = "whats_new_notes_version"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -51,7 +55,11 @@ object SetupPrefs {
         val state = FirstRun.decide(p.getString(KEY_STATE, null), hasFeedData, info?.firstInstallTime ?: 0L, info?.lastUpdateTime ?: 0L)
         p.edit {
             putString(KEY_STATE, state.key)
-            if (!p.contains(KEY_LAST_SEEN)) putInt(KEY_LAST_SEEN, WhatsNewGate.initialLastSeen(state, installedBuild))
+            if (!p.contains(KEY_LAST_SEEN)) {
+                val seen = WhatsNewGate.initialLastSeen(state, installedBuild)
+                putInt(KEY_LAST_SEEN, seen)
+                if (seen == installedBuild) markSeen(this, installedId)
+            }
         }
     }
 
@@ -63,18 +71,42 @@ object SetupPrefs {
 
     fun setWhatsNewEnabled(context: Context, on: Boolean) = prefs(context).edit { putBoolean(KEY_WHATS_NEW, on) }
 
+    private val installedId: UpdateVersion.BuildId get() = UpdateVersion.installed(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
+
+    /** What to show once after an update ([AfterUpdate]) and where the build last seen was. */
+    data class AfterUpdateSheet(val sheet: AfterUpdate.Sheet, val lastSeenBuild: Int, val lastSeenSha: String?)
+
+    private fun markSeen(editor: android.content.SharedPreferences.Editor, installed: UpdateVersion.BuildId) {
+        editor.putInt(KEY_LAST_SEEN, installed.build)
+        if (installed.sha.isNotEmpty()) editor.putString(KEY_LAST_SEEN_SHA, installed.sha)
+        if (installed.isStable) editor.putString(KEY_NOTES_VERSION, installed.version)
+    }
+
     /**
-     * True once per update when What's new should open now; the build then counts as seen, so the
-     * sheet shows in only one place (the reader or settings, whichever opens first).
+     * Once per update, the one sheet to open now ([AfterUpdate]: the Updates sheet of commits for a
+     * nightly, the release notes for a new stable release, or none), with where the last seen build
+     * was. The build then counts as seen (its number, commit and stable version), whatever shows, so
+     * a sheet opens in only one place (the reader or settings, whichever opens first) and never again.
      */
-    fun takeWhatsNew(context: Context): Boolean {
+    fun takeAfterUpdate(context: Context): AfterUpdateSheet {
         val p = prefs(context)
-        val installed = installedBuild
-        val lastSeen = p.getInt(KEY_LAST_SEEN, installed)
-        if (lastSeen >= installed) return false
-        val show = WhatsNewGate.shouldShow(whatsNewEnabled(context), lastSeen, installed) && state(context) != FirstRun.State.PENDING
-        p.edit { putInt(KEY_LAST_SEEN, installed) }
-        return show
+        val installed = installedId
+        val lastSeen = p.getInt(KEY_LAST_SEEN, installed.build)
+        val lastSha = p.getString(KEY_LAST_SEEN_SHA, null)
+        if (lastSeen >= installed.build) {
+            // Seen already; keep its commit for the next update's list when it wasn't kept yet.
+            if (lastSeen == installed.build && lastSha == null && installed.sha.isNotEmpty()) p.edit { putString(KEY_LAST_SEEN_SHA, installed.sha) }
+            return AfterUpdateSheet(AfterUpdate.Sheet.NONE, lastSeen, lastSha)
+        }
+        val sheet = AfterUpdate.decide(
+            enabled = whatsNewEnabled(context),
+            setupPending = state(context) == FirstRun.State.PENDING,
+            lastSeen = lastSeen,
+            installed = installed,
+            lastNotesVersion = p.getString(KEY_NOTES_VERSION, null),
+        )
+        p.edit { markSeen(this, installed) }
+        return AfterUpdateSheet(sheet, lastSeen, lastSha)
     }
 
     @Volatile private var health: MutableStateFlow<Boolean>? = null

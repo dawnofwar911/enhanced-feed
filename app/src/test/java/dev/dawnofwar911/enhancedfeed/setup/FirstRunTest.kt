@@ -89,4 +89,27 @@ class FirstRunTest {
         assertEquals(old, ReleaseNotes.text(old))
         assertEquals(emptyList<String>(), ReleaseNotes.items(null))
     }
+
+    @Test
+    fun afterANightlyUpdateOnlyTheUpdatesSheetShows() {
+        val nightly = dev.dawnofwar911.enhancedfeed.update.UpdateVersion.BuildId(195, "f2d838b")
+        // Nightly 193 -> 195 with an old stable's notes remembered: the commits, never the notes sheet.
+        assertEquals(AfterUpdate.Sheet.CHANGES, AfterUpdate.decide(true, false, 192, nightly, "1.1.0"))
+        assertEquals(AfterUpdate.Sheet.CHANGES, AfterUpdate.decide(true, false, 193, nightly, null))
+        // Seen already, switched off, or first-run setup still to do: nothing.
+        assertEquals(AfterUpdate.Sheet.NONE, AfterUpdate.decide(true, false, 195, nightly, null))
+        assertEquals(AfterUpdate.Sheet.NONE, AfterUpdate.decide(false, false, 193, nightly, null))
+        assertEquals(AfterUpdate.Sheet.NONE, AfterUpdate.decide(true, true, 193, nightly, null))
+    }
+
+    @Test
+    fun theNotesSheetIsOnlyForANewStableRelease() {
+        val stable = dev.dawnofwar911.enhancedfeed.update.UpdateVersion.BuildId(200, "", "1.2.0")
+        assertEquals(AfterUpdate.Sheet.NOTES, AfterUpdate.decide(true, false, 195, stable, "1.1.1"))
+        assertEquals(AfterUpdate.Sheet.NOTES, AfterUpdate.decide(true, false, 195, stable, null))
+        // Its notes were shown already (same version): nothing again.
+        assertEquals(AfterUpdate.Sheet.NONE, AfterUpdate.decide(true, false, 195, stable, "1.2.0"))
+        // A local build (0) never shows anything.
+        assertEquals(AfterUpdate.Sheet.NONE, AfterUpdate.decide(true, false, 0, dev.dawnofwar911.enhancedfeed.update.UpdateVersion.BuildId(0, ""), null))
+    }
 }

@@ -48,6 +48,9 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   reading, still wait until they're off screen, so the text you're reading never jumps.
 - **More Sky News pictures when its site turns the app away**: its own news feed is now matched even
   when Google words the headline a little differently or the link has changed.
+- **After a nightly update, only the Updates sheet opens**, listing the changes since the build you
+  last saw, in the same layout as the Updates page. The older "What's new" sheet (which could show
+  an old stable release's notes first) now opens only after a new stable release, and never both.
 - **Copy feed diagnostics** has a **pictures Google pages** line (pages read, refused, pictures found
   and matched to cards), and says how the publisher-feed fallback went.
 
