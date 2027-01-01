@@ -76,7 +76,11 @@ Some launchers only accept a Google-signed overlay in release builds; those can'
   capture), a plain tint at the same "Background opacity", as in battery saver: the glass look and
   opacity come from the settings only and are identical folded and unfolded (`EffectiveGlass`);
   the screen decides only what blurs. A launcher can send its own glass settings (host glass,
-  [LAUNCHER_INTEGRATION.md](LAUNCHER_INTEGRATION.md)).
+  [LAUNCHER_INTEGRATION.md](LAUNCHER_INTEGRATION.md)). Liquid style draws Origami's GlassDrawable
+  liquid layers on cards and pills; a launcher's grain (host glass v2 `texture`: film or Origami's
+  paper grain, with `texture_intensity`) is drawn over the glass page and on every card and pill
+  while something blurs. Origami must send the texture keys (origami-core PR #11, `GlassKeys` v2)
+  before its paper grain reaches the feed.
 
 ## Where the code came from
 The feed was **copied** from fold-launcher `16-dev` (f70b574), keeping licence headers (Apache 2.0) and
@@ -257,8 +261,9 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
 | `FoldScreenWallpapers` (live wallpaper per screen) | Ported | noted on every open and fold/unfold; settings warn about the other screen |
 | `GlassPowerSave`, `isLiveWallpaper`, `hasCompositorBlur`, `deviceHasWindowBlur`, `useGlassFallback` | Ported | `CROSS_WINDOW_BLUR_SUPPORTED` read by reflection (hidden in the SDK) |
 | Wallpaper access (`FileAccessManager`) | Adapted | "All files access" (`MANAGE_EXTERNAL_STORAGE`) only; Origami also checks media permissions on 13+, which WallpaperManager doesn't need |
-| `GlassDrawable` liquid rims / refraction on the panel | Not needed | Origami's feed panel used GlassDrawable with liquid glass, texture and tint off; the feed draws its own cards' liquid rims (already ported) |
-| Glass texture, max opacity, per-surface switches | Not applicable | launcher surfaces; not used by Origami's feed |
+| `GlassDrawable` liquid layers on cards and pills | Ported (`ui/OrigamiGlassLayers.kt`) | Liquid style draws GlassDrawable's layers with its numbers (frosted fill, gloss, inner glow, rim, speculars), so cards match Origami's tiles; no refraction (the compositor only blurs there too) |
+| Glass texture (film / Origami paper grain) | Ported (`blur/GlassGrain.kt`), host-driven | Same tile, algorithm and seed as Origami's `GlassNoise` / `OrigamiPaperGrain`; drawn only when the launcher sends `glass.texture` (v2) and something blurs. No own setting |
+| Max opacity, per-surface switches | Not applicable | launcher surfaces; not used by Origami's feed |
 | Settings components (PreferenceScaffold/TopBar, groups, PreferenceTemplate on SegmentedListItem, Switch/Slider/Warning preferences, ExpandAndShrink) | Ported | same spacing, shapes, colours, type; haptics (MSDL), per-screen selector and search left out (launcher-only) |
 | Glass & blur wallpaper group (access, live capture, fps, warnings) | Ported | in Settings → Look → Wallpaper, shown only when something is missing |
 | Strip-bounds tracking | Ported (was in #2) | pill row bounds from Compose; horizontal swipes there stay with the pills |

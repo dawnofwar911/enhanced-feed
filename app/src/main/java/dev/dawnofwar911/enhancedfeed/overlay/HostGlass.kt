@@ -18,6 +18,8 @@ package dev.dawnofwar911.enhancedfeed.overlay
 
 import android.os.Bundle
 import dev.dawnofwar911.core.protocol.GlassKeys
+import dev.dawnofwar911.enhancedfeed.blur.GlassGrainSpec
+import dev.dawnofwar911.enhancedfeed.blur.GlassTexture
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,7 +48,25 @@ data class HostGlass(
      * system night mode when it follows the system). Null when absent: the system setting decides.
      */
     val dark: Boolean? = null,
+    /**
+     * The grain the host draws over its glass (v2 `texture`): "none", "film" or "paper", as sent
+     * (trimmed, lower case). Null when absent (an older host): no grain, as before.
+     */
+    val texture: String? = null,
+    /** The grain's strength, 0..1 (v2 `texture_intensity`), or null when absent. */
+    val textureIntensity: Float? = null,
 ) {
+    /**
+     * The grain to draw: the host's texture at its intensity, or null when it sends none, "none",
+     * an unknown texture or no strength. Enhanced Feed has no grain setting of its own.
+     */
+    val grain: GlassGrainSpec?
+        get() {
+            val t = GlassTexture.fromWire(texture) ?: return null
+            val i = textureIntensity?.takeIf { it > 0f } ?: return null
+            return GlassGrainSpec(t, i)
+        }
+
     /** For diagnostics: only what the host sent. */
     fun describe(): String = buildList {
         add("v$version")
@@ -57,6 +77,8 @@ data class HostGlass(
         tint?.let { add("tint=#%08X".format(it)) }
         wallpaperCapture?.let { add("wallpaper_capture=$it") }
         dark?.let { add("dark=$it") }
+        texture?.let { add("texture=$it") }
+        textureIntensity?.let { add("texture_intensity=$it") }
     }.joinToString(" ")
 
     companion object {
@@ -70,13 +92,23 @@ data class HostGlass(
         const val KEY_WALLPAPER_CAPTURE = GlassKeys.KEY_WALLPAPER_CAPTURE
         const val KEY_DARK = GlassKeys.KEY_DARK
 
+        // Glass texture (format v2). Same strings as origami-core GlassKeys.KEY_TEXTURE /
+        // KEY_TEXTURE_INTENSITY / TEXTURE_* (origami-core PR #11); switch to GlassKeys when the
+        // core pin is bumped to a release that has them.
+        const val KEY_TEXTURE = "dev.dawnofwar911.glass.texture"
+        const val KEY_TEXTURE_INTENSITY = "dev.dawnofwar911.glass.texture_intensity"
+        const val TEXTURE_NONE = "none"
+
         const val STYLE_STANDARD = GlassKeys.STYLE_STANDARD
         const val STYLE_LIQUID = GlassKeys.STYLE_LIQUID
 
         /** The newest version this build understands. */
         const val VERSION = GlassKeys.VERSION
 
-        private val KEYS = listOf(KEY_VERSION, KEY_ENABLED, KEY_STYLE, KEY_RADIUS, KEY_OPACITY, KEY_TINT, KEY_WALLPAPER_CAPTURE, KEY_DARK)
+        private val KEYS = listOf(
+            KEY_VERSION, KEY_ENABLED, KEY_STYLE, KEY_RADIUS, KEY_OPACITY, KEY_TINT, KEY_WALLPAPER_CAPTURE, KEY_DARK,
+            KEY_TEXTURE, KEY_TEXTURE_INTENSITY,
+        )
 
         /**
          * The host's glass from [bundle], or null when it sends none of the keys. A value of the
@@ -114,6 +146,8 @@ data class HostGlass(
                 tint = (v(KEY_TINT) as? Number)?.toInt()?.takeIf { it != 0 },
                 wallpaperCapture = v(KEY_WALLPAPER_CAPTURE) as? Boolean,
                 dark = v(KEY_DARK) as? Boolean,
+                texture = (v(KEY_TEXTURE) as? String)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() },
+                textureIntensity = (v(KEY_TEXTURE_INTENSITY) as? Number)?.toFloat()?.takeIf { !it.isNaN() }?.coerceIn(0f, 1f),
             )
         }
 

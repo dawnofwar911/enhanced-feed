@@ -117,4 +117,17 @@ class EffectiveGlassTest {
         // Host glass off: the tint doesn't apply, the host theme does.
         assertTrue(EffectiveGlass.feedDark(systemDark = false, host = host.copy(enabled = false), ownEnabled = true))
     }
+
+    @Test
+    fun `launcher grain is drawn only while something blurs`() {
+        val host = HostGlass(version = 2, enabled = true, liquid = true, texture = "paper", textureIntensity = 0.2f)
+        val paper = GlassGrainSpec(GlassTexture.PAPER, 0.2f)
+        assertEquals(paper, resolve(host = host, canCopyWallpaper = true).grain)
+        assertEquals(paper, resolve(host = host, compositorBlur = true).grain)
+        // Plain tint (nothing can blur here) or glass off: no grain, as Origami's GlassDrawable.
+        assertEquals(null, resolve(host = host).grain)
+        assertEquals(null, resolve(host = host.copy(enabled = false), canCopyWallpaper = true).grain)
+        // No host texture: none (Enhanced Feed has no grain setting of its own).
+        assertEquals(null, resolve(canCopyWallpaper = true).grain)
+    }
 }

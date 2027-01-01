@@ -8,6 +8,11 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### Changes
+- **The feed's glass matches Origami's.** Liquid glass cards and pills now have Origami's own liquid
+  layers (frosted fill, soft top gloss, inner glow, fine rim and corner highlights) instead of a
+  brighter rim only. When the launcher sends its glass texture, the feed draws the same grain over
+  its glass and cards: Origami's paper grain or film grain, at the launcher's strength. This needs
+  an Origami build that sends the texture; diagnostics show what is drawn ("drawn=").
 - **Motion log and Copy feed diagnostics moved to Developer options.** About & troubleshooting's
   Troubleshooting now has just Share debug logs (and Developer options once you've tapped Version
   seven times). **Show developer options** is now at the top of that page: turning it off hides the

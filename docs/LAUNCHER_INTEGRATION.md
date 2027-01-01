@@ -56,7 +56,7 @@ given to `LauncherClient.redraw(Bundle)`, which `windowAttached2` merges in):
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `dev.dawnofwar911.glass.version` | Int | Format version, currently `1` |
+| `dev.dawnofwar911.glass.version` | Int | Format version: `1`, or `2` with the texture keys. Informational; every key stays optional |
 | `dev.dawnofwar911.glass.enabled` | Boolean | Glass on or off |
 | `dev.dawnofwar911.glass.style` | String | `"standard"` or `"liquid"` |
 | `dev.dawnofwar911.glass.radius` | Int | Blur radius in dp. The feed's blurred wallpaper copy uses exactly this radius; the compositor blur-behind, used only until the copy is ready or when there is no copy, uses at least 64 dp |
@@ -64,6 +64,8 @@ given to `LauncherClient.redraw(Bundle)`, which `windowAttached2` merges in):
 | `dev.dawnofwar911.glass.tint` | Int (ARGB) | Optional. The scrim colour (its RGB; the alpha comes from `opacity` or our setting). `0` or absent: our default tint. Light or dark text follows the tint's lightness. |
 | `dev.dawnofwar911.glass.wallpaper_capture` | Boolean | Optional. `true`: the host can't blur through the compositor either, so the feed uses its own blurred wallpaper copy only (never the compositor's blur-behind), and capture of a live wallpaper is on for the session (it still needs Shizuku to have granted Enhanced Feed). `false`: capture off for the session. |
 | `dev.dawnofwar911.glass.dark` | Boolean | Optional (Origami 170+). The host's effective light/dark theme (its theme setting, or the system night mode when it follows the system). The feed's Material theme (menus, popups, snackbars), its palette and the status/navigation bar icons follow it; absent, they follow the system night mode. With glass and a `tint`, the tint's lightness still decides text colour, and the theme follows that too so they never disagree. |
+| `dev.dawnofwar911.glass.texture` | String | Optional (v2, origami-core `GlassKeys.KEY_TEXTURE`). The grain the host draws over its glass: `"none"`, `"film"` (black and white film grain) or `"paper"` (Origami's paper grain). The feed draws the identical 128 px tile (same algorithm and seed as Origami's `GlassNoise` / `OrigamiPaperGrain`) over its glass page and on every card and pill, only while something blurs. Absent, `"none"` or unknown: no grain. Send it even when off. |
+| `dev.dawnofwar911.glass.texture_intensity` | Float | Optional (v2, `GlassKeys.KEY_TEXTURE_INTENSITY`). The grain's alpha, 0..1 (Origami's Texture intensity / 100). `0` or absent: no grain. |
 
 Rules:
 - Each key the host sends overrides Enhanced Feed's own setting **for that overlay session**;
@@ -76,6 +78,8 @@ Rules:
   attach, re-attach on the same window, a new window, or before opening) and the raw bundle as it
   arrived ("launcher bundle (windowAttached2): ..." with each glass key's type and value). The same
   line is logged on every attach: `adb logcat -s EnhancedFeed` → `overlay: launcher bundle from ...`.
+- `style` `"liquid"` draws Origami's liquid layers (GlassDrawable) on every card and pill: frosted
+  fill, top gloss, inner glow, rim and corner speculars, same colours and sizes.
 - The feed's typography and shapes are Google Sans Flex and Material 3 Expressive, so with the
   host's keys it sits naturally on a Material 3 Expressive home screen.
 
@@ -90,6 +94,9 @@ launcherClient.redraw(Bundle().apply {
     putFloat("dev.dawnofwar911.glass.opacity", feedBackgroundOpacityPercent / 100f) // the scrim over the blur
     putBoolean("dev.dawnofwar911.glass.wallpaper_capture", !hasCompositorBlur())
     putBoolean("dev.dawnofwar911.glass.dark", Utilities.isDarkTheme(context))
+    // v2: the grain over the glass ("none", "film" or "paper") and its strength
+    putString("dev.dawnofwar911.glass.texture", if (prefs.glassTextureEnabled.get()) prefs.glassTextureStyle.get() else "none")
+    putFloat("dev.dawnofwar911.glass.texture_intensity", prefs.glassTextureIntensity.get() / 100f)
 })
 ```
 

@@ -48,8 +48,17 @@ interface FeedHost {
     /** Frosted glass over the blurred wallpaper (Origami's Glass & blur), else Material surfaces. */
     val isGlass: Boolean
 
-    /** Liquid glass style: brighter top rims on cards and pills. */
+    /**
+     * Liquid glass style: Origami's liquid layers on cards and pills (frosted fill, top gloss,
+     * inner glow, rim and corner speculars; [origamiGlassLayers]).
+     */
     val liquidGlass: Boolean
+
+    /**
+     * The launcher's grain over the glass (host glass `texture`, e.g. Origami's paper grain), or
+     * null for none. Read in composition: a change redraws the feed live.
+     */
+    val glassGrain: dev.dawnofwar911.enhancedfeed.blur.GlassGrainSpec? get() = null
 
     /**
      * The scrim opacity (0..1) the launcher asked for (host glass), or null for our own

@@ -108,4 +108,24 @@ class HostGlassTest {
         val b = parse(mapOf(HostGlass.KEY_ENABLED to true, HostGlass.KEY_DARK to false))
         assert(a != b)
     }
+
+    @Test
+    fun textureKeys() {
+        val paper = parse(mapOf(HostGlass.KEY_STYLE to "liquid", HostGlass.KEY_TEXTURE to "paper", HostGlass.KEY_TEXTURE_INTENSITY to 0.2f))!!
+        assertEquals("paper", paper.texture)
+        assertEquals(0.2f, paper.textureIntensity!!, 0.0001f)
+        assertEquals(dev.dawnofwar911.enhancedfeed.blur.GlassGrainSpec(dev.dawnofwar911.enhancedfeed.blur.GlassTexture.PAPER, 0.2f), paper.grain)
+        // Texture off, unknown, no strength, or absent (an older launcher): no grain.
+        assertNull(parse(mapOf(HostGlass.KEY_TEXTURE to "none", HostGlass.KEY_TEXTURE_INTENSITY to 0.2f))!!.grain)
+        assertNull(parse(mapOf(HostGlass.KEY_TEXTURE to "washi", HostGlass.KEY_TEXTURE_INTENSITY to 0.2f))!!.grain)
+        assertNull(parse(mapOf(HostGlass.KEY_TEXTURE to "paper"))!!.grain)
+        assertNull(parse(mapOf(HostGlass.KEY_TEXTURE to "paper", HostGlass.KEY_TEXTURE_INTENSITY to 0f))!!.grain)
+        assertNull(parse(mapOf(HostGlass.KEY_STYLE to "liquid"))!!.grain)
+        // Intensity as any number, clamped; wrong types ignored.
+        assertEquals(1f, parse(mapOf(HostGlass.KEY_TEXTURE to "film", HostGlass.KEY_TEXTURE_INTENSITY to 3.0))!!.textureIntensity!!, 0.0001f)
+        assertNull(parse(mapOf(HostGlass.KEY_TEXTURE to 1))!!.texture)
+        assertNull(parse(mapOf(HostGlass.KEY_TEXTURE_INTENSITY to "0.2"))!!.textureIntensity)
+        // Texture keys alone are a host bundle.
+        assertNotNull(parse(mapOf(HostGlass.KEY_TEXTURE to "none")))
+    }
 }

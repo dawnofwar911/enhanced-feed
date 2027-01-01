@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import dev.dawnofwar911.enhancedfeed.blur.GlassGrainSpec
 import dev.dawnofwar911.enhancedfeed.blur.WallpaperBackdrop
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.FEED_TAG
 import dev.dawnofwar911.enhancedfeed.feed.FeedItem
@@ -84,14 +85,17 @@ internal class FeedPanelView(
     private val opacityState = mutableStateOf<Float?>(null)
     private val tintState = mutableStateOf<Int?>(null)
     private val darkState = mutableStateOf<Boolean?>(null)
+    private val grainState = mutableStateOf<GlassGrainSpec?>(null)
     override val isGlass: Boolean get() = glassState.value
     override val liquidGlass: Boolean get() = liquidState.value
     override val glassOpacity: Float? get() = opacityState.value
     override val glassTint: Int? get() = tintState.value
     override val hostDark: Boolean? get() = darkState.value
+    override val glassGrain: GlassGrainSpec? get() = grainState.value
 
     /** Restyles the feed in place; null [opacity] / [tint] / [dark] mean our own settings (the system theme). */
-    fun setGlass(glass: Boolean, liquid: Boolean, opacity: Float?, tint: Int?, dark: Boolean?) {
+    fun setGlass(glass: Boolean, liquid: Boolean, opacity: Float?, tint: Int?, dark: Boolean?, grain: GlassGrainSpec?) {
+        if (grainState.value != grain) grainState.value = grain
         if (glassState.value != glass) glassState.value = glass
         if (liquidState.value != liquid) liquidState.value = liquid
         if (opacityState.value != opacity) opacityState.value = opacity
