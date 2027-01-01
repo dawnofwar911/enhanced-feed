@@ -27,7 +27,6 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -47,12 +46,16 @@ import org.json.JSONObject
  * Fold Launcher: finds a picture for a story that came without one, lazily, as its card shows.
  *
  * - RSS stories: the article's og:image / twitter:image (read from the page's <head> only).
- * - Google News stories: their links are Google redirect pages. Older links carry the publisher
- *   URL inside the base64 id, which is decoded locally; newer ones need the same batchexecute
- *   lookup news.google.com makes in the browser (the page that holds its signature is ~600 KB
- *   and the signature sits near the end, so the page is read to the end). Then the publisher's
- *   og:image. The lookup is capped at [GNEWS_PER_HOUR] per hour and stops for 6 h after Google
- *   refuses one (HTTP 429 or its "sorry" page), so the phone never hammers Google.
+ * - Google News stories: their links are Google redirect pages ([GoogleNewsLinks]). Older links
+ *   carry the publisher URL inside the base64 id, which is decoded locally; newer ones need the
+ *   same batchexecute lookup news.google.com makes in the browser (the page that holds its
+ *   signature is ~600 KB and the signature sits near the end, so the page is read to the end).
+ *   Then the publisher's og:image. The lookup runs one at a time, [GNEWS_GAP_MS] apart, at most
+ *   [GNEWS_PER_HOUR] per hour, and stops for 6 h after Google refuses one (HTTP 429 or its "sorry"
+ *   page), so the phone never hammers Google. Google's cookie-consent page (EU and UK) would stand
+ *   in for the article, so Google requests carry the consent cookies that skip it.
+ *   The publisher URL is kept on disk per id ([GoogleNewsLinks.LinkCache]): the story then opens,
+ *   shares and shows its favicon from the publisher's site.
  *
  * - RSS stories whose feed picture is small or of unknown width ([PictureSize.wantsUpgrade]): the
  *   article's own og:image when it is bigger ([upgrade]), read in the same `<head>` fetch with its
@@ -68,6 +71,11 @@ object FeedImages {
     private const val MAX_HTML = 512 * 1024
     private const val MAX_GNEWS_PAGE = 2 * 1024 * 1024
     private const val GNEWS_PER_HOUR = 30
+    private const val GNEWS_GAP_MS = 1_500L
+    private const val GNEWS_RETRY_MS = 2 * 60 * 60_000L
+
+    /** Consent cookies that skip consent.google.com, so Google News's article pages answer directly. */
+    private const val GOOGLE_CONSENT = "SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg; CONSENT=PENDING+987"
     private const val GNEWS_PAUSE_MS = 6 * 60 * 60_000L
     private const val RETRY_MS = 30 * 60_000L
     private const val MAX_CACHE = 600
@@ -85,8 +93,10 @@ object FeedImages {
      */
     private val sizes = ConcurrentHashMap<String, String>()
 
-    /** Publisher URLs behind Google News links, for sharing the real article. In memory only. */
-    private val articles = ConcurrentHashMap<String, String>()
+    /** Publisher URLs behind Google News links, per article id, on disk ([GoogleNewsLinks.LinkCache]). */
+    private val links = GoogleNewsLinks.LinkCache(retryMs = GNEWS_RETRY_MS)
+    private val gnewsLock = Any()
+    @Volatile private var lastGnewsAt = 0L
 
     /** Google News lookups that failed this session, by story id, with when. */
     private val failedAt = ConcurrentHashMap<String, Long>()
@@ -223,11 +233,29 @@ object FeedImages {
         if (!item.fromGoogleNews) return true
         val failed = failedAt[item.id]
         if (failed != null && System.currentTimeMillis() - failed < RETRY_MS) return false
-        return oldStyleArticle(item.link) != null || !gnewsLimited()
+        val id = GoogleNewsLinks.articleId(item.link) ?: return !GoogleNewsLinks.isGoogleNews(item.link)
+        return when (links.lookup(id, System.currentTimeMillis())) {
+            is GoogleNewsLinks.LinkCache.Answer.Hit -> true
+            GoogleNewsLinks.LinkCache.Answer.Failed -> false
+            GoogleNewsLinks.LinkCache.Answer.Miss -> GoogleNewsLinks.oldStyleUrl(id) != null || !gnewsLimited()
+        }
     }
 
-    /** The link to share: the publisher's article when it is known, else the story's link. */
-    fun shareLink(item: FeedItem): String = articles[item.id] ?: oldStyleArticle(item.link) ?: item.link
+    /**
+     * The publisher's article behind a Google News story when it is known (no network), else null.
+     * For opening, sharing and the favicon.
+     */
+    fun knownArticle(item: FeedItem): String? {
+        val id = GoogleNewsLinks.articleId(item.link) ?: return null
+        return (links.lookup(id, System.currentTimeMillis()) as? GoogleNewsLinks.LinkCache.Answer.Hit)?.url
+            ?: GoogleNewsLinks.oldStyleUrl(id)
+    }
+
+    /** The link to open or share: the publisher's article when it is known, else the story's link. */
+    fun shareLink(item: FeedItem): String = knownArticle(item) ?: item.link
+
+    /** The site a story's favicon comes from: its publisher's, or the resolved article's when Google is all the feed said. */
+    fun faviconSite(item: FeedItem): String? = GoogleNewsLinks.faviconSite(item.publisherSite, knownArticle(item))
 
     suspend fun resolve(context: Context, item: FeedItem): String? {
         if (item.imageUrl != null) return if (mayUpgrade(context, item)) upgrade(context, item) else bestUrl(context, item)
@@ -249,9 +277,6 @@ object FeedImages {
                 null
             }
             val publisherUrl = article
-            if (item.fromGoogleNews && publisherUrl != null && !publisherUrl.contains("news.google.com")) {
-                articles[item.id] = publisherUrl
-            }
             // A Google News story whose publisher was never reached is retried later; anything else is final.
             if (found != null || !item.fromGoogleNews || publisherUrl != null) {
                 cache[item.id] = found ?: NONE
@@ -259,6 +284,7 @@ object FeedImages {
                 persistSoon(context)
             } else {
                 failedAt[item.id] = System.currentTimeMillis()
+                persistSoon(context)
             }
             found
         }
@@ -297,68 +323,50 @@ object FeedImages {
         }
     }
 
-    private val SIG = Regex("""data-n-a-sg="([^"]+)"""")
-    private val TS = Regex("""data-n-a-ts="([^"]+)"""")
-    private val RESULT = Regex("""garturlres\\",\\"(https?://[^\\"]+)""")
-
-    private fun articleId(link: String): String? =
-        link.substringAfter("/articles/", "").substringBefore("?").takeIf { it.isNotBlank() }
-
     /**
-     * Older Google News ids are base64 of a small protobuf holding the publisher URL itself
-     * (0x08 0x13 0x22, a length, the URL). Newer ones hold an opaque "AU_yqL…" token instead.
+     * The publisher URL behind a news.google.com/rss/articles/… link, or null (kept per id on disk,
+     * failures too for [GNEWS_RETRY_MS]). A non-Google link is its own article.
      */
-    private fun oldStyleArticle(link: String): String? {
-        if (!link.contains("news.google.com")) return null
-        val id = articleId(link) ?: return null
-        return runCatching {
-            val bytes = android.util.Base64.decode(id, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
-            if (bytes.size < 4 || bytes[0] != 0x08.toByte() || bytes[2] != 0x22.toByte()) return@runCatching null
-            var i = 3
-            var len = 0
-            var shift = 0
-            while (i < bytes.size) {
-                val b = bytes[i++].toInt() and 0xFF
-                len = len or ((b and 0x7F) shl shift)
-                if (b and 0x80 == 0) break
-                shift += 7
-            }
-            if (len <= 0 || i + len > bytes.size) return@runCatching null
-            String(bytes, i, len, Charsets.UTF_8).takeIf { it.startsWith("http") && !it.contains(' ') }
-        }.getOrNull()
-    }
-
-    /** The publisher URL behind a news.google.com/rss/articles/… link, or null. */
     private fun decodeGoogleNews(link: String): String? {
-        if (!link.contains("news.google.com")) return link
-        oldStyleArticle(link)?.let { return it }
-        if (gnewsLimited()) return null
-        synchronized(gnewsCalls) { gnewsCalls.addLast(System.currentTimeMillis()) }
-        val id = articleId(link) ?: return null
-        val page = try {
-            http("https://news.google.com/rss/articles/$id", null, MAX_GNEWS_PAGE, stopAfter = "data-n-a-sg=")
-        } catch (e: RefusedException) {
-            gnewsPausedUntil = System.currentTimeMillis() + GNEWS_PAUSE_MS
-            return null
+        if (!GoogleNewsLinks.isGoogleNews(link)) return link
+        val id = GoogleNewsLinks.articleId(link) ?: return null
+        when (val known = links.lookup(id, System.currentTimeMillis())) {
+            is GoogleNewsLinks.LinkCache.Answer.Hit -> return known.url
+            GoogleNewsLinks.LinkCache.Answer.Failed -> return null
+            GoogleNewsLinks.LinkCache.Answer.Miss -> Unit
         }
-        val sig = SIG.find(page)?.groupValues?.get(1) ?: return null
-        val ts = TS.find(page)?.groupValues?.get(1) ?: return null
-        val inner = "[\"garturlreq\",[[\"X\",\"X\",[\"X\",\"X\"],null,null,1,1,\"US:en\",null,1,null,null,null,null,null,0,1]," +
-            "\"X\",\"X\",1,[1,1,1],1,1,null,0,0,null,0],\"$id\",$ts,\"$sig\"]"
-        val req = JSONObjectArray.wrap(inner)
-        val body = "f.req=" + URLEncoder.encode(req, "UTF-8")
-        val response = try {
-            http("https://news.google.com/_/DotsSplashUi/data/batchexecute", body, MAX_HTML)
-        } catch (e: RefusedException) {
-            gnewsPausedUntil = System.currentTimeMillis() + GNEWS_PAUSE_MS
-            return null
+        GoogleNewsLinks.oldStyleUrl(id)?.let { return it }
+        // One lookup at a time, spaced out; a limit reached isn't a failure of this id.
+        synchronized(gnewsLock) {
+            links.lookup(id, System.currentTimeMillis()).let { if (it is GoogleNewsLinks.LinkCache.Answer.Hit) return it.url }
+            if (gnewsLimited()) return null
+            val wait = lastGnewsAt + GNEWS_GAP_MS - System.currentTimeMillis()
+            if (wait > 0) Thread.sleep(wait)
+            synchronized(gnewsCalls) { gnewsCalls.addLast(System.currentTimeMillis()) }
+            val url = try {
+                lookupGoogleNews(id)
+            } catch (e: RefusedException) {
+                gnewsPausedUntil = System.currentTimeMillis() + GNEWS_PAUSE_MS
+                Log.i(TAG, "Google News lookups paused: ${e.message}")
+                return null
+            } catch (e: IOException) {
+                Log.d(TAG, "Google News lookup failed: ${e.message}")
+                null
+            } finally {
+                lastGnewsAt = System.currentTimeMillis()
+            }
+            if (url != null) links.put(id, url) else links.fail(id, System.currentTimeMillis())
+            linksDirty = true
+            return url
         }
-        return RESULT.find(response)?.groupValues?.get(1)?.replace("\\u003d", "=")?.replace("\\u0026", "&")
     }
 
-    /** Builds [[["Fbv4je", "<inner>", null, "generic"]]] with the inner request JSON-escaped. */
-    private object JSONObjectArray {
-        fun wrap(inner: String): String = "[[[\"Fbv4je\"," + JSONObject.quote(inner) + ",null,\"generic\"]]]"
+    /** The article page's signature, then batchexecute `Fbv4je` ([GoogleNewsLinks]). */
+    private fun lookupGoogleNews(id: String): String? {
+        val page = http("https://news.google.com/rss/articles/$id", null, MAX_GNEWS_PAGE, stopAfter = "data-n-a-sg=")
+        val (ts, sig) = GoogleNewsLinks.signature(page) ?: return null
+        val response = http("https://news.google.com/_/DotsSplashUi/data/batchexecute", GoogleNewsLinks.batchBody(id, ts, sig), MAX_HTML)
+        return GoogleNewsLinks.parseBatch(response)
     }
 
     /** Google said no (429, 403 or its "sorry" page): back off. */
@@ -395,6 +403,7 @@ object FeedImages {
             c.instanceFollowRedirects = true
             c.setRequestProperty("User-Agent", UA)
             c.setRequestProperty("Accept-Language", acceptLanguage)
+            if (c.url.host?.endsWith("google.com") == true) c.setRequestProperty("Cookie", GOOGLE_CONSENT)
             if (postBody != null) {
                 c.requestMethod = "POST"
                 c.doOutput = true
@@ -407,6 +416,8 @@ object FeedImages {
             if (code !in 200..299) throw IOException("HTTP $code")
             // Google answers a refused call with a redirect to its "sorry" page.
             if (google && c.url.path.startsWith("/sorry")) throw RefusedException("sorry page")
+            // Still sent to the consent page: no article here, try again later.
+            if (c.url.host?.startsWith("consent.") == true) throw IOException("consent page")
             c.inputStream.use { input ->
                 val buffer = ByteArray(16 * 1024)
                 val out = java.io.ByteArrayOutputStream()
@@ -457,6 +468,10 @@ object FeedImages {
 
     private fun sizesFile(context: Context) = File(context.cacheDir, "fold_feed_image_sizes_v1.json")
 
+    private fun linksFile(context: Context) = File(context.cacheDir, "fold_feed_gnews_links_v1.json")
+
+    @Volatile private var linksDirty = false
+
     private fun ensureLoaded(context: Context) {
         if (loaded) return
         synchronized(this) {
@@ -475,12 +490,16 @@ object FeedImages {
                     o.keys().forEach { sizes[it] = o.optString(it) }
                 }
             }
+            runCatching {
+                val f = linksFile(context)
+                if (f.exists()) links.fromJson(f.readText())
+            }
             loaded = true
         }
     }
 
     private fun persistSoon(context: Context) {
-        if (++dirty % 5 != 0) return
+        if (++dirty % 5 != 0 && !linksDirty) return
         persist(context)
     }
 
@@ -495,6 +514,10 @@ object FeedImages {
             val o = JSONObject()
             sizes.entries.toList().takeLast(MAX_CACHE).forEach { o.put(it.key, it.value) }
             sizesFile(context).writeText(o.toString())
+        }
+        runCatching {
+            linksDirty = false
+            linksFile(context).writeText(links.toJson())
         }
     }
 }

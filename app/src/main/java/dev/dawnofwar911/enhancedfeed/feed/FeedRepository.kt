@@ -335,7 +335,10 @@ class FeedRepository private constructor(private val context: Context) {
      * Clustering compares every pair of stories, so this runs off the main thread. Then what you have
      * seen goes below what you haven't ([FeedFreshness], with the seen state of this view).
      */
-    private fun rerank(items: List<FeedItem>): FeedFreshness.Result {
+    private fun rerank(fetched: List<FeedItem>): FeedFreshness.Result {
+        // Google News stories without a picture borrow one (and the publisher's link) from a
+        // publisher-feed story with the same headline, before any network (GoogleNewsLinks.borrow).
+        val items = GoogleNewsLinks.borrow(fetched)
         val enabled = store.sources.value.filter { it.enabled }.mapTo(HashSet()) { it.id }
         val top = store.topStories.value
         val now = System.currentTimeMillis()

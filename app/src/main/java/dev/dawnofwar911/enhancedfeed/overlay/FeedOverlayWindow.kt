@@ -1145,7 +1145,8 @@ internal class FeedOverlayWindow(
         openedItem = item
         openedAt = SystemClock.elapsedRealtime()
         StoryTabs.onClosed = storyTabClosed
-        open(item.link, trackDwell = true, story = item)
+        // A Google News story opens the publisher's article when it is known (FeedImages).
+        open(FeedImages.shareLink(item), trackDwell = true, story = item)
     }
 
     // Every activity start from the overlay goes through OverlayActivityStarter (Android 14+

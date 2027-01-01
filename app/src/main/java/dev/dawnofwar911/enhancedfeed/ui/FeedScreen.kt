@@ -1503,7 +1503,7 @@ private fun StoryCard(
                 ) {
                     if (request != null && failed) {
                         // Keep the reserved space rather than collapsing the card under the finger.
-                        val favicon = remember(item.publisherSite) { FeedParser.faviconUrl(item.publisherSite) }
+                        val favicon = remember(item.id, item.publisherSite) { FeedParser.faviconUrl(FeedImages.faviconSite(item)) }
                         if (favicon != null) {
                             Box(Modifier.align(Alignment.Center)) { LogoBadge(favicon, 40.dp, padding = 4.dp) }
                         }
@@ -1520,7 +1520,7 @@ private fun StoryCard(
                             },
                             modifier = Modifier.fillMaxSize(),
                         )
-                        val host = remember(item.publisherSite) { FeedParser.host(item.publisherSite) }
+                        val host = remember(item.id, item.publisherSite) { FeedParser.host(FeedImages.faviconSite(item)) }
                         if (host != null && !loading && !host.contains("news.google")) {
                             DomainChip(host, Modifier.align(Alignment.BottomEnd).padding(10.dp))
                         }
@@ -1700,7 +1700,7 @@ private fun TopStoriesCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                    val favicon = remember(story.publisherSite) { FeedParser.faviconUrl(story.publisherSite) }
+                    val favicon = remember(story.id, story.publisherSite) { FeedParser.faviconUrl(FeedImages.faviconSite(story)) }
                     if (favicon != null) {
                         LogoBadge(favicon, 16.dp, padding = 1.dp)
                         Spacer(Modifier.width(6.dp))
@@ -1767,7 +1767,7 @@ private fun SourceStack(sources: List<FeedItem>, expanded: Boolean, onToggle: ()
         val shown = sources.take(shownCount)
         Box(Modifier.width(icon + step * (shown.size - 1)).height(icon)) {
             shown.forEachIndexed { i, source ->
-                val favicon = remember(source.publisherSite) { FeedParser.faviconUrl(source.publisherSite) }
+                val favicon = remember(source.id, source.publisherSite) { FeedParser.faviconUrl(FeedImages.faviconSite(source)) }
                 Box(
                     modifier = Modifier
                         .padding(start = step * i)
@@ -1830,7 +1830,7 @@ private fun OtherCoverage(others: List<FeedItem>, onOpen: (FeedItem) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val favicon = remember(other.publisherSite) { FeedParser.faviconUrl(other.publisherSite) }
+                    val favicon = remember(other.id, other.publisherSite) { FeedParser.faviconUrl(FeedImages.faviconSite(other)) }
                     if (favicon != null) {
                         LogoBadge(favicon, 18.dp)
                     } else {
@@ -1909,7 +1909,7 @@ private fun StoryFooter(
         BoxWithConstraints(Modifier.weight(1f)) {
             val nameMax = (maxWidth * 0.62f).coerceAtLeast(minOf(80.dp, maxWidth - 44.dp).coerceAtLeast(0.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val favicon = remember(item.publisherSite) { FeedParser.faviconUrl(item.publisherSite) }
+                val favicon = remember(item.id, item.publisherSite) { FeedParser.faviconUrl(FeedImages.faviconSite(item)) }
                 if (favicon != null) {
                     LogoBadge(favicon, 22.dp)
                 } else {
