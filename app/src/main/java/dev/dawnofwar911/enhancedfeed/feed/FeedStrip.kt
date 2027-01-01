@@ -290,7 +290,10 @@ object FeedStrip {
     // ---- F1 ----
 
     private suspend fun f1(context: Context, now: Long): StripItem.F1? {
-        val weekend = GlanceF1.parse(GlanceNet.get(context, GlanceF1.SCHEDULE_URL, maxAgeMs = 3 * HOUR))
+        // A failed schedule fetch still leaves the result pip to decide.
+        val weekend = runCatching { GlanceF1.parse(GlanceNet.get(context, GlanceF1.SCHEDULE_URL, maxAgeMs = 3 * HOUR)) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            .getOrNull()
         val session = weekend?.sessions?.firstOrNull { it.end > now }
         if (weekend != null && session != null) {
             val live = now >= session.start
@@ -303,28 +306,19 @@ object FeedStrip {
                 url = "https://www.formula1.com/en/racing/${weekend.season}",
             )
         }
-        // Between seasons: the last result.
+        // Between race weekends: the last result, for a week after its race (F1Results). A season
+        // with no races yet answers 404 (GlanceNet throws with nothing cached): no data, so last
+        // season is asked next.
         val year = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).year
-        for (season in listOf(year, year - 1)) {
-            val json = GlanceNet.get(context, "https://api.jolpi.ca/ergast/f1/$season/last/results.json?limit=3", maxAgeMs = 12 * HOUR)
-            val race = JSONObject(json).optJSONObject("MRData")?.optJSONObject("RaceTable")
-                ?.optJSONArray("Races")?.optJSONObject(0) ?: continue
-            val results = race.optJSONArray("Results") ?: continue
-            val podium = (0 until minOf(3, results.length())).mapNotNull { i ->
-                results.optJSONObject(i)?.optJSONObject("Driver")?.let { d ->
-                    d.optString("code").ifBlank { d.optString("familyName") }
-                }
-            }
-            return StripItem.F1(
-                key = "f1:result:$season:${race.optString("round")}",
-                headline = race.optString("raceName").replace("Grand Prix", "GP"),
-                detail = "Result · " + podium.joinToString(" · "),
-                startsAt = null,
-                live = false,
-                url = "https://www.formula1.com/en/results/$season/races",
-            )
+        val seasons = listOf(year, year - 1)
+        val bodies = HashMap<Int, String?>()
+        for (season in seasons) {
+            bodies[season] = runCatching { GlanceNet.get(context, F1Results.url(season), maxAgeMs = 12 * HOUR) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                .getOrNull()
+            if (bodies[season]?.contains("\"Results\"") == true) break
         }
-        return null
+        return F1Results.pick(seasons, now) { bodies[it] }
     }
 
     fun sessionName(kind: GlanceF1.Kind): String = when (kind) {

@@ -634,6 +634,13 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   the card's remembered shape, and `reapplyPictures` clears the text shape of cards whose picture
   has since arrived. Diagnostics add a "pictures sources" line (page path state and why, Bing, the
   lane's batches) and "answered the old app UA after refusing Chrome's" on the publisher line.
+  **F1 result pip**: on 1 Jan 2027 `api.jolpi.ca/ergast/f1/2027/last/results.json` answered 404
+  (no 2027 races yet) and `GlanceNet.get` throws with nothing cached, so `FeedStrip.f1` never asked
+  2026. Each season's fetch is now caught (404, unreachable = no data) and the next season asked;
+  the pick is pure (`F1Results.pick`, `F1ResultsTest`): the newest season with a race decides, and
+  its result shows for at most 7 days after the race (`F1Results.SHOW_FOR_MS`, every race, the
+  finale included), then nothing until a session countdown applies. The schedule fetch failing no
+  longer skips the result either.
 
 ## Install / sideload
 1. On the phone, open **Releases → v1.0.0** (or the latest release) and download

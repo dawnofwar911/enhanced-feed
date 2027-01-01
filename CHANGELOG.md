@@ -68,6 +68,10 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   request is asked once more the way older versions asked, and the way that works is remembered.
 - **Cards stay text less often**: a card that was at the top of the screen when its picture arrived
   now takes it when you open the feed again or pull to refresh.
+- **F1 result in the top strip, for a week**: after a race its result shows for up to 7 days, then
+  nothing until the next session's countdown. A new season with no races yet no longer stops the
+  app from finding last season's result (so the final race's result shows in its week even across
+  New Year).
 - **Copy feed diagnostics** says exactly what a refused Google request got back (status, where it
   was sent, size and page title), which picture sources are on, and how many batches were made.
 
