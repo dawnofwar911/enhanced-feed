@@ -80,15 +80,13 @@
     <string name="feed_copy_diagnostics">Copy feed diagnostics</string>
     <string name="feed_diagnostics_copied">Feed diagnostics copied</string>
     <string name="picture_sources_heading">Picture sources</string>
-    <string name="picture_sources_note">Where story pictures come from when a feed gives none. Run the test, then turn on a source it shows working. The test is added to the copied diagnostics.</string>
+    <string name="picture_sources_note">Where story pictures come from when a feed gives none. The test tries every source from this phone; its result is added to the copied diagnostics.</string>
     <string name="picture_sources_test">Test picture sources</string>
     <string name="picture_sources_test_description">Tries each source once on about 8 stories without a picture, a few seconds apart (about two minutes)</string>
     <string name="picture_sources_test_running">Testing… %1$d of %2$d stories</string>
     <string name="picture_sources_last_result">Last test result</string>
-    <string name="picture_sources_google_pages">Google News pages</string>
-    <string name="picture_sources_google_pages_description">Reads each Google News feed\'s web page for all its stories\' pictures at once. Turns itself off for the session if Google refuses</string>
     <string name="picture_sources_bing">Bing News</string>
-    <string name="picture_sources_bing_description">Finds a story\'s picture by its headline in Bing News (free, no account). Sends headlines to Bing</string>
+    <string name="picture_sources_bing_description">Only when a story\'s own page refuses the app or has no picture: finds it by headline in Bing News (free, no account). Sends those headlines to Bing</string>
     <string name="picture_sources_copy">Copy</string>
     <string name="picture_sources_close">Close</string>
     <string name="picture_sources_copied">Test result copied</string>

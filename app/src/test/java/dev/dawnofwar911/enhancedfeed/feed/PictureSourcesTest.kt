@@ -27,51 +27,18 @@ import java.net.URLDecoder
 
 class PictureSourcesTest {
 
-    // ---- The two Google lanes back off on their own ----
+    // ---- The per-story Google lane backs off on its own ----
 
     @Test
-    fun aPageRefusalNeverPausesThePerStoryLane() {
-        val lanes = PictureSources.Lanes()
-        lanes.pagesEnabled = true
-        assertTrue(lanes.pagesAllowed())
-        lanes.pageRefused(1_000L, "HTTP 429 www.google.com/sorry/index")
-        assertFalse(lanes.pagesAllowed())
-        assertFalse(lanes.storyPaused(1_000L))
-        assertEquals(0L, lanes.storyPausedUntil)
-        assertEquals(0, lanes.storyRefusals)
-        assertEquals("HTTP 429 www.google.com/sorry/index", lanes.pagesOffReason)
-    }
-
-    @Test
-    fun aPerStoryRefusalPausesOnlyThatLaneAndDoubles() {
+    fun aPerStoryRefusalPausesTheLaneAndDoubles() {
         val lanes = PictureSources.Lanes(storyPauseMinMs = 100L, storyPauseMaxMs = 350L)
-        lanes.pagesEnabled = true
         assertEquals(100L, lanes.storyRefused(0L))
         assertTrue(lanes.storyPaused(50L))
         assertFalse(lanes.storyPaused(100L))
         assertEquals(200L, lanes.storyRefused(100L))
         assertEquals(350L, lanes.storyRefused(300L))
-        assertTrue(lanes.pagesAllowed())
         lanes.storyOk()
         assertEquals(100L, lanes.storyRefused(1_000L))
-    }
-
-    @Test
-    fun pagesAreOffByDefault() {
-        assertFalse(PictureSources.Lanes().pagesAllowed())
-    }
-
-    @Test
-    fun aRefusedRoundReleasesEveryWaitingFeedAtOnce() {
-        val round = PictureSources.PageRound()
-        round.start(listOf("top", "tech", "sport"))
-        assertTrue(round.waiting("tech"))
-        round.done("top")
-        assertFalse(round.waiting("top"))
-        assertEquals(setOf("tech", "sport"), round.abort())
-        assertFalse(round.waiting("tech"))
-        assertFalse(round.waiting("sport"))
-        assertTrue(round.pending.isEmpty())
     }
 
     // ---- What a refusal was ----
@@ -100,17 +67,25 @@ class PictureSourcesTest {
     // ---- Publisher pages: User-Agent fallback ----
 
     @Test
-    fun aHostThatRefusesChromeIsTriedWithTheAppUaAndRemembered() {
+    fun theOldAppUaGoesFirstAndChromeHeadersAreTheRetryOn403() {
         val ua = PictureSources.PublisherUa()
-        assertEquals(listOf(PictureSources.Ua.CHROME, PictureSources.Ua.APP), ua.order("www.androidauthority.com"))
+        // Nightly 200's test: the old app UA answered as many pages as Chrome's headers, faster.
+        assertEquals(listOf(PictureSources.Ua.APP, PictureSources.Ua.CHROME), ua.order("www.bbc.co.uk"))
+        assertEquals(listOf(PictureSources.Ua.APP, PictureSources.Ua.CHROME), ua.order(null))
         assertTrue(ua.retryOn(403))
         assertFalse(ua.retryOn(404))
         assertFalse(ua.retryOn(500))
-        ua.worked("www.androidauthority.com", PictureSources.Ua.APP)
-        assertEquals(listOf(PictureSources.Ua.APP, PictureSources.Ua.CHROME), ua.order("androidauthority.com"))
-        assertEquals(listOf(PictureSources.Ua.CHROME, PictureSources.Ua.APP), ua.order("news.sky.com"))
-        ua.worked("androidauthority.com", PictureSources.Ua.CHROME)
-        assertEquals(PictureSources.Ua.CHROME, ua.known("www.androidauthority.com"))
+    }
+
+    @Test
+    fun aHostThatAnsweredChromeHeadersIsAskedWithThemFirstFromThenOn() {
+        val ua = PictureSources.PublisherUa()
+        ua.worked("www.example-publisher.com", PictureSources.Ua.CHROME)
+        assertEquals(listOf(PictureSources.Ua.CHROME, PictureSources.Ua.APP), ua.order("example-publisher.com"))
+        assertEquals(listOf(PictureSources.Ua.APP, PictureSources.Ua.CHROME), ua.order("news.sky.com"))
+        ua.worked("example-publisher.com", PictureSources.Ua.APP)
+        assertEquals(PictureSources.Ua.APP, ua.known("www.example-publisher.com"))
+        assertEquals(listOf(PictureSources.Ua.APP, PictureSources.Ua.CHROME), ua.order("www.example-publisher.com"))
     }
 
     @Test
@@ -152,6 +127,91 @@ class PictureSourcesTest {
         // The Chelsea story has no picture; an unrelated headline matches nothing.
         assertNull(PictureSources.Bing.best(items, "Chelsea in talks over Oxford wonderkid as Arsenal watch on", null))
         assertNull(PictureSources.Bing.best(items, "Storm warnings issued for the north of Scotland tonight", null))
+    }
+
+    // Bing items shaped like the answers to Google News top-story headlines (made-up stories).
+    private fun item(title: String, source: String, article: String, picture: Boolean = true) =
+        PictureSources.Bing.Item(title, source, if (picture) "https://www.bing.com/th?id=OVFT.x&pid=News&w=800" else null, article)
+
+    @Test
+    fun googleHeadlinesAreSearchedWithoutThePublisherEnding() {
+        assertEquals(
+            "Storm Ellis brings snow and strong wind warnings for parts of UK",
+            PictureSources.Bing.query("Storm Ellis brings snow and strong wind warnings for parts of UK - BBC", "BBC"),
+        )
+        // A publisher's own " | Outlet" before Google's ending goes too.
+        assertEquals(
+            "Pair arrested after man dies in triple stabbing",
+            PictureSources.Bing.query("Pair arrested after man dies in triple stabbing | Example News - ExampleTV", "ExampleTV"),
+        )
+        // A dash inside the headline stays.
+        assertEquals(
+            "New Year latest: UK rings in 2027 - as New York joins the party",
+            PictureSources.Bing.query("New Year latest: UK rings in 2027 - as New York joins the party - Sky News", "Sky News"),
+        )
+        assertEquals(
+            "Doctors battle to save hand of fire survivor site:example-paper.co.uk",
+            PictureSources.Bing.siteQuery("Doctors battle to save hand of fire survivor - The Example", "The Example", "www.example-paper.co.uk"),
+        )
+        assertNull(PictureSources.Bing.siteQuery("Anything at all here - X", "X", null))
+    }
+
+    @Test
+    fun wordsIgnoreQuotesPunctuationPossessivesAndSmallWords() {
+        assertEquals(
+            setOf("second", "teen", "arrested", "murder", "archie", "cruxton", "death", "eltham"),
+            PictureSources.Bing.words("Second teen arrested for murder over Archie Cruxton\u2019s death in Eltham"),
+        )
+        assertEquals(PictureSources.Bing.words("\u2018Key focus\u2019 \u2013 Burnham"), PictureSources.Bing.words("'Key focus' - Burnham"))
+        assertTrue(PictureSources.Bing.words("Tariffs raised to 35%").contains("35"))
+    }
+
+    @Test
+    fun aShorterBingHeadlineOfTheSameStoryMatchesAtSixtyPercent() {
+        // Bing often carries the syndicated copy's shorter headline (11 story words, 8 shared = 73%).
+        val items = listOf(item("US war in Iran to blame for falling visitor numbers to Stonehenge", "The Independent on MSN", "https://www.msn.com/en-gb/news/x"))
+        val hit = PictureSources.Bing.best(items, "US war in Iran to blame for falling visitor numbers to Stonehenge, says English Heritage - The Independent", "The Independent", "www.independent.co.uk")
+        assertNotNull(hit)
+        // A story sharing only a topic word is not the same story (1 of 8).
+        assertNull(PictureSources.Bing.best(
+            listOf(item("Stonehenge opening hours for the solstice announced", "Example Post", "https://www.example-post.com/a")),
+            "US war in Iran to blame for falling visitor numbers to Stonehenge - The Independent", "The Independent", "www.independent.co.uk",
+        ))
+    }
+
+    @Test
+    fun theStorysOwnPublisherIsPreferredOverABetterWordedCopy() {
+        val items = listOf(
+            item("Pair arrested on suspicion of murder after man dies in triple stabbing", "Press Association on MSN", "https://www.msn.com/en-gb/news/uk/pair"),
+            item("Pair arrested on suspicion of murder after man dies in stabbing", "ExampleTV", "https://www.exampletv.com/news/2027-01-01/pair"),
+            item("Police appeal after stabbing", "ExampleTV", "https://www.exampletv.com/news/other"),
+        )
+        val hit = PictureSources.Bing.best(
+            items, "Pair arrested on suspicion of murder after man dies in triple stabbing | ExampleTV News - ExampleTV", "ExampleTV", "www.exampletv.com",
+        )
+        assertEquals("https://www.exampletv.com/news/2027-01-01/pair", hit?.article)
+    }
+
+    @Test
+    fun anotherSiteOfTheSamePublisherAndAnMsnCopyCountAsTheSamePublisher() {
+        val bbc = item("Storm brings snow and ice warnings for parts of UK", "BBC", "https://www.bbc.co.uk/news/articles/c1")
+        assertTrue(PictureSources.Bing.sameOutlet(bbc, "BBC", "www.bbc.com"))
+        val msn = item("Storm latest: heavy snow and rain batter UK", "The Independent on MSN", "https://www.msn.com/en-gb/x")
+        assertTrue(PictureSources.Bing.sameOutlet(msn, "The Independent", "www.independent.co.uk"))
+        assertFalse(PictureSources.Bing.sameOutlet(msn, "The Guardian", "www.theguardian.com"))
+        assertEquals("bbc", PictureSources.Bing.siteName("www.bbc.co.uk"))
+        assertEquals("bbc", PictureSources.Bing.siteName("bbc.com"))
+        assertEquals("sky", PictureSources.Bing.siteName("news.sky.com"))
+        assertEquals("yahoo", PictureSources.Bing.siteName("uk.news.yahoo.com"))
+        assertNull(PictureSources.Bing.siteName(null))
+    }
+
+    @Test
+    fun onlyItemsWithAPictureAndEnoughSharedWordsCount() {
+        val noPicture = item("Storm brings snow and strong wind warnings for parts of UK", "BBC", "https://www.bbc.co.uk/news/a", picture = false)
+        assertNull(PictureSources.Bing.best(listOf(noPicture), "Storm brings snow and strong wind warnings for parts of UK - BBC", "BBC", "www.bbc.co.uk"))
+        // Too few words to tell stories apart.
+        assertNull(PictureSources.Bing.best(listOf(item("Live updates", "BBC", "https://www.bbc.co.uk/news/b")), "Live updates - BBC", "BBC", "www.bbc.co.uk"))
     }
 
     @Test
@@ -213,22 +273,6 @@ class PictureSourcesTest {
         assertEquals("US:en", GoogleNewsLinks.ceidOf("hl=en"))
     }
 
-    @Test
-    fun consentRetryAddsOnlyMissingEditionParams() {
-        assertEquals(
-            "https://news.google.com/topstories?hl=en-GB&gl=GB&ceid=GB:en",
-            GoogleNewsPages.withParams("https://news.google.com/topstories", "hl=en-GB&gl=GB&ceid=GB:en"),
-        )
-        assertEquals(
-            "https://news.google.com/topstories?hl=en-GB&gl=GB&ceid=GB:en",
-            GoogleNewsPages.withParams("https://news.google.com/topstories?hl=en-GB&gl=GB&ceid=GB:en", "hl=en-GB&gl=GB&ceid=GB:en"),
-        )
-        assertEquals(
-            "https://news.google.com/topics/X?hl=en-GB&gl=GB&ceid=GB:en",
-            GoogleNewsPages.withParams("https://news.google.com/topics/X?hl=en-GB", "hl=en-GB&gl=GB&ceid=GB:en"),
-        )
-    }
-
     // ---- The test's table ----
 
     @Test
@@ -247,6 +291,8 @@ class PictureSourcesTest {
         assertTrue(lines.any { it.contains("(a) ") && it.contains("0/1 ok") && it.contains("HTTP 429") })
         assertTrue(lines.any { it.contains("(c) ") && it.contains("1/2 ok, avg 250 ms") })
         assertTrue(lines.any { it.contains("(f) ") && it.contains("not tried") })
+        // The removed Google News page path has no row.
+        assertFalse(lines.any { it.contains("(b) ") || it.contains(" b:") })
         assertTrue(lines.any { it.contains("(g) ") && it.contains("1/1 ok") })
         assertTrue(lines.any { it.trim().startsWith("P2 news.sky.com") && it.contains("a:-") && it.contains("c:no(HTTP 403)") && it.contains("d:ok(250ms)") })
     }

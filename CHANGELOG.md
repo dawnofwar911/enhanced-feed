@@ -38,11 +38,6 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   "1.0.0-…".
 - **Copy feed diagnostics** has a **pictures queued for later** line, and counts pictures taken from
   a publisher's feed after its page refused.
-- **Pictures for nearly all Top stories, much sooner.** Instead of finding each Google News story's
-  article one at a time (about one a minute, far too slow for the 90-odd Top stories on screen), the
-  feed now reads each Google News topic's own page once, which has every story's picture, so a
-  whole section's pictures arrive in one go. The one-at-a-time lookup is kept only for the few
-  stories a page doesn't show. Stories found this way also open the publisher's page directly.
 - **A picture that arrives late shows up in its card** when the card is below the top of the screen:
   it opens smoothly to make room, and only the cards below it move. Cards at the top, where you're
   reading, still wait until they're off screen, so the text you're reading never jumps.
@@ -51,19 +46,12 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 - **After a nightly update, only the Updates sheet opens**, listing the changes since the build you
   last saw, in the same layout as the Updates page. The older "What's new" sheet (which could show
   an old stable release's notes first) now opens only after a new stable release, and never both.
-- **Copy feed diagnostics** has a **pictures Google pages** line (pages read, refused, pictures found
-  and matched to cards), and says how the publisher-feed fallback went.
 - **Top stories' pictures, found in batches.** Instead of one Google lookup at a time, the feed now
   asks Google about up to 16 stories in a single request, nearest the screen first, a batch every
   ten seconds or so while cards are waiting.
-- **One refusal no longer stops every Top stories picture.** Reading Google News's own web pages
-  (the bulk method in the last nightly) is now off by default, and if Google refuses it, only that
-  method stops for the session; the story-by-story lookups carry on, and stories that were waiting
-  for a page go straight to them.
 - **Test picture sources** (Settings › About & troubleshooting › Picture sources): tries every way
   of finding a story's picture once on a few current stories and shows what worked, how long it
-  took and what went wrong. The result is added to Copy feed diagnostics. Two optional sources,
-  **Google News pages** and **Bing News**, can be turned on there (both off by default).
+  took and what went wrong. The result is added to Copy feed diagnostics.
 - **Pictures from more sites that turn the app away**: a site that refuses the phone-browser
   request is asked once more the way older versions asked, and the way that works is remembered.
 - **Cards stay text less often**: a card that was at the top of the screen when its picture arrived
@@ -74,6 +62,17 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   New Year).
 - **Copy feed diagnostics** says exactly what a refused Google request got back (status, where it
   was sent, size and page title), which picture sources are on, and how many batches were made.
+- **Picture sources chosen from the phone's test**: Google's batched lookup stays the way Top
+  stories find their articles. Reading Google News's own web pages is gone (Google refused it every
+  time), along with its setting and its row in the test. Publisher pages are now asked the way
+  older versions asked first (just as many answer, and faster), with the phone-browser request as
+  the retry when a site turns that away; whichever works is remembered per site.
+- **Bing News fills the last gaps, on by default**: only when a story's own page turns the app away
+  (and, for Sky News, its own feed has nothing) or has no picture, the picture is looked up in Bing
+  News by headline. It now finds Top stories too: Google's " - Publisher" ending is left out of the
+  search, quotes and punctuation don't count, the same story must share at least 60% of its words,
+  a copy from the story's own publisher is preferred, and with no close headline it searches that
+  publisher's site, then the headline exactly as Google gave it. It can be turned off in Settings › About & troubleshooting › Picture sources.
 
 ## 1.1.1 (1 January 2027)
 

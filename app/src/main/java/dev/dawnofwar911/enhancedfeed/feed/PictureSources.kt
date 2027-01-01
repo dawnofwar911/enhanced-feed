@@ -24,15 +24,15 @@ import java.net.URLEncoder
  * Enhanced Feed: the rules behind where story pictures come from, kept apart from the network
  * code in [FeedImages] so they are unit tested (PictureSourcesTest).
  *
- * - [Lanes]: the per-story Google lookup lane and the Google News web page path back off on
- *   their own. Nightly 198 showed Google refusing the web page (`/topstories`, `/topics/…`) while
- *   the per-story article pages and the RSS feeds kept answering; one page refusal used to pause
- *   every Google lookup for 15 minutes. Now a page refusal turns the page path off for the session
- *   and leaves the per-story lane alone.
+ * - [Lanes]: the per-story Google lookup lane backs off on its own (15 min doubling to 6 h).
+ *   The Google News web page path was removed after nightly 200: from the phone it was refused
+ *   (HTTP 429, google.com/sorry) every time, while the batched decode answered 4/4.
  * - [Refusal]: what a refused or odd Google answer was (status, where the redirects ended, size,
  *   the page title), for the diagnostics.
- * - [PublisherUa]: which User-Agent a publisher's site accepts, remembered per host.
- * - [Bing]: Bing News RSS headline search, a free picture source with no key.
+ * - [PublisherUa]: which User-Agent a publisher's site accepts, remembered per host. The app's
+ *   old User-Agent goes first (nightly 200's test: same success as Chrome's headers, faster).
+ * - [Bing]: Bing News RSS headline search, a free picture source with no key, used only as the
+ *   last resort when a story's own page refuses the app or has no picture.
  * - [Trial]: the results table of Settings › About › Test picture sources.
  */
 object PictureSources {
@@ -81,31 +81,38 @@ object PictureSources {
     fun titleOf(html: String?, max: Int = 80): String? {
         html ?: return null
         val raw = TITLE.find(html)?.groupValues?.get(1) ?: return null
-        val text = GoogleNewsPages.unescape(raw).replace(Regex("\\s+"), " ").trim()
+        val text = unescape(raw).replace(Regex("\\s+"), " ").trim()
             .replace(Regex("""(https?://[^\s?]+)\?\S*""")) { it.groupValues[1] + "?…" }
         return text.take(max).ifEmpty { null }
     }
 
-    // ---- The two Google lanes ----
+    private val ENTITY = Regex("""&(#x[0-9a-fA-F]+|#[0-9]+|amp|quot|lt|gt|apos|nbsp);""")
 
-    /**
-     * Backoff state for the per-story Google lane and the Google News web page path, each on its
-     * own. Thread safe. [pagesEnabled] is the setting (off by default since nightly 199).
-     */
+    /** HTML entities as text; anything unknown stays as it is. */
+    fun unescape(text: String): String = ENTITY.replace(text) { m ->
+        when (val e = m.groupValues[1]) {
+            "amp" -> "&"
+            "quot" -> "\""
+            "lt" -> "<"
+            "gt" -> ">"
+            "apos" -> "'"
+            "nbsp" -> " "
+            else -> (if (e.startsWith("#x")) e.drop(2).toIntOrNull(16) else e.drop(1).toIntOrNull())
+                ?.takeIf { Character.isValidCodePoint(it) }?.let { String(Character.toChars(it)) } ?: m.value
+        }
+    }
+
+    // ---- The per-story Google lane ----
+
+    /** Backoff state for the per-story Google lane. Thread safe. */
     class Lanes(
         private val storyPauseMinMs: Long = 15 * 60_000L,
         private val storyPauseMaxMs: Long = 6 * 60 * 60_000L,
     ) {
-        @Volatile var pagesEnabled: Boolean = false
-
         /** The per-story lane: paused until, and refusals in a row. */
         @Volatile var storyPausedUntil: Long = 0L; private set
         @Volatile var storyRefusals: Int = 0; private set
         @Volatile var lastStoryRefusalAt: Long = 0L; private set
-
-        /** The page path, turned off for this session after a refusal (why, and when). */
-        @Volatile var pagesOffReason: String? = null; private set
-        @Volatile var pagesOffAt: Long = 0L; private set
 
         /** A per-story lookup was refused: the per-story lane pauses, 15 min doubling to 6 h. Returns the pause. */
         @Synchronized
@@ -123,54 +130,18 @@ object PictureSources {
         }
 
         fun storyPaused(now: Long): Boolean = now < storyPausedUntil
-
-        /**
-         * A Google News page was refused (sorry page, 429, 403) or stayed on the consent page after
-         * its retry: the page path is off for the rest of the session. The per-story lane is not
-         * touched.
-         */
-        @Synchronized
-        fun pageRefused(now: Long, why: String) {
-            pagesOffReason = why
-            pagesOffAt = now
-        }
-
-        /** Whether a Google News page may be read now (the setting is on and no page was refused this session). */
-        fun pagesAllowed(): Boolean = pagesEnabled && pagesOffReason == null
-    }
-
-    /**
-     * The Google News pages still to be read this round, by feed (source id). Stories of a feed in
-     * [pending] wait for its page instead of their own lookup; [abort] releases all of them at
-     * once (a refusal, the setting turned off), so none waits out its timeout.
-     */
-    class PageRound {
-        @Volatile var pending: Set<String> = emptySet(); private set
-
-        @Synchronized fun start(sources: Collection<String>) { pending = sources.toSet() }
-
-        @Synchronized fun done(source: String) { pending = pending - source }
-
-        /** Ends the round: every waiting feed is released. Returns the feeds that were still waiting. */
-        @Synchronized
-        fun abort(): Set<String> {
-            val was = pending
-            pending = emptySet()
-            return was
-        }
-
-        fun waiting(source: String): Boolean = source in pending
     }
 
     // ---- Publisher pages: which User-Agent works, per host ----
 
-    /** [CHROME]: a current mobile Chrome's headers (since nightly 195). [APP]: the app's User-Agent before that. */
+    /** [CHROME]: a current mobile Chrome's headers (nightly 195 to 200's default). [APP]: the app's User-Agent before that. */
     enum class Ua { CHROME, APP }
 
     /**
-     * Remembers, per publisher host, which User-Agent its page answered. A host that refused the
-     * Chrome headers with HTTP 403 is asked again once with the app's; whichever answers is tried
-     * first from then on. Thread safe, session only.
+     * Remembers, per publisher host, which User-Agent its page answered. The app's old User-Agent
+     * goes first (nightly 200's test from the phone: 7/8 pages, avg 240 ms, against 7/8 and 323 ms
+     * for Chrome's headers); a host that refuses it with HTTP 403 is asked again once with Chrome's
+     * headers, and whichever answers is tried first from then on. Thread safe, session only.
      */
     class PublisherUa(private val maxHosts: Int = 400) {
         private val works = LinkedHashMap<String, Ua>()
@@ -178,8 +149,8 @@ object PictureSources {
         /** The User-Agents to try for [host], best first. */
         @Synchronized
         fun order(host: String?): List<Ua> = when (works[key(host)]) {
-            Ua.APP -> listOf(Ua.APP, Ua.CHROME)
-            else -> listOf(Ua.CHROME, Ua.APP)
+            Ua.CHROME -> listOf(Ua.CHROME, Ua.APP)
+            else -> listOf(Ua.APP, Ua.CHROME)
         }
 
         /** Whether a failure with [code] is worth one more try with the other User-Agent. */
@@ -224,7 +195,7 @@ object PictureSources {
 
         private fun tag(block: String, name: String): String? =
             Regex("""<$name>(.*?)</$name>""", RegexOption.DOT_MATCHES_ALL).find(block)?.groupValues?.get(1)
-                ?.let { GoogleNewsPages.unescape(it.removePrefix("<![CDATA[").removeSuffix("]]>")).trim() }
+                ?.let { unescape(it.removePrefix("<![CDATA[").removeSuffix("]]>")).trim() }
                 ?.ifEmpty { null }
 
         fun parse(xml: String): List<Item> = ITEM.findAll(xml).mapNotNull { m ->
@@ -260,33 +231,106 @@ object PictureSources {
         }
 
         /**
-         * The item that is this story: the same headline key, else the most similar headline that
-         * shares at least [MIN_SIMILARITY] of its words (a matching outlet counts a little extra).
-         * Only items with a picture. Null when nothing is close enough.
+         * What to search Bing for: the headline without the " - Publisher" ending Google News adds
+         * ([stripOutlet]). Nightly 200 searched the whole Google headline and found none of the
+         * four Google leads it tried.
          */
-        fun best(items: List<Item>, headline: String, publisher: String?): Item? {
-            val withPicture = items.filter { it.image != null }
-            if (withPicture.isEmpty()) return null
-            val clean = stripOutlet(headline, publisher)
-            val key = GoogleNewsLinks.headlineKey(clean)
-            if (key != null) withPicture.firstOrNull { GoogleNewsLinks.headlineKey(stripOutlet(it.title, it.source)) == key }?.let { return it }
-            fun score(it: Item): Double {
-                val s = PublisherFeeds.similarity(clean, stripOutlet(it.title, it.source))
-                val sameOutlet = !publisher.isNullOrBlank() && it.source?.equals(publisher, ignoreCase = true) == true
-                return s + if (sameOutlet) 0.1 else 0.0
-            }
-            val top = withPicture.maxByOrNull(::score) ?: return null
-            return top.takeIf { PublisherFeeds.similarity(clean, stripOutlet(it.title, it.source)) >= MIN_SIMILARITY }
+        fun query(headline: String, publisher: String?): String = stripOutlet(headline, publisher)
+
+        /** The second search, when the first had no close headline: the same words limited to the publisher's site. */
+        fun siteQuery(headline: String, publisher: String?, publisherHost: String?): String? {
+            val host = publisherHost?.lowercase()?.removePrefix("www.")?.takeIf { it.contains('.') } ?: return null
+            return query(headline, publisher) + " site:" + host
         }
 
-        const val MIN_SIMILARITY = 0.55
+        /**
+         * The item that is this story, or null when none is close enough. Only items with a
+         * picture count. An item is close when at least [MIN_OVERLAP] of the story's words (after
+         * [words]: quotes and punctuation normalised, small words dropped) are in its headline, and
+         * at least [MIN_COMMON] words are shared. Of the close ones, an item from the story's own
+         * publisher ([sameOutlet]: its article's site, else its source's name) comes first, then
+         * the largest overlap.
+         */
+        fun best(items: List<Item>, headline: String, publisher: String?, publisherHost: String? = null): Item? {
+            val story = words(stripOutlet(headline, publisher))
+            if (story.size < MIN_COMMON) return null
+            return items.asSequence()
+                .filter { it.image != null }
+                .mapNotNull { item ->
+                    val theirs = words(stripOutlet(item.title, item.source))
+                    val common = story.count { it in theirs }
+                    val overlap = common.toDouble() / story.size
+                    if (common < MIN_COMMON || overlap < MIN_OVERLAP) null else Triple(item, sameOutlet(item, publisher, publisherHost), overlap)
+                }
+                .sortedWith(compareByDescending<Triple<Item, Boolean, Double>> { it.second }.thenByDescending { it.third })
+                .firstOrNull()?.first
+        }
 
-        private fun stripOutlet(title: String, publisher: String?): String {
+        const val MIN_OVERLAP = 0.6
+        const val MIN_COMMON = 3
+
+        private val STOP = setOf(
+            "a", "an", "the", "of", "to", "in", "on", "for", "and", "or", "as", "at", "by", "with", "from",
+            "is", "are", "was", "were", "be", "been", "it", "its", "this", "that", "after", "over", "into",
+            "than", "but", "not", "no",
+        )
+
+        /**
+         * A headline's words for matching: curly quotes and dashes made plain, lower case, a
+         * possessive "'s" dropped, split on anything that isn't a letter or digit, small words
+         * ([STOP]) and single letters left out. "Archie Cruxton’s death" gives archie, cruxton, death.
+         */
+        fun words(title: String): Set<String> {
+            val plain = title
+                .replace('\u2019', '\'').replace('\u2018', '\'').replace('\u201C', '"').replace('\u201D', '"')
+                .replace('\u2013', '-').replace('\u2014', '-')
+                .lowercase()
+                .replace(Regex("""'s\b"""), "")
+            return plain.split(Regex("""[^\p{L}\p{N}]+"""))
+                .filter { it.isNotEmpty() && it !in STOP && (it.length > 1 || it[0].isDigit()) }
+                .toSet()
+        }
+
+        /**
+         * Whether [item] comes from the story's publisher: the same site name in its article's host
+         * ([siteName]: bbc.co.uk and bbc.com are both "bbc"), or the same source name (Bing's
+         * "The Independent on MSN" counts as "The Independent").
+         */
+        fun sameOutlet(item: Item, publisher: String?, publisherHost: String?): Boolean {
+            val mine = siteName(publisherHost)
+            if (mine != null && siteName(item.article?.let { runCatching { URI(it).host }.getOrNull() }) == mine) return true
+            if (publisher.isNullOrBlank() || item.source.isNullOrBlank()) return false
+            val a = words(publisher)
+            return a.isNotEmpty() && a == words(item.source.replace(Regex("""(?i)\s+on MSN$"""), ""))
+        }
+
+        private val SECOND_LEVEL = setOf("co", "com", "org", "net", "gov", "ac", "ltd", "plc")
+
+        /** A host's site name: "bbc" for www.bbc.co.uk and bbc.com, "sky" for news.sky.com. Null for no host. */
+        fun siteName(host: String?): String? {
+            val labels = host?.lowercase()?.removePrefix("www.")?.split('.')?.filter { it.isNotEmpty() } ?: return null
+            return when {
+                labels.size >= 3 && labels[labels.size - 2] in SECOND_LEVEL && labels.last().length == 2 -> labels[labels.size - 3]
+                labels.size >= 2 -> labels[labels.size - 2]
+                else -> labels.firstOrNull()
+            }
+        }
+
+        /**
+         * A headline without its outlet: Google News's " - Publisher" ending, then a short
+         * " | Outlet" ending a publisher adds itself ("… stabbing | ITV News - ITVX").
+         */
+        fun stripOutlet(title: String, publisher: String?): String {
             var t = title.trim()
             if (!publisher.isNullOrBlank()) {
                 for (sep in listOf(" - ", " – ", " — ", " | ")) {
                     if (t.endsWith(sep + publisher, ignoreCase = true)) t = t.dropLast(sep.length + publisher.length).trim()
                 }
+            }
+            val bar = t.lastIndexOf(" | ")
+            if (bar > 0) {
+                val tail = t.substring(bar + 3).trim()
+                if (tail.isNotEmpty() && tail.split(' ').size <= 4) t = t.substring(0, bar).trim()
             }
             return t
         }
@@ -297,11 +341,10 @@ object PictureSources {
     /** The methods Settings › About › Test picture sources tries, in its table's order. */
     enum class Method(val code: String, val label: String) {
         GOOGLE_DECODE("a", "Google per-story decode (one batchexecute per story)"),
-        GOOGLE_PAGE("b", "Google News web page (bulk)"),
         PAGE_CHROME("c", "publisher page og:image, Chrome headers"),
         PAGE_APP("d", "publisher page og:image, old app UA"),
         PUBLISHER_RSS("e", "publisher's own RSS match"),
-        BING("f", "Bing News RSS headline search"),
+        BING("f", "Bing News RSS headline search (last resort)"),
         BATCH_DECODE("g", "Google batched decode (signatures, then ONE batchexecute)"),
     }
 

@@ -86,7 +86,7 @@ class PictureHealthTest {
             PictureHealth.Lane(pausedUntil = Long.MAX_VALUE, perHour = 30, queuedForLater = 4),
             now = 0L,
         )
-        assertEquals(7, lines.size)
+        assertEquals(6, lines.size)
         assertTrue(lines.all { it.startsWith("pictures") })
         assertTrue(lines[0].contains("10 cards, 2 with a picture, 8 without"))
         assertTrue(lines[1].contains("skipped: Google refusing (paused) 1, earlier failure, waiting to retry 1"))
