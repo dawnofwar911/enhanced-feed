@@ -103,12 +103,14 @@
     <string name="settings_launcher_home_cannot_host">%1$s nie może wyświetlać strony -1 innych firm. Otwórz Enhanced Feed z listy aplikacji lub użyj Origami jako aplikacji ekranu głównego, aby mieć go jako stronę -1.</string>
     <string name="settings_launcher_home_other">Jeśli %1$s ma wybór kanału lub strony -1, wybierz tam Enhanced Feed. W przeciwnym razie może zadziałać przez aplikację AIDL Bridge lub otwórz Enhanced Feed z listy aplikacji.</string>
     <string name="settings_launcher_last_used_by">Ostatnio wyświetlane jako strona -1 w: %1$s.</string>
-    <string name="settings_launcher_picker">Lawnchair i Neo Launcher</string>
+    <string name="settings_launcher_picker">Neo Launcher</string>
     <string name="settings_launcher_picker_steps">W ustawieniach aplikacji %1$s włącz kanał (stronę -1) i wybierz Enhanced Feed jako dostawcę kanału. Następnie przesuń palcem w prawo na pierwszym ekranie głównym.</string>
-    <string name="settings_launcher_picker_generic">Launchery oparte na Lawnchair i Neo Launcher mają w ustawieniach wybór dostawcy kanału: włącz kanał i wybierz Enhanced Feed.</string>
+    <string name="settings_launcher_picker_generic">Neo Launcher ma w ustawieniach wybór dostawcy kanału, który pokazuje każdą aplikację z kanałem: włącz kanał i wybierz Enhanced Feed.</string>
     <string name="settings_launcher_bridge">AIDL Bridge</string>
     <string name="settings_launcher_bridge_steps">Dla launcherów, które pokazują tylko kanał Google: zainstaluj aplikację AIDL Bridge i wybierz w niej Enhanced Feed. Nie każdy launcher z nią współpracuje.</string>
-    <string name="settings_launcher_others_steps">Launchery z wyborem kanału lub strony -1 (oparte na Lawnchair, Neo Launcher) wyświetlają tam Enhanced Feed. Inne mogą korzystać z niego przez aplikację AIDL Bridge.</string>
+    <string name="settings_launcher_others_steps">Neo Launcher pokazuje Enhanced Feed w wyborze dostawcy kanału. Lawnchair pokazuje go dopiero po wyłączeniu białej listy kanałów w jego menu debugowania. Inne launchery mogą korzystać z niego przez aplikację AIDL Bridge.</string>
+    <string name="settings_launcher_lawnchair">Lawnchair</string>
+    <string name="settings_launcher_lawnchair_steps">Lawnchair pokazuje tylko dostawców kanału ze swojej wbudowanej białej listy, a Enhanced Feed na niej nie ma, więc lista dostawców pokazuje tylko Google. Aby mimo to używać Enhanced Feed: wpisz /lawnchairdebug w wyszukiwarce szuflady aplikacji, otwórz ustawienia Lawnchair › Debug menu (ikona klucza u góry), włącz pref_ignoreFeedWhitelist, a potem ponownie otwórz Ustawienia › Ekran główny › Dostawca kanału i wybierz Enhanced Feed. Zezwól też na tej stronie na „Otwieraj artykuły i ustawienia z launchera”, inaczej dotknięcia na stronie -1 nic nie robią.</string>
     <string name="settings_source_code">Kod źródłowy</string>
     <string name="settings_source_code_description">github.com/dawnofwar911/enhanced-feed</string>
     <string name="settings_troubleshooting">Rozwiązywanie problemów</string>
@@ -141,6 +143,7 @@
     <string name="health_all_good_description">Nic nie przeszkadza Twojemu kanałowi</string>
     <string name="health_launcher_title">%1$s nie pokazuje Enhanced Feed</string>
     <string name="health_launcher_description">Twoja aplikacja ekranu głównego może mieć Enhanced Feed jako stronę -1. Wystarczy kilka kliknięć w jej ustawieniach.</string>
+    <string name="health_launcher_description_lawnchair">Lawnchair ukrywa aplikacje z kanałem, których nie ma na jego białej liście. Po wyłączeniu tego sprawdzania w jego menu debugowania możesz wybrać Enhanced Feed; kroki są w sekcji Konfiguracja.</string>
     <string name="health_capture_title">Szkło wymaga przechwytywania tapety animowanej</string>
     <string name="health_capture_description">Masz tapetę animowaną, więc szkło może ją rozmyć tylko z przechwytywaniem przez Shizuku. Włącz je.</string>
     <string name="health_capture_no_shizuku">Masz tapetę animowaną, więc szkło może ją rozmyć tylko z przechwytywaniem, które wymaga działającego Shizuku. Otwórz Wygląd, aby je skonfigurować.</string>
@@ -235,7 +238,7 @@
     <string name="settings_colours_system_summary">Kolory Twojej tapety (domyślnie)</string>
     <string name="settings_colours_search">System lub kolory Origami, gdy jest aplikacją ekranu głównego</string>
     <string name="settings_launcher_home_app_search">Aplikacja ekranu głównego telefonu i jej zmiana</string>
-    <string name="settings_launcher_picker_short">Lawnchair, Neo</string>
+    <string name="settings_launcher_picker_short">Neo</string>
     <string name="settings_launcher_one_ui_short">One UI</string>
     <string name="settings_launcher_cannot">One UI Home, Pixel Launcher</string>
     <string name="settings_launcher_cannot_description">Nie może wyświetlać strony -1 innych firm. Otwórz Enhanced Feed z listy aplikacji lub użyj Origami.</string>

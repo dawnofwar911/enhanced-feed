@@ -1,8 +1,8 @@
 # Enhanced Feed
 
 A news feed for your left-most home page, as its own app: read it on its own, or show it as the -1 page
-in launchers that accept third-party feeds (Lawnchair-style launchers, Neo Launcher, bridges such as
-AIDL Bridge).
+in Origami and Neo Launcher, in Lawnchair once its feed whitelist is turned off (see below), or
+through bridges such as AIDL Bridge.
 
 **Samsung One UI can't host it**: One UI's left page only takes Samsung Free or Google Discover. On a
 Samsung phone, open Enhanced Feed as an app instead.
@@ -15,7 +15,8 @@ Samsung phone, open Enhanced Feed as an app instead.
    (Android 12 or later). It installs over any earlier Enhanced Feed build, nightlies included.
 2. In the launcher, turn the feed on and pick **Enhanced Feed** as the feed provider:
    - **Neo Launcher**: Settings → feed provider → Enhanced Feed.
-   - **Lawnchair**: it only lists whitelisted providers. Type `/lawnchairdebug` in the app drawer search
+   - **Lawnchair**: its Feed provider picker only lists whitelisted providers, and Enhanced Feed isn't on
+     the whitelist, so out of the box it shows just Google. Type `/lawnchairdebug` in the app drawer search
      to show the debug menu, open Settings → Debug menu and switch on `pref_ignoreFeedWhitelist`
      ("Ignore feed whitelist" in newer builds), then Settings → Home screen → Feed provider → Enhanced Feed.
    - **Origami**: Settings → Home screen → Feed provider → Enhanced Feed (Origami trusts Enhanced

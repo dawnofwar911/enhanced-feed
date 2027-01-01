@@ -23,9 +23,13 @@ object LauncherHosts {
     enum class Kind {
         /** Origami: Show feed, then Feed provider › Enhanced Feed. */
         ORIGAMI,
-        /** Lawnchair and Lawnchair-based launchers: a feed provider picker. */
+        /**
+         * Lawnchair: a feed provider picker, but it lists only providers on its built-in signature
+         * whitelist (app.lawnchair.FeedBridge), which doesn't have Enhanced Feed; its debug menu's
+         * pref_ignoreFeedWhitelist turns that check off.
+         */
         LAWNCHAIR,
-        /** Neo Launcher: a feed provider picker. */
+        /** Neo Launcher: a feed provider picker that lists every WINDOW_OVERLAY provider. */
         NEO,
         /** A launcher that can't show a third-party -1 page (One UI Home, Pixel Launcher, …). */
         NO_THIRD_PARTY_FEED,
@@ -92,11 +96,12 @@ object LauncherHosts {
     }
 
     /** The setup rows: the one for this home app first (shown), the rest under "Other launchers". */
-    enum class Setup { ORIGAMI, PICKER, BRIDGE }
+    enum class Setup { ORIGAMI, LAWNCHAIR, PICKER, BRIDGE }
 
     fun primarySetup(kind: Kind): Setup = when (kind) {
         Kind.ORIGAMI -> Setup.ORIGAMI
-        Kind.LAWNCHAIR, Kind.NEO -> Setup.PICKER
+        Kind.LAWNCHAIR -> Setup.LAWNCHAIR
+        Kind.NEO -> Setup.PICKER
         Kind.NO_THIRD_PARTY_FEED, Kind.OTHER, Kind.NONE -> Setup.BRIDGE
     }
 

@@ -192,7 +192,7 @@ private fun HomeNotUsingRow(status: LauncherStatus, modifier: Modifier = Modifie
     val explanation = when (status.homeKind) {
         LauncherHosts.Kind.NO_THIRD_PARTY_FEED -> stringResource(R.string.settings_launcher_home_cannot_host, home)
         LauncherHosts.Kind.ORIGAMI -> stringResource(R.string.settings_launcher_origami_steps)
-        LauncherHosts.Kind.LAWNCHAIR -> stringResource(R.string.settings_launcher_picker_steps, home)
+        LauncherHosts.Kind.LAWNCHAIR -> stringResource(R.string.settings_launcher_lawnchair_steps)
         LauncherHosts.Kind.NEO -> stringResource(R.string.settings_launcher_picker_steps, home)
         else -> stringResource(R.string.settings_launcher_home_other, home)
     }
@@ -219,6 +219,12 @@ internal fun SetupRow(setup: LauncherHosts.Setup, launcherName: String?, modifie
             title = { Text(stringResource(R.string.settings_launcher_origami)) },
             description = { Text(stringResource(R.string.settings_launcher_origami_steps)) },
             startWidget = { PreferenceIcon(Icons.Rounded.Layers) },
+        )
+        LauncherHosts.Setup.LAWNCHAIR -> PreferenceTemplate(
+            modifier = modifier,
+            title = { Text(launcherName ?: stringResource(R.string.settings_launcher_lawnchair)) },
+            description = { Text(stringResource(R.string.settings_launcher_lawnchair_steps)) },
+            startWidget = { PreferenceIcon(Icons.Rounded.Apps) },
         )
         LauncherHosts.Setup.PICKER -> PreferenceTemplate(
             modifier = modifier,
@@ -248,6 +254,7 @@ internal fun SetupRow(setup: LauncherHosts.Setup, launcherName: String?, modifie
 private fun setupShortName(setup: LauncherHosts.Setup): String = stringResource(
     when (setup) {
         LauncherHosts.Setup.ORIGAMI -> R.string.settings_launcher_origami
+        LauncherHosts.Setup.LAWNCHAIR -> R.string.settings_launcher_lawnchair
         LauncherHosts.Setup.PICKER -> R.string.settings_launcher_picker_short
         LauncherHosts.Setup.BRIDGE -> R.string.settings_launcher_bridge
     },

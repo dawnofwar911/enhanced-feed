@@ -15,6 +15,11 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   again from the beginning.
 
 ### Fixes
+- **Lawnchair's setup steps are honest.** Stock Lawnchair lists only feed apps on its built-in
+  whitelist, so Enhanced Feed isn't in its Feed provider picker (only Google is) until you turn on
+  `pref_ignoreFeedWhitelist` in its debug menu. Setup, Settings › Launcher and the health check no
+  longer say "choose Enhanced Feed" in Lawnchair as if it just works: they give those steps, and the
+  plain picker steps are for Neo Launcher, which lists any feed app.
 - **The Updates sheet is readable.** On a nightly it lists each change once, by its pull request's
   title with its number, commit and age, instead of every raw commit (each change appeared twice,
   once as "Merge pull request #… from …"); version bumps are left out, and a change made straight on

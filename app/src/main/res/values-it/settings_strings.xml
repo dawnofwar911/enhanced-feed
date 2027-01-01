@@ -98,12 +98,14 @@
     <string name="settings_launcher_home_cannot_host">%1$s non può mostrare una pagina -1 di terze parti. Apri Enhanced Feed dalle tue app, o usa Origami come app Home per averlo come pagina -1.</string>
     <string name="settings_launcher_home_other">Se %1$s ha una scelta del feed o della pagina -1, scegli lì Enhanced Feed. Altrimenti potrebbe funzionare con l’app AIDL Bridge, oppure apri Enhanced Feed dalle tue app.</string>
     <string name="settings_launcher_last_used_by">Mostrato l’ultima volta come pagina -1 in %1$s.</string>
-    <string name="settings_launcher_picker">Lawnchair e Neo Launcher</string>
+    <string name="settings_launcher_picker">Neo Launcher</string>
     <string name="settings_launcher_picker_steps">Nelle impostazioni di %1$s, attiva il feed (pagina -1) e scegli Enhanced Feed come fornitore del feed. Poi scorri verso destra dalla prima schermata Home.</string>
-    <string name="settings_launcher_picker_generic">I launcher basati su Lawnchair e Neo Launcher hanno una scelta del fornitore del feed nelle impostazioni: attiva il feed e scegli Enhanced Feed.</string>
+    <string name="settings_launcher_picker_generic">Neo Launcher ha nelle impostazioni una scelta del fornitore del feed che elenca qualsiasi app di feed: attiva il feed e scegli Enhanced Feed.</string>
     <string name="settings_launcher_bridge">AIDL Bridge</string>
     <string name="settings_launcher_bridge_steps">Per i launcher che mostrano solo il feed di Google: installa l’app AIDL Bridge e scegli Enhanced Feed al suo interno. Non funziona con tutti i launcher.</string>
-    <string name="settings_launcher_others_steps">I launcher con una scelta del feed o della pagina -1 (basati su Lawnchair, Neo Launcher) elencano lì Enhanced Feed. Gli altri possono raggiungerlo tramite l’app AIDL Bridge.</string>
+    <string name="settings_launcher_others_steps">Neo Launcher elenca Enhanced Feed nella scelta del fornitore del feed. Lawnchair lo elenca solo dopo aver disattivato la whitelist dei feed nel suo menu di debug. Gli altri launcher possono raggiungerlo tramite l’app AIDL Bridge.</string>
+    <string name="settings_launcher_lawnchair">Lawnchair</string>
+    <string name="settings_launcher_lawnchair_steps">Lawnchair elenca solo i fornitori del feed della sua whitelist integrata, ed Enhanced Feed non c’è, quindi l’elenco dei fornitori mostra solo Google. Per usare comunque Enhanced Feed: scrivi /lawnchairdebug nella ricerca del drawer delle app, apri le impostazioni di Lawnchair › Debug menu (l’icona della chiave inglese in alto), attiva pref_ignoreFeedWhitelist, poi riapri Impostazioni › Schermata Home › Fornitore del feed e scegli Enhanced Feed. Consenti anche «Apri notizie e impostazioni dal launcher» in questa pagina, altrimenti i tocchi sulla pagina -1 non fanno nulla.</string>
     <string name="settings_source_code">Codice sorgente</string>
     <string name="settings_source_code_description">github.com/dawnofwar911/enhanced-feed</string>
     <string name="settings_troubleshooting">Risoluzione problemi</string>
@@ -136,6 +138,7 @@
     <string name="health_all_good_description">Niente ostacola il tuo feed</string>
     <string name="health_launcher_title">%1$s non mostra Enhanced Feed</string>
     <string name="health_launcher_description">La tua app Home può avere Enhanced Feed come pagina -1. Bastano un paio di tocchi nelle sue impostazioni.</string>
+    <string name="health_launcher_description_lawnchair">Lawnchair nasconde le app di feed che non sono nella sua whitelist. Disattivando questo controllo nel suo menu di debug puoi scegliere Enhanced Feed; in Configura trovi i passaggi.</string>
     <string name="health_capture_title">Il vetro richiede l’acquisizione dello sfondo animato</string>
     <string name="health_capture_description">Hai uno sfondo animato, quindi il vetro può sfocarlo solo con l’acquisizione tramite Shizuku. Attivala.</string>
     <string name="health_capture_no_shizuku">Hai uno sfondo animato, quindi il vetro può sfocarlo solo con l’acquisizione, che richiede Shizuku in esecuzione. Apri Aspetto per configurarla.</string>
@@ -228,7 +231,7 @@
     <string name="settings_colours_system_summary">I colori del tuo sfondo (predefinito)</string>
     <string name="settings_colours_search">Sistema, o i colori di Origami finché è la tua app Home</string>
     <string name="settings_launcher_home_app_search">L’app Home del telefono, e come cambiarla</string>
-    <string name="settings_launcher_picker_short">Lawnchair, Neo</string>
+    <string name="settings_launcher_picker_short">Neo</string>
     <string name="settings_launcher_one_ui_short">One UI</string>
     <string name="settings_launcher_cannot">One UI Home, Pixel Launcher</string>
     <string name="settings_launcher_cannot_description">Non può mostrare una pagina -1 di terze parti. Apri Enhanced Feed dalle tue app, o usa Origami.</string>
