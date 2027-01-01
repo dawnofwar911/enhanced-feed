@@ -175,6 +175,8 @@ import dev.dawnofwar911.enhancedfeed.feed.ReadingFont
 import dev.dawnofwar911.enhancedfeed.feed.ReadingStyle
 import dev.dawnofwar911.enhancedfeed.feed.StoryLanguage
 import dev.dawnofwar911.enhancedfeed.feed.TopStories
+import dev.dawnofwar911.enhancedfeed.feed.ReadingAdds
+import androidx.compose.material.icons.rounded.AutoAwesome
 import dev.dawnofwar911.enhancedfeed.feed.PictureSize
 import dev.dawnofwar911.enhancedfeed.learning.StorySubjects
 import dev.dawnofwar911.enhancedfeed.learning.WhyThis
@@ -503,6 +505,25 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
         val feedShown = host.shown.value
         LaunchedEffect(feedShown) { if (!feedShown) snackbar.currentSnackbarData?.dismiss() }
         val scope = rememberCoroutineScope()
+        // From your reading (ReadingAdds): an automatic addition is told once, with Undo; a
+        // suggestion is a card at the top of For you.
+        val readingAdds by store.readingAdds.collectAsState()
+        val readingNotice = readingAdds.notice
+        LaunchedEffect(readingNotice, feedShown) {
+            val added = readingNotice ?: return@LaunchedEffect
+            if (!feedShown) return@LaunchedEffect
+            store.clearReadingNotice()
+            // In the screen's own scope: clearing the notice restarts this effect, which mustn't cut the bar short.
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                val text = context.getString(
+                    if (added.kind == ReadingAdds.Kind.TOPIC) R.string.reading_added_topic else R.string.reading_added_publication,
+                    added.label,
+                )
+                val result = snackbar.showSnackbar(text, actionLabel = context.getString(R.string.fold_feed_undo), duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) store.undoReadingAdd(added)
+            }
+        }
         // Owned by the host (the activity), not this composition, so recomposing never resets it.
         val gridState = host.gridState
         // The activity draws edge to edge: system bars and display cutouts, as the launcher's insets were.
@@ -851,6 +872,18 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                 TextButton(onClick = host::openSettings) {
                                     Text(stringResource(R.string.fold_feed_customise), color = palette.accent, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge.withShadow(backdropShadow()))
                                 }
+                            }
+                        }
+
+                        readingAdds.suggestion?.let { suggestion ->
+                            item(key = "readingsuggestion", span = StaggeredGridItemSpan.FullLine) {
+                                ReadingSuggestionCard(
+                                    candidate = suggestion,
+                                    look = look,
+                                    onAdd = { store.addFromReading(suggestion, auto = false) },
+                                    onNotNow = { store.readingNotNow(suggestion.key) },
+                                    onNever = { store.readingNever(suggestion.key) },
+                                )
                             }
                         }
 
@@ -2067,6 +2100,55 @@ private fun StoryMenu(item: FeedItem, saved: Boolean, onReact: (Reaction) -> Uni
                     },
                 )
             }
+        }
+    }
+}
+
+/**
+ * From your reading ([ReadingAdds]): "You read a lot about X. Add it as a topic?" with Add, Not now
+ * (30 days) and Never. At most one a day; it stays until answered.
+ */
+@Composable
+private fun ReadingSuggestionCard(
+    candidate: ReadingAdds.Candidate,
+    look: FeedLook,
+    onAdd: () -> Unit,
+    onNotNow: () -> Unit,
+    onNever: () -> Unit,
+) {
+    val palette = LocalFeedPalette.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .feedSurface(look, CardShape)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp))
+            Text(
+                stringResource(R.string.reading_from_your_reading),
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.textSecondary,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(
+                if (candidate.kind == ReadingAdds.Kind.TOPIC) R.string.reading_suggest_topic else R.string.reading_suggest_publication,
+                candidate.label,
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = palette.text,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onNever) { Text(stringResource(R.string.reading_never), color = palette.textSecondary) }
+            TextButton(onClick = onNotNow) { Text(stringResource(R.string.reading_not_now), color = palette.accent) }
+            FilledTonalButton(onClick = onAdd) { Text(stringResource(R.string.reading_add)) }
         }
     }
 }

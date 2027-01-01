@@ -46,7 +46,7 @@
     <string name="fold_feed_topics_heading">Onderwerpen</string>
     <string name="fold_feed_topics_description">Elk onderwerp is een Google News-zoekopdracht. Tik op een suggestie om die te volgen, of op een gevolgd onderwerp om te stoppen.</string>
     <string name="fold_feed_add_topic">Onderwerp toevoegen</string>
-    <string name="fold_feed_add_topic_hint">bijv. Formule 1, Godot, Wetenschap</string>
+    <string name="fold_feed_add_topic_hint">bijv. Klimaat, Basketbal, Wetenschap</string>
     <string name="fold_feed_add_feed">Feed toevoegen via URL</string>
     <string name="fold_feed_add_feed_hint">https://example.com/rss.xml</string>
     <string name="fold_feed_add">Toevoegen</string>

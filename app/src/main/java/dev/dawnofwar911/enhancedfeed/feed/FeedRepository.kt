@@ -24,6 +24,7 @@ import dev.dawnofwar911.enhancedfeed.glance.GlanceFootball
 import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballTeams
 import dev.dawnofwar911.enhancedfeed.glance.GlanceNet
 import dev.dawnofwar911.enhancedfeed.learning.InterestModel
+import dev.dawnofwar911.enhancedfeed.learning.Exploration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -360,6 +361,10 @@ class FeedRepository private constructor(private val context: Context) {
                 _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
             }
         }.launchIn(scope)
+        // Top stories in your feed switched: the same stories, ranked again.
+        store.topStoriesFeed.drop(1).onEach {
+            _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
+        }.launchIn(scope)
         // Sources changed in settings: refresh next time the feed shows.
         store.sources.drop(1).onEach { sourcesChanged = true }.launchIn(scope)
         // Top stories switched on fetches them next time; switched off, their stories go at once.
@@ -406,7 +411,15 @@ class FeedRepository private constructor(private val context: Context) {
         val shown = items.filter {
             (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId))) && !MuteWords.mutes(muted, it.title, it.summary)
         }
-        val cards = FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value, now, topStoriesCard = top && store.topStoriesCard.value)
+        val cards = FeedRanker.rank(
+            shown,
+            // While the learning is new (7 days from a new install or Reset), exploring comes more often.
+            store.interests.value.scorer(now, exploreEvery = Exploration.every(store.learningSince(), now)),
+            store.hidden.value,
+            now,
+            topStoriesCard = top && store.topStoriesCard.value,
+            topStoriesInFeed = top && store.topStoriesFeed.value,
+        )
         // Settings › Your feed › Match reports: a card of only match reports of teams you don't follow goes (MatchReports).
         val follows = matchFollows()
         val filtered = if (follows == null) cards else MatchReports.filter(cards, follows, TopStories.CARD_MIN).also {
@@ -469,10 +482,12 @@ class FeedRepository private constructor(private val context: Context) {
             _state.value = publish(ranked, force = userInitiated, newIds = newIds).copy(
                 strip = strip ?: _state.value.strip,
                 refreshing = false,
-                error = fetched.isEmpty() && store.sources.value.any { it.enabled },
+                error = fetched.isEmpty() && (store.sources.value.any { it.enabled } || store.topStories.value),
                 updatedAt = if (fetched.isNotEmpty()) System.currentTimeMillis() else _state.value.updatedAt,
                 loaded = true,
             )
+            // From your reading (ReadingAdds): only after a refresh, never on its own.
+            if (fetched.isNotEmpty()) scope.launch(Dispatchers.IO) { ReadingAddsRunner.afterRefresh(context, store) }
         }
     }
 

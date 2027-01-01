@@ -27,7 +27,7 @@ import org.json.JSONObject
  * Google News search ("topic") whose feed URL is built from [query].
  *
  * [topic] is the interest the source's stories count towards for learning and for diversity
- * ("Formula 1", "Tottenham Hotspur"); a Google News source's topic is its query.
+ * ("Science", "Premier League"); a Google News source's topic is its query.
  */
 data class FeedSource(
     val id: String,
@@ -43,6 +43,12 @@ data class FeedSource(
     val siteUrl: String? = null,
     /** Google News search terms. */
     val query: String? = null,
+    /**
+     * Added from your reading ([ReadingAdds]): the reading key it was added for ("t:science",
+     * "ph:lunar mission", "p:the example times"), else null. Shown as "Added from your reading";
+     * removing it keeps that key from being added again for [ReadingAdds.REMOVED_MS].
+     */
+    val fromReading: String? = null,
 ) {
     enum class Kind { RSS, GOOGLE_NEWS }
 
@@ -56,6 +62,7 @@ data class FeedSource(
         .put("builtIn", builtIn)
         .put("siteUrl", siteUrl ?: JSONObject.NULL)
         .put("query", query ?: JSONObject.NULL)
+        .apply { if (fromReading != null) put("fromReading", fromReading) }
 
     companion object {
         fun fromJson(o: JSONObject): FeedSource? {
@@ -71,6 +78,7 @@ data class FeedSource(
                 builtIn = o.optBoolean("builtIn", false),
                 siteUrl = o.optString("siteUrl").takeIf { it.isNotBlank() && it != "null" },
                 query = o.optString("query").takeIf { it.isNotBlank() && it != "null" },
+                fromReading = o.optString("fromReading").takeIf { it.isNotBlank() && it != "null" },
             )
         }
 

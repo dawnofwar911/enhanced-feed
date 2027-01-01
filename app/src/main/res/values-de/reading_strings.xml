@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories_feed">Top-Meldungen in deinem Feed</string>
+    <string name="settings_top_stories_feed_description">Schlagzeilen und Rubriken von Google News erscheinen zwischen deinen Themen als normale Artikel, sortiert nach dem, was du liest. Aus: Sie dienen nur zum Entdecken und für die Top-Meldungen-Karte</string>
+    <string name="reading_auto_add">Aus deinem Lesen hinzufügen</string>
+    <string name="reading_auto_add_description">Themen und Publikationen, die du immer wieder liest, werden für dich hinzugefügt, höchstens je eines pro Tag, markiert mit „Aus deinem Lesen hinzugefügt“. Nach 10 oder wenn dies aus ist, werden sie stattdessen vorgeschlagen</string>
+    <string name="reading_added_topic">%1$s zu deinen Themen hinzugefügt</string>
+    <string name="reading_added_publication">%1$s zu deinen Publikationen hinzugefügt</string>
+    <string name="reading_suggest_topic">Du liest viel über %1$s. Als Thema hinzufügen?</string>
+    <string name="reading_suggest_publication">Du liest viel von %1$s. Zu deinen Publikationen hinzufügen?</string>
+    <string name="reading_add">Hinzufügen</string>
+    <string name="reading_not_now">Nicht jetzt</string>
+    <string name="reading_never">Nie</string>
+    <string name="reading_from_your_reading">Aus deinem Lesen</string>
+    <string name="reading_added_from">Aus deinem Lesen hinzugefügt</string>
+    <string name="reading_more_options">Weitere Optionen</string>
+    <string name="reading_suggestions_search">Themen und Publikationen, die du oft liest, zum Hinzufügen oder Ablehnen</string>
+</resources>

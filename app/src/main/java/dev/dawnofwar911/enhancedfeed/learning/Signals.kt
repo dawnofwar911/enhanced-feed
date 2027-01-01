@@ -18,7 +18,7 @@ package dev.dawnofwar911.enhancedfeed.learning
 
 /**
  * What the learning knows about one story: the topic of the feed it came from, the source, the
- * outlet, and up to [MAX_ENTITIES] entity phrases ("Lando Norris" = tokens {lando, norris}) read by
+ * outlet, and up to [MAX_ENTITIES] entity phrases ("Ada Lovelace" = tokens {ada, lovelace}) read by
  * the clusterer. Built by FeedLearning / FeedRanker from a FeedItem.
  */
 data class StoryKeys(
@@ -26,7 +26,7 @@ data class StoryKeys(
     val sourceId: String,
     val publisher: String,
     val entities: List<Entity> = emptyList(),
-    /** The source's name ("BBC Sport · Formula 1"), for labels; the topic when unknown. */
+    /** The source's name ("BBC News · Science"), for labels; the topic when unknown. */
     val sourceLabel: String? = null,
 ) {
     /** One entity phrase: its normalised tokens and how the headline wrote it. */
@@ -57,7 +57,7 @@ data class StoryKeys(
 
 /**
  * How much each signal moves a story's interests, in log units (ln 1.06 ≈ 0.06). An entity phrase
- * shares its amount between its tokens, so "Lando Norris" counts as much as "McLaren".
+ * shares its amount between its tokens, so "Ada Lovelace" counts as much as "NASA".
  * Explicit feedback moves a lot, implicit a little; skips and bounces only touch the short layer.
  */
 enum class Signal(

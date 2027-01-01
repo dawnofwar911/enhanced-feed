@@ -171,7 +171,7 @@
     <string name="setup_welcome_free">Gratis</string>
     <string name="setup_welcome_free_description">Alleen gratis bronnen: Google News-onderwerpen en de publicaties die je kiest.</string>
     <string name="setup_topics_title">Onderwerpen en publicaties</string>
-    <string name="setup_topics_description">Volg de onderwerpen die je interesseren en kies publicaties. De rest leert de feed terwijl je leest.</string>
+    <string name="setup_topics_description">Kies een paar brede onderwerpen om mee te beginnen, of geen: je eerste feed zijn de topverhalen van vandaag in je regio. De rest leert de feed terwijl je leest.</string>
     <string name="setup_topics_more">Voeg later de RSS-feed van elke site toe in Instellingen › Je feed.</string>
     <string name="setup_strip_title">De balk bovenaan</string>
     <string name="setup_strip_description">Kleine indicatoren boven je artikelen: live voetbaluitslagen, Formule 1 en het weer. Zet aan wat je wilt.</string>

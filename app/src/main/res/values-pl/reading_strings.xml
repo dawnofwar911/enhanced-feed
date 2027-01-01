@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories_feed">Najważniejsze wiadomości w Twoim kanale</string>
+    <string name="settings_top_stories_feed_description">Nagłówki i działy z Google News pojawiają się między Twoimi tematami jak zwykłe artykuły, uporządkowane według tego, co czytasz. Wyłączone: służą tylko do odkrywania i karty najważniejszych wiadomości</string>
+    <string name="reading_auto_add">Dodawaj na podstawie czytania</string>
+    <string name="reading_auto_add_description">Tematy i publikacje, które często czytasz, są dodawane za Ciebie, najwyżej po jednym dziennie, z oznaczeniem „Dodano na podstawie czytania”. Po 10 lub gdy to jest wyłączone, są proponowane</string>
+    <string name="reading_added_topic">Dodano %1$s do Twoich tematów</string>
+    <string name="reading_added_publication">Dodano %1$s do Twoich publikacji</string>
+    <string name="reading_suggest_topic">Dużo czytasz o: %1$s. Dodać jako temat?</string>
+    <string name="reading_suggest_publication">Często czytasz %1$s. Dodać do publikacji?</string>
+    <string name="reading_add">Dodaj</string>
+    <string name="reading_not_now">Nie teraz</string>
+    <string name="reading_never">Nigdy</string>
+    <string name="reading_from_your_reading">Na podstawie czytania</string>
+    <string name="reading_added_from">Dodano na podstawie czytania</string>
+    <string name="reading_more_options">Więcej opcji</string>
+    <string name="reading_suggestions_search">Tematy i publikacje, które często czytasz, do dodania lub odrzucenia</string>
+</resources>

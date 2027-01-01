@@ -47,7 +47,7 @@
     <string name="fold_feed_topics_heading">Temas</string>
     <string name="fold_feed_topics_description">Cada tema es una búsqueda de Google News. Toca una sugerencia para seguirla, o un tema que sigues para dejar de seguirlo.</string>
     <string name="fold_feed_add_topic">Añadir un tema</string>
-    <string name="fold_feed_add_topic_hint">p. ej., Fórmula 1, Godot, Ciencia</string>
+    <string name="fold_feed_add_topic_hint">p. ej., Clima, Baloncesto, Ciencia</string>
     <string name="fold_feed_add_feed">Añadir un feed por URL</string>
     <string name="fold_feed_add_feed_hint">https://example.com/rss.xml</string>
     <string name="fold_feed_add">Añadir</string>

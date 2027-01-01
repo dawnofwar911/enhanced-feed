@@ -48,7 +48,7 @@
     <string name="fold_feed_topics_heading">Tematy</string>
     <string name="fold_feed_topics_description">Każdy temat to wyszukiwanie w Google News. Kliknij propozycję, aby ją obserwować, lub obserwowany temat, aby przestać.</string>
     <string name="fold_feed_add_topic">Dodaj temat</string>
-    <string name="fold_feed_add_topic_hint">np. Formuła 1, Godot, Nauka</string>
+    <string name="fold_feed_add_topic_hint">np. Klimat, Koszykówka, Nauka</string>
     <string name="fold_feed_add_feed">Dodaj kanał RSS przez URL</string>
     <string name="fold_feed_add_feed_hint">https://example.com/rss.xml</string>
     <string name="fold_feed_add">Dodaj</string>

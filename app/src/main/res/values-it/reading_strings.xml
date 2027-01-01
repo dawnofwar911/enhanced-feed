@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories_feed">Notizie principali nel tuo feed</string>
+    <string name="settings_top_stories_feed_description">Titoli e sezioni di Google News si mescolano ai tuoi argomenti come notizie normali, ordinate in base a ciò che leggi. Disattivato: servono solo a esplorare e per la scheda Notizie principali</string>
+    <string name="reading_auto_add">Aggiungi da ciò che leggi</string>
+    <string name="reading_auto_add_description">Argomenti e pubblicazioni che leggi spesso vengono aggiunti per te, al massimo uno per tipo al giorno, contrassegnati con «Aggiunto da ciò che leggi». Dopo 10, o con questa opzione disattivata, vengono suggeriti</string>
+    <string name="reading_added_topic">%1$s aggiunto ai tuoi argomenti</string>
+    <string name="reading_added_publication">%1$s aggiunto alle tue pubblicazioni</string>
+    <string name="reading_suggest_topic">Leggi molto su %1$s. Aggiungerlo come argomento?</string>
+    <string name="reading_suggest_publication">Leggi spesso %1$s. Aggiungerlo alle tue pubblicazioni?</string>
+    <string name="reading_add">Aggiungi</string>
+    <string name="reading_not_now">Non ora</string>
+    <string name="reading_never">Mai</string>
+    <string name="reading_from_your_reading">Da ciò che leggi</string>
+    <string name="reading_added_from">Aggiunto da ciò che leggi</string>
+    <string name="reading_more_options">Altre opzioni</string>
+    <string name="reading_suggestions_search">Argomenti e pubblicazioni che leggi spesso, da aggiungere o ignorare</string>
+</resources>

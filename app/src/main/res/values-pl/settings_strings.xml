@@ -183,7 +183,7 @@
     <string name="setup_welcome_free">Za darmo</string>
     <string name="setup_welcome_free_description">Tylko bezpłatne źródła: tematy Google News i wybrane przez Ciebie publikacje.</string>
     <string name="setup_topics_title">Tematy i publikacje</string>
-    <string name="setup_topics_description">Obserwuj tematy, które Cię interesują, i wybierz publikacje. Resztę kanał nauczy się podczas czytania.</string>
+    <string name="setup_topics_description">Wybierz na start kilka ogólnych tematów albo żadnego: pierwszy kanał to dzisiejsze najważniejsze wiadomości z Twojego regionu. Resztę kanał nauczy się podczas czytania.</string>
     <string name="setup_topics_more">Kanał RSS dowolnej witryny dodasz później w Ustawienia › Twój kanał.</string>
     <string name="setup_strip_title">Pasek u góry</string>
     <string name="setup_strip_description">Małe wskaźniki nad artykułami: wyniki piłkarskie na żywo, Formuła 1 i pogoda. Włącz te, które chcesz.</string>

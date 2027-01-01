@@ -177,7 +177,7 @@
     <string name="setup_welcome_free">Gratuito</string>
     <string name="setup_welcome_free_description">Solo fonti gratuite: argomenti di Google News e le pubblicazioni che scegli.</string>
     <string name="setup_topics_title">Argomenti e pubblicazioni</string>
-    <string name="setup_topics_description">Segui gli argomenti che ti interessano e scegli le pubblicazioni. Il resto il feed lo impara mentre leggi.</string>
+    <string name="setup_topics_description">Scegli qualche argomento generale per iniziare, o nessuno: il tuo primo feed sono le notizie principali di oggi nella tua zona. Il resto il feed lo impara mentre leggi.</string>
     <string name="setup_topics_more">Aggiungi il feed RSS di qualsiasi sito più tardi in Impostazioni › Il tuo feed.</string>
     <string name="setup_strip_title">La barra in alto</string>
     <string name="setup_strip_description">Piccoli indicatori sopra le notizie: risultati di calcio in diretta, Formula 1 e meteo. Attiva quelli che vuoi.</string>

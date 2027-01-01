@@ -36,7 +36,7 @@ import kotlin.math.max
  * - they share a rare entity (in <= [RARE_FRACTION] of the batch) and Jaccard >= [JACCARD_RARE].
  *
  * Tokens and entities that are in >= [COMMON_FRACTION] of the batch (the subject of a whole feed,
- * like "Tottenham" in a Spurs feed), and an entity that is the story's own feed topic, don't count
+ * like "Climate" in a climate feed), and an entity that is the story's own feed topic, don't count
  * as evidence. Links are applied strongest first (single linkage, union-find); a cluster never
  * grows past [MAX_CLUSTER], so a chain of loosely related stories can't swallow the feed. A link
  * refused by that cap is reported in [Result.siblings]: the two clusters are the same event.
@@ -54,7 +54,7 @@ object StoryClusterer {
         val title: String,
         val snippet: String? = null,
         val publishedAt: Long,
-        /** The feed topic the story came from ("Tottenham Hotspur"); its words aren't evidence. */
+        /** The feed topic the story came from ("Climate"); its words aren't evidence. */
         val topic: String = "",
     )
 
@@ -65,7 +65,7 @@ object StoryClusterer {
         val entities: List<Set<String>>,
         /** Pairs of cluster indices (into [clusters]) about the same event, kept apart only by the size cap. */
         val siblings: Set<Pair<Int, Int>>,
-        /** Per input: its entity phrases, each the set of its tokens ("Lando Norris" = {lando, norris}). */
+        /** Per input: its entity phrases, each the set of its tokens ("Ada Lovelace" = {ada, lovelace}). */
         val phrases: List<List<Set<String>>> = emptyList(),
     )
 
@@ -214,7 +214,7 @@ object StoryClusterer {
 
     /**
      * How [text] writes [phrase] (tokens as [cluster] returns them): the longest run of words whose
-     * tokens are in the phrase, as written ("Lando Norris", "NHS"), or null when it isn't there.
+     * tokens are in the phrase, as written ("Ada Lovelace", "NHS"), or null when it isn't there.
      */
     fun phraseLabel(phrase: Set<String>, text: String): String? {
         if (phrase.isEmpty()) return null

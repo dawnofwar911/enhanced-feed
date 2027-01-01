@@ -62,7 +62,7 @@ data class InterestModel(
 
     /**
      * The score of one entity phrase: its tokens' scores added (a signal shares its amount between
-     * them, so "Lando Norris" scores as one name; a story naming only "Norris" gets his half).
+     * them, so "Ada Lovelace" scores as one name; a story naming only "Lovelace" gets her half).
      */
     fun phraseScore(entity: StoryKeys.Entity, now: Long): Double =
         entity.tokens.sumOf { score(InterestKeys.entity(it), now) }.coerceIn(-MAX_LOG, MAX_LOG)
@@ -105,8 +105,12 @@ data class InterestModel(
         }
     }
 
-    /** A [StoryScorer] for the ranker, frozen at [now]. */
-    fun scorer(now: Long, explore: Boolean = true): StoryScorer = ModelScorer(this, now, explore)
+    /**
+     * A [StoryScorer] for the ranker, frozen at [now]; [exploreEvery] is how often a card explores
+     * ([Exploration.every]: more often while the learning is new).
+     */
+    fun scorer(now: Long, explore: Boolean = true, exploreEvery: Int = Exploration.EVERY): StoryScorer =
+        ModelScorer(this, now, explore, exploreEvery)
 
     // ---- Learning ----
 
@@ -380,6 +384,9 @@ interface StoryScorer {
 
     /** Rotates which topic exploration offers first (changes daily). */
     val rotation: Int get() = 0
+
+    /** Every this many cards, one explores ([Exploration.every]). */
+    val exploreEvery: Int get() = Exploration.EVERY
 }
 
 /**
@@ -395,7 +402,12 @@ class WeightsScorer(private val weights: Map<String, Double>) : StoryScorer {
         base * w(story.topicKey) * w(story.sourceKey) * w(story.publisherKey)
 }
 
-private class ModelScorer(private val model: InterestModel, private val now: Long, explore: Boolean) : StoryScorer {
+private class ModelScorer(
+    private val model: InterestModel,
+    private val now: Long,
+    explore: Boolean,
+    override val exploreEvery: Int = Exploration.EVERY,
+) : StoryScorer {
     override fun keyMultiplier(key: String) = model.multiplier(key, now)
 
     override fun score(base: Double, story: StoryKeys): Double = base * model.storyMultiplier(story, now)

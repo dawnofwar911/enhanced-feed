@@ -39,8 +39,11 @@ import kotlin.math.ln
  * - no single entity ("Cuba") on more than [ENTITY_CAP] cards in the first [SATURATION_WINDOW],
  *   unless it is the feed topic you follow,
  * - no more than two cards in a row share a topic,
- * - with the interest model, about one card in eight explores outside your interests ([Exploration]),
- *   from the Top stories pool first ([TopStories]): cards made only of top stories show nowhere else,
+ * - with the interest model, about one card in eight (one in five while the learning is new,
+ *   [Exploration.every]) explores outside your interests ([Exploration]), from the Top stories pool
+ *   first ([TopStories]): cards made only of top stories show nowhere else, unless
+ *   [topStoriesInFeed] (Top stories in your feed: they then rank like any other card, which is how
+ *   a new install's first feed is the edition's headlines and sections),
  * - with [topStoriesCard], the biggest headlines left over are grouped into one Top stories card
  *   at [TopStories.CARD_POSITION].
  */
@@ -86,13 +89,17 @@ object FeedRanker {
         now: Long = System.currentTimeMillis(),
     ): List<FeedCluster> = rank(items, WeightsScorer(weights), hidden, now)
 
-    /** [topStoriesCard]: Settings › Your feed › Topics › Top stories card ([TopStories]). */
+    /**
+     * [topStoriesCard]: Settings › Your feed › Topics › Top stories card ([TopStories]).
+     * [topStoriesInFeed]: Top stories in your feed (their cards rank as ordinary cards).
+     */
     fun rank(
         items: List<FeedItem>,
         scorer: StoryScorer,
         hidden: Set<String>,
         now: Long = System.currentTimeMillis(),
         topStoriesCard: Boolean = false,
+        topStoriesInFeed: Boolean = false,
     ): List<FeedCluster> {
         fun w(key: String) = scorer.keyMultiplier(key)
 
@@ -173,11 +180,27 @@ object FeedRanker {
         }
 
         val all = cards.filterNotNull()
-        val pool = all.filter { !it.poolOnly }.sortedByDescending { it.score }.toMutableList()
-        // Top stories on their own only explore (or make the Top stories card); never ordinary cards.
-        val topPool = all.filter { it.poolOnly }.sortedByDescending { it.score }.toMutableList()
+        val pool: MutableList<Card>
+        val topPool: MutableList<Card>
+        // With the Top stories card on, its headlines (Google's order) are kept for it.
+        var reserved: List<Card> = emptyList()
+        if (topStoriesInFeed) {
+            // Top stories in your feed: every top story ranks like one of your own, except the
+            // biggest headlines, which are kept for the Top stories card.
+            if (topStoriesCard) {
+                reserved = all.filter { it.poolOnly && it.headline }.sortedBy { it.firstIndex }
+                    .take(TopStories.CARD_MAX).takeIf { it.size >= TopStories.CARD_MIN }.orEmpty()
+            }
+            val kept = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Card, Boolean>()).apply { addAll(reserved) }
+            pool = all.filter { it !in kept }.sortedByDescending { it.score }.toMutableList()
+            topPool = ArrayList()
+        } else {
+            pool = all.filter { !it.poolOnly }.sortedByDescending { it.score }.toMutableList()
+            // Top stories on their own only explore (or make the Top stories card); never ordinary cards.
+            topPool = all.filter { it.poolOnly }.sortedByDescending { it.score }.toMutableList()
+        }
         val explore = scorer.explores && pool.size >= Exploration.MIN_CARDS
-        val ranked = arrange(pool, siblings, cards, explore, scorer.rotation, topPool).take(MAX_ITEMS).map { card ->
+        val ranked = arrange(pool, siblings, cards, explore, scorer.rotation, topPool, scorer.exploreEvery).take(MAX_ITEMS).map { card ->
             val lead = card.members.first().first
             val seen = HashSet<String>()
             seen += dupKey(lead)
@@ -185,7 +208,7 @@ object FeedRanker {
             FeedCluster(lead, others, exploring = card.exploring?.let { lead.topic.trim() })
         }
         if (!topStoriesCard || ranked.isEmpty()) return ranked
-        val card = topStoriesCard(topPool) ?: return ranked
+        val card = topStoriesCard(if (topStoriesInFeed) reserved else topPool) ?: return ranked
         return ranked.toMutableList().apply { add(TopStories.CARD_POSITION.coerceAtMost(size), card) }
     }
 
@@ -211,7 +234,7 @@ object FeedRanker {
 
     /**
      * A specialist for a card about [topic]: a publication you added or ship (RSS, not a Google
-     * News search) whose own topic is the card's, so BBC Sport · Formula 1 leads a Formula 1 story
+     * News search) whose own topic is the card's, so BBC News · Science leads a Science story
      * over a general news site carrying the same story.
      */
     private fun specialist(item: FeedItem, topic: String): Int =
@@ -220,7 +243,7 @@ object FeedRanker {
     /**
      * What the learning knows about [item]: its feed topic, source and outlet, and up to
      * [StoryKeys.MAX_ENTITIES] entity phrases (those in the headline first), minus the words of its
-     * topic (a story from the Tottenham feed isn't "about Tottenham" for that reason alone).
+     * topic (a story from the Climate feed isn't "about climate" for that reason alone).
      * [phrases] from the last clustering when null.
      */
     fun storyKeys(item: FeedItem, phrases: List<Set<String>>? = null, sourceLabel: String? = null): StoryKeys {
@@ -279,7 +302,7 @@ object FeedRanker {
      * Greedy, best first: skip a card whose entity already has [ENTITY_CAP] cards in the first
      * [SATURATION_WINDOW], and a card whose topic the previous two cards share, when another card fits.
      * A card placed takes in the clusters it was kept apart from only by the size cap. With
-     * [explore], every [Exploration.EVERY]th place goes to the best explorable card of the next topic
+     * [explore], every [every]th place ([Exploration.every]) goes to the best explorable card of the next topic
      * in today's rotation that fits those same rules, when there is one.
      */
     private fun arrange(
@@ -289,6 +312,7 @@ object FeedRanker {
         explore: Boolean = false,
         rotation: Int = 0,
         topPool: MutableList<Card> = ArrayList(),
+        every: Int = Exploration.EVERY,
     ): List<Card> {
         val out = ArrayList<Card>(pool.size)
         val entityCount = HashMap<String, Int>()
@@ -301,7 +325,7 @@ object FeedRanker {
             fun topicOk(c: Card) = blockedTopic == null || c.members.first().first.topic.lowercase() != blockedTopic
             fun entityOk(c: Card) = !saturating || c.entities.none { (entityCount[it] ?: 0) >= ENTITY_CAP }
             var picked: Card? = null
-            if (explore && Exploration.isSlot(out.size)) {
+            if (explore && Exploration.isSlot(out.size, every)) {
                 // Top stories first (they are from outside your sources), then your own sources' stories.
                 fun fits(c: Card) = c.explorable && topicOk(c) && entityOk(c)
                 val candidates = topPool.filter(::fits).sortedByDescending { it.quality } +

@@ -177,7 +177,7 @@
     <string name="setup_welcome_free">Grátis</string>
     <string name="setup_welcome_free_description">Só fontes gratuitas: tópicos do Google News e as publicações que você escolher.</string>
     <string name="setup_topics_title">Tópicos e publicações</string>
-    <string name="setup_topics_description">Siga os tópicos que te interessam e escolha publicações. O feed aprende o resto enquanto você lê.</string>
+    <string name="setup_topics_description">Escolha alguns tópicos gerais para começar, ou nenhum: seu primeiro feed são as principais notícias de hoje na sua região. O feed aprende o resto enquanto você lê.</string>
     <string name="setup_topics_more">Adicione o feed RSS de qualquer site depois em Configurações › Seu feed.</string>
     <string name="setup_strip_title">A faixa superior</string>
     <string name="setup_strip_description">Pequenos indicadores acima das notícias: placares de futebol ao vivo, Fórmula 1 e o tempo. Ative os que quiser.</string>

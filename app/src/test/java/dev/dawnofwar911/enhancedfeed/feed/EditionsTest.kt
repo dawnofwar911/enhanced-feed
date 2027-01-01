@@ -43,16 +43,16 @@ class EditionsTest {
     }
 
     @Test
-    fun legacyEditionKeepsTheExistingList() {
-        // The UK list is what installs from before editions have (ids and Google News URLs), plus the
-        // Film & TV and Gaming built-ins, which ship switched off.
+    fun ukListIsThePublicationCatalogue() {
+        // Jan 2027: only publications ship (no built-in Google News topics), all switched off.
         val uk = FeedDefaults.sources(Edition.UK)
         assertEquals(FeedDefaults.sources(), uk)
-        assertTrue(uk.first { it.id == "gnews:formula 1" }.url.endsWith("&hl=en-GB&gl=GB&ceid=GB:en"))
+        assertTrue(uk.none { it.kind == FeedSource.Kind.GOOGLE_NEWS })
+        assertTrue(uk.none { it.enabled })
         assertTrue(uk.any { it.title == "BBC News" })
         assertFalse(uk.any { it.title == "NPR News" || it.title == "tagesschau" })
-        assertEquals(34, uk.size)
-        assertEquals(18, uk.count { it.id !in FILM_GAMING_IDS })
+        assertEquals(20, uk.size)
+        assertEquals(6, uk.count { it.id !in FILM_GAMING_IDS })
     }
 
     @Test
@@ -60,17 +60,6 @@ class EditionsTest {
         val uk = FeedDefaults.sources(Edition.UK)
         val us = FeedDefaults.sources(Edition.US)
         val de = FeedDefaults.sources(Edition.DE)
-        // Google News topics in every edition, searched in it, switched off (suggestions).
-        for ((e, list) in listOf(Edition.UK to uk, Edition.US to us, Edition.DE to de)) {
-            for (name in listOf("Film & TV", "Gaming")) {
-                val t = list.first { it.id == "gnews:" + name.lowercase() }
-                assertEquals(FeedSource.Kind.GOOGLE_NEWS, t.kind)
-                assertTrue(t.builtIn)
-                assertFalse("$name off in $e", t.enabled)
-                assertTrue(t.url.endsWith(e.googleNewsParams))
-            }
-        }
-        assertTrue(uk.first { it.id == "gnews:film & tv" }.url.contains("q=Film+%26+TV&"))
         // Every Film & TV and Gaming publication is off, counts towards its topic.
         val filmTv = uk.filter { it.kind == FeedSource.Kind.RSS && it.topic == FeedDefaults.FILM_TV }
         val gaming = uk.filter { it.kind == FeedSource.Kind.RSS && it.topic == FeedDefaults.GAMING }
@@ -99,12 +88,11 @@ class EditionsTest {
     }
 
     @Test
-    fun filmTvAndGamingArePresetSuggestions() {
-        assertTrue("Film & TV" in FeedDefaults.PRESET_TOPICS)
-        assertTrue("Gaming" in FeedDefaults.PRESET_TOPICS)
+    fun presetSuggestionsAreBroadAndNothingIsFollowed() {
+        assertEquals(listOf("World news", "Business", "Technology", "Science", "Sport", "Entertainment", "Health"), FeedDefaults.PRESET_TOPICS)
         val chips = TopicChips.split(FeedDefaults.sources(Edition.UK), FeedDefaults.PRESET_TOPICS)
-        assertTrue(chips.suggested.containsAll(listOf("Film & TV", "Gaming")))
-        assertFalse(chips.following.any { it.query == "Film & TV" || it.query == "Gaming" })
+        assertEquals(FeedDefaults.PRESET_TOPICS, chips.suggested)
+        assertTrue(chips.following.isEmpty())
     }
 
     private companion object {
@@ -122,18 +110,20 @@ class EditionsTest {
             assertTrue("$e has The Verge", list.any { it.title == "The Verge" })
             assertTrue("$e has a regional publication", list.any { FeedDefaults.regionsOf(it.id)?.contains(e) == true })
             assertEquals("$e ids unique", list.size, list.map { it.id }.toSet().size)
-            list.filter { it.kind == FeedSource.Kind.GOOGLE_NEWS }.forEach { assertTrue(it.url.endsWith(e.googleNewsParams)) }
+            assertTrue("$e ships nothing switched on", list.none { it.enabled })
         }
     }
 
     @Test
     fun switchingMovesTopicsReplacesRegionalBuiltInsAndKeepsYours() {
         val mine = FeedSource.rss("https://example.com/feed", "Mine", "Stuff", null)
-        val myTopic = FeedSource.googleNews("Godot Engine")
+        val myTopic = FeedSource.googleNews("Climate")
         val ukDisabledVerge = FeedDefaults.sources(Edition.UK).map { if (it.title == "The Verge") it.copy(enabled = false) else it }
         val de = Edition.switch(ukDisabledVerge + mine + myTopic, Edition.DE)
         assertFalse(de.any { it.title == "BBC News" })
-        assertTrue(de.any { it.title == "tagesschau" && it.enabled })
+        // A new edition's built-ins arrive as shipped: switched off (the old defaults had them on).
+        assertTrue(de.any { it.title == "tagesschau" && !it.enabled })
+        assertTrue(Edition.switch(ukDisabledVerge, Edition.DE, FeedDefaults::legacySources).any { it.title == "tagesschau" && it.enabled })
         assertTrue(de.contains(mine))
         assertTrue(de.first { it.id == myTopic.id }.url.endsWith(Edition.DE.googleNewsParams))
         assertFalse("your choice on an international built-in stays", de.first { it.title == "The Verge" }.enabled)
@@ -141,7 +131,7 @@ class EditionsTest {
         val back = Edition.switch(de, Edition.UK)
         assertTrue(back.any { it.title == "BBC News" })
         assertFalse(back.any { it.title == "tagesschau" })
-        assertTrue(back.first { it.id == "gnews:formula 1" }.url.endsWith(Edition.UK.googleNewsParams))
+        assertTrue(back.first { it.id == myTopic.id }.url.endsWith(Edition.UK.googleNewsParams))
     }
 
     @Test

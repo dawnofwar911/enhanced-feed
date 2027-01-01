@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories_feed">Principais notícias no seu feed</string>
+    <string name="settings_top_stories_feed_description">Manchetes e seções do Google Notícias se misturam aos seus tópicos como notícias comuns, ordenadas pelo que você lê. Desativado: servem só para explorar e para o cartão de principais notícias</string>
+    <string name="reading_auto_add">Adicionar pelo que você lê</string>
+    <string name="reading_auto_add_description">Tópicos e publicações que você lê com frequência são adicionados para você, no máximo um de cada por dia, marcados como “Adicionado pelo que você lê”. Depois de 10, ou com isto desativado, eles são sugeridos</string>
+    <string name="reading_added_topic">%1$s adicionado aos seus tópicos</string>
+    <string name="reading_added_publication">%1$s adicionado às suas publicações</string>
+    <string name="reading_suggest_topic">Você lê muito sobre %1$s. Adicionar como tópico?</string>
+    <string name="reading_suggest_publication">Você lê muito %1$s. Adicionar às suas publicações?</string>
+    <string name="reading_add">Adicionar</string>
+    <string name="reading_not_now">Agora não</string>
+    <string name="reading_never">Nunca</string>
+    <string name="reading_from_your_reading">Pelo que você lê</string>
+    <string name="reading_added_from">Adicionado pelo que você lê</string>
+    <string name="reading_more_options">Mais opções</string>
+    <string name="reading_suggestions_search">Tópicos e publicações que você lê muito, para adicionar ou dispensar</string>
+</resources>

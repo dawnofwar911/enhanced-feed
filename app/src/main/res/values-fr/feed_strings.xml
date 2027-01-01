@@ -47,7 +47,7 @@
     <string name="fold_feed_topics_heading">Sujets</string>
     <string name="fold_feed_topics_description">Chaque sujet est une recherche Google News. Touchez une suggestion pour la suivre, ou un sujet suivi pour arrêter.</string>
     <string name="fold_feed_add_topic">Ajouter un sujet</string>
-    <string name="fold_feed_add_topic_hint">ex. Formule 1, Godot, Sciences</string>
+    <string name="fold_feed_add_topic_hint">ex. Climat, Basket, Sciences</string>
     <string name="fold_feed_add_feed">Ajouter un flux par URL</string>
     <string name="fold_feed_add_feed_hint">https://example.com/rss.xml</string>
     <string name="fold_feed_add">Ajouter</string>

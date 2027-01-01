@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories_feed">Les titres à la une dans votre fil</string>
+    <string name="settings_top_stories_feed_description">Les titres et rubriques de Google Actualités se mêlent à vos sujets comme des articles ordinaires, classés selon ce que vous lisez. Désactivé : ils servent seulement à explorer et à la carte À la une</string>
+    <string name="reading_auto_add">Ajouter d’après vos lectures</string>
+    <string name="reading_auto_add_description">Les sujets et publications que vous lisez souvent sont ajoutés pour vous, au plus un de chaque par jour, marqués « Ajouté d’après vos lectures ». Après 10, ou si cette option est désactivée, ils sont suggérés à la place</string>
+    <string name="reading_added_topic">%1$s ajouté à vos sujets</string>
+    <string name="reading_added_publication">%1$s ajouté à vos publications</string>
+    <string name="reading_suggest_topic">Vous lisez beaucoup sur %1$s. L’ajouter comme sujet ?</string>
+    <string name="reading_suggest_publication">Vous lisez souvent %1$s. L’ajouter à vos publications ?</string>
+    <string name="reading_add">Ajouter</string>
+    <string name="reading_not_now">Pas maintenant</string>
+    <string name="reading_never">Jamais</string>
+    <string name="reading_from_your_reading">D’après vos lectures</string>
+    <string name="reading_added_from">Ajouté d’après vos lectures</string>
+    <string name="reading_more_options">Plus d’options</string>
+    <string name="reading_suggestions_search">Sujets et publications que vous lisez souvent, à ajouter ou à écarter</string>
+</resources>

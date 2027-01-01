@@ -83,6 +83,34 @@ class TopStoriesTest {
         assertEquals(16 + ranked.count { TopStories.isPool(it.lead.sourceId) }, ranked.size)
     }
 
+    @Test fun aColdStartFeedIsTopStoriesAlone() {
+        // A new install follows nothing: with Top stories in the feed, its headlines and sections are the feed.
+        val sections = (0 until 6).map { item("sec$it", distinct(300 + it), 1.0 + it * 0.2, "Business", source = "top:business", google = true) }
+        val ranked = FeedRanker.rank(top(6) + sections, InterestModel().scorer(now), emptySet(), now, topStoriesInFeed = true)
+        assertEquals(12, ranked.size)
+        assertTrue(ranked.all { TopStories.isPool(it.lead.sourceId) })
+        // Without it, top stories alone never make the feed.
+        assertTrue(FeedRanker.rank(top(6) + sections, InterestModel().scorer(now), emptySet(), now).isEmpty())
+    }
+
+    @Test fun inTheFeedTheCardKeepsTheBiggestHeadlines() {
+        val ranked = FeedRanker.rank(own() + top(8), model().scorer(now, explore = false), emptySet(), now, topStoriesCard = true, topStoriesInFeed = true)
+        val card = ranked[TopStories.CARD_POSITION]
+        assertTrue(card.topStories)
+        assertEquals((0 until TopStories.CARD_MAX).map { "top$it" }, card.items.map { it.id })
+        // The rest rank as ordinary cards, not marked as exploring, and nothing shows twice.
+        val ordinary = ranked.filter { !it.topStories && TopStories.isPool(it.lead.sourceId) }
+        assertEquals(listOf("top5", "top6", "top7"), ordinary.map { it.lead.id }.sorted())
+        assertTrue(ordinary.all { it.exploring == null })
+        assertEquals(16 + 3 + 1, ranked.size)
+    }
+
+    @Test fun explorationComesMoreOftenWhileTheLearningIsNew() {
+        val ranked = FeedRanker.rank(own() + top(6), model().scorer(now, exploreEvery = 5), emptySet(), now)
+        assertTrue(TopStories.isPool(ranked[4].lead.sourceId))
+        assertNotNull(ranked[4].exploring)
+    }
+
     @Test fun withoutExplorationTopStoriesStayOut() {
         // v1 weights don't explore: top stories alone never make a card.
         val ranked = FeedRanker.rank(own() + top(6), emptyMap(), emptySet(), now)

@@ -20,7 +20,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The neutral starter set, and that an update doesn't switch new built-ins on for an existing feed. */
+/**
+ * Cold start (Jan 2027, docs/LEARNING.md): a new install follows nothing and nothing personal
+ * ships; an install from before keeps its old defaults.
+ */
 class FeedDefaultsTest {
     @Test
     fun starterSetHasNoDuplicatesAndAddedIdsAreInIt() {
@@ -39,21 +42,59 @@ class FeedDefaultsTest {
     }
 
     @Test
-    fun aNewInstallStartsNeutral() {
-        // Jan 2027: no personal topics on by default; they are suggestions in setup and Topics.
+    fun aNewInstallFollowsNothing() {
         for (edition in Edition.entries) {
             val sources = FeedDefaults.sources(edition)
-            val topics = sources.filter { it.kind == FeedSource.Kind.GOOGLE_NEWS }
-            assertTrue(topics.isNotEmpty())
-            assertTrue("$edition topics ship off", topics.none { it.enabled })
-            val niche = setOf("Formula 1", "Game development", "Cars", "Android", "Electric cars")
-            assertTrue("$edition niche publications ship off", sources.none { it.enabled && it.topic in niche })
-            // Something general is still on, besides Top stories.
-            assertTrue("$edition has a publication on", sources.any { it.enabled && it.kind == FeedSource.Kind.RSS })
+            // No Google News topic ships; every publication is a suggestion, switched off.
+            assertTrue("$edition ships no topics", sources.none { it.kind == FeedSource.Kind.GOOGLE_NEWS })
+            assertTrue("$edition ships nothing on", sources.none { it.enabled })
+            assertTrue(sources.none { it.fromReading != null })
         }
-        // The topics are offered as chips in first-run setup (suggestions).
+        // The niche picks of the old catalogue are gone from it.
+        val niche = setOf("Formula 1", "Game development", "Cars", "Android", "Electric cars")
+        assertTrue(Edition.entries.flatMap { FeedDefaults.sources(it) }.none { it.topic in niche })
+        // Setup offers only broad topics, none followed.
         val chips = TopicChips.split(FeedDefaults.sources(Edition.UK), FeedDefaults.PRESET_TOPICS)
         assertTrue(chips.following.isEmpty())
-        assertTrue(chips.suggested.containsAll(listOf("Formula 1", "Premier League", "Game development", "Electric cars", "Android")))
+        assertEquals(FeedDefaults.PRESET_TOPICS, chips.suggested)
+        assertTrue(FeedDefaults.PRESET_TOPICS.none { it in niche || it == "Premier League" })
+    }
+
+    @Test
+    fun anOlderInstallKeepsItsOldStarterSet() {
+        val legacy = FeedDefaults.legacySources(Edition.UK)
+        assertEquals(FeedDefaults.sources(Edition.UK).map { it.id }, legacy.map { it.id })
+        val on = legacy.filter { it.enabled }.map { it.title }
+        assertEquals(listOf("BBC News", "BBC Sport · Football", "BBC News · Technology", "BBC News · Science", "The Verge", "Ars Technica"), on)
+        assertTrue(FeedDefaults.legacySources(Edition.DE).any { it.title == "tagesschau" && it.enabled })
+        // Film & TV and Gaming were off in the old defaults too.
+        assertTrue(legacy.none { it.enabled && (it.topic == FeedDefaults.FILM_TV || it.topic == FeedDefaults.GAMING) })
+    }
+
+    @Test
+    fun retiredBuiltInsKeepTheirRegionsAndCountAsKnown() {
+        val f1 = "rss:https://feeds.bbci.co.uk/sport/formula1/rss.xml"
+        assertEquals(setOf(Edition.UK), FeedDefaults.regionsOf(f1))
+        assertFalse(FeedDefaults.availableIn(f1, Edition.US))
+        assertTrue(f1 in FeedDefaults.ALL_IDS)
+    }
+
+    @Test
+    fun defaultsGenerationIsDecidedOnce() {
+        assertEquals(DefaultsGen.NEUTRAL, DefaultsGen.decide(null, hadFeedData = false))
+        assertEquals(DefaultsGen.LEGACY, DefaultsGen.decide(null, hadFeedData = true))
+        // Once stored, it never changes (a new install's own data doesn't make it "existing").
+        assertEquals(DefaultsGen.NEUTRAL, DefaultsGen.decide(2, hadFeedData = true))
+        assertEquals(DefaultsGen.LEGACY, DefaultsGen.decide(1, hadFeedData = false))
+        assertEquals(DefaultsGen.NEUTRAL, DefaultsGen.decide(99, hadFeedData = false))
+    }
+
+    @Test
+    fun fromReadingSurvivesJson() {
+        val s = FeedSource.googleNews("Lunar missions").copy(fromReading = "ph:lunar missions")
+        assertEquals(s, FeedSource.fromJson(s.toJson()))
+        val plain = FeedSource.googleNews("Climate")
+        assertFalse(plain.toJson().has("fromReading"))
+        assertEquals(plain, FeedSource.fromJson(plain.toJson()))
     }
 }
