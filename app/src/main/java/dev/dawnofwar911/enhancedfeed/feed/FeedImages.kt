@@ -21,6 +21,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import coil.imageLoader
+import dev.dawnofwar911.enhancedfeed.BuildConfig
 import coil.request.ImageRequest
 import coil.size.Precision
 import java.io.File
@@ -37,7 +38,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -50,20 +55,26 @@ import org.json.JSONObject
  *   carry the publisher URL inside the base64 id, which is decoded locally; newer ones need the
  *   same batchexecute lookup news.google.com makes in the browser (the page that holds its
  *   signature is ~600 KB and the signature sits near the end, so the page is read to the end).
- *   Then the publisher's og:image. The lookup runs one at a time, [GNEWS_GAP_MS] apart, at most
- *   [GNEWS_PER_HOUR] per hour, and stops for 6 h after Google refuses one (HTTP 429 or its "sorry"
- *   page), so the phone never hammers Google. Google's cookie-consent page (EU and UK) would stand
+ *   Then the publisher's og:image. The lookup has its own lane ([resolveGoogle]): one at a time,
+ *   [GNEWS_GAP_MS] apart, at most [GNEWS_PER_HOUR] per hour and [GNEWS_MAX_QUEUED] waiting, and it
+ *   never holds the shared [gate], so a slow Google lookup can't keep RSS stories from their
+ *   pictures (1.1.1 held the gate while it queued, and cards gave up waiting and showed as text).
+ *   After Google refuses one (HTTP 429 or its "sorry" page) lookups pause, 15 min at first and
+ *   doubling to 6 h while refusals continue. Google's cookie-consent page (EU and UK) would stand
  *   in for the article, so Google requests carry the consent cookies that skip it.
  *   The publisher URL is kept on disk per id ([GoogleNewsLinks.LinkCache]): the story then opens,
- *   shares and shows its favicon from the publisher's site.
+ *   shares and shows its favicon from the publisher's site. A failed lookup waits with backoff and
+ *   is tried again; it is never cached for good.
  *
  * - RSS stories whose feed picture is small or of unknown width ([PictureSize.wantsUpgrade]): the
  *   article's own og:image when it is bigger ([upgrade]), read in the same `<head>` fetch with its
  *   width and `max-image-preview`, which decide whether the card gets the large or the thumbnail
  *   layout ([PictureSize]).
  *
- * Results are cached on disk per story (= per link), "no picture" too, except a Google News
- * lookup that failed before reaching the publisher, which is retried after half an hour.
+ * Results are cached on disk per story (= per link), "no picture" too when the page was read and
+ * had none. A lookup that failed (network, a refused or broken page, Google) is retried later with
+ * backoff ([storyRetry]). Every outcome, skips included, is counted for the diagnostics header
+ * ([PictureHealth], [healthLines]), so a report says what happened without logcat.
  */
 object FeedImages {
     private const val TAG = "FeedImages"
@@ -72,12 +83,16 @@ object FeedImages {
     private const val MAX_GNEWS_PAGE = 2 * 1024 * 1024
     private const val GNEWS_PER_HOUR = 30
     private const val GNEWS_GAP_MS = 1_500L
-    private const val GNEWS_RETRY_MS = 2 * 60 * 60_000L
+    private const val GNEWS_MAX_QUEUED = 2
+    private const val GNEWS_RETRY_MS = 15 * 60_000L
+    private const val GNEWS_RETRY_MAX_MS = 12 * 60 * 60_000L
+    private const val GNEWS_PAUSE_MIN_MS = 15 * 60_000L
 
     /** Consent cookies that skip consent.google.com, so Google News's article pages answer directly. */
     private const val GOOGLE_CONSENT = "SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg; CONSENT=PENDING+987"
     private const val GNEWS_PAUSE_MS = 6 * 60 * 60_000L
-    private const val RETRY_MS = 30 * 60_000L
+    private const val RETRY_MS = 10 * 60_000L
+    private const val RETRY_MAX_MS = 6 * 60 * 60_000L
     private const val MAX_CACHE = 600
     private const val NONE = ""
 
@@ -94,12 +109,22 @@ object FeedImages {
     private val sizes = ConcurrentHashMap<String, String>()
 
     /** Publisher URLs behind Google News links, per article id, on disk ([GoogleNewsLinks.LinkCache]). */
-    private val links = GoogleNewsLinks.LinkCache(retryMs = GNEWS_RETRY_MS)
-    private val gnewsLock = Any()
+    private val links = GoogleNewsLinks.LinkCache(retryMs = GNEWS_RETRY_MS, maxRetryMs = GNEWS_RETRY_MAX_MS)
+    private val gnewsLane = Mutex()
+    private val gnewsQueued = AtomicInteger(0)
     @Volatile private var lastGnewsAt = 0L
+    @Volatile private var gnewsRefusals = 0
 
-    /** Google News lookups that failed this session, by story id, with when. */
-    private val failedAt = ConcurrentHashMap<String, Long>()
+    /** Stories whose lookup failed (not "no picture": the page or Google couldn't be read), retried with backoff. */
+    private val storyRetry = PictureHealth.Backoff(RETRY_MS, RETRY_MAX_MS)
+
+    /** What happened to lookups, for the diagnostics header; on disk ([statsFile]). */
+    val stats = PictureHealth.Stats()
+
+    /** The cards' lead stories as last ranked ([noteShown]), for the coverage line. */
+    @Volatile private var shown: List<FeedItem> = emptyList()
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val persisting = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var loaded = false
     @Volatile private var dirty = 0
 
@@ -134,6 +159,8 @@ object FeedImages {
         // A small feed picture: the article's bigger one is looked up first (resolve).
         val known = if (mayUpgrade(context, item)) null else bestUrl(context, item)
         if (known == NONE || (known == null && !mayFind(context, item) && !mayUpgrade(context, item))) {
+            // Say why in the diagnostics: a lookup that never starts logs nothing (once per story).
+            if (known == null) noteSkippedOnce(item)
             markSettled(item.id)
             return
         }
@@ -158,6 +185,22 @@ object FeedImages {
                 markSettled(item.id)
             }
         }
+    }
+
+    /** Stories whose skipped lookup is already counted this session. */
+    private val skipNoted = ConcurrentHashMap.newKeySet<String>()
+
+    private fun noteSkippedOnce(item: FeedItem) {
+        if (!skipNoted.add(item.id)) return
+        val now = System.currentTimeMillis()
+        val why = when {
+            !storyRetry.due(item.id, now) -> PictureHealth.Skip.BACKOFF
+            !item.fromGoogleNews -> return
+            GoogleNewsLinks.articleId(item.link)?.let { links.lookup(it, now) } == GoogleNewsLinks.LinkCache.Answer.Failed -> PictureHealth.Skip.BACKOFF
+            gnewsQueued.get() >= GNEWS_MAX_QUEUED + 1 && skipReason() == null -> PictureHealth.Skip.QUEUE_FULL
+            else -> skipReason() ?: return
+        }
+        stats.skipped(why)
     }
 
     private fun markSettled(id: String) {
@@ -230,14 +273,14 @@ object FeedImages {
         if (item.imageUrl != null) return false
         ensureLoaded(context)
         if (cache.containsKey(item.id)) return false
+        val now = System.currentTimeMillis()
+        if (!storyRetry.due(item.id, now)) return false
         if (!item.fromGoogleNews) return true
-        val failed = failedAt[item.id]
-        if (failed != null && System.currentTimeMillis() - failed < RETRY_MS) return false
         val id = GoogleNewsLinks.articleId(item.link) ?: return !GoogleNewsLinks.isGoogleNews(item.link)
-        return when (links.lookup(id, System.currentTimeMillis())) {
+        return when (links.lookup(id, now)) {
             is GoogleNewsLinks.LinkCache.Answer.Hit -> true
             GoogleNewsLinks.LinkCache.Answer.Failed -> false
-            GoogleNewsLinks.LinkCache.Answer.Miss -> GoogleNewsLinks.oldStyleUrl(id) != null || !gnewsLimited()
+            GoogleNewsLinks.LinkCache.Answer.Miss -> GoogleNewsLinks.oldStyleUrl(id) != null || (!gnewsLimited() && gnewsQueued.get() < GNEWS_MAX_QUEUED + 1)
         }
     }
 
@@ -261,33 +304,56 @@ object FeedImages {
         if (item.imageUrl != null) return if (mayUpgrade(context, item)) upgrade(context, item) else bestUrl(context, item)
         ensureLoaded(context)
         cache[item.id]?.let { return it.ifEmpty { null } }
+        if (!storyRetry.due(item.id, System.currentTimeMillis())) return null
+        // A Google News story first needs its publisher's URL, in its own lane (never holding the gate).
+        val article = if (item.fromGoogleNews) {
+            when (val g = resolveGoogle(item.link)) {
+                is GoogleAnswer.Found -> g.url
+                GoogleAnswer.Skipped -> return null
+                GoogleAnswer.Failed -> {
+                    storyRetry.fail(item.id, System.currentTimeMillis())
+                    persistSoon(context)
+                    return null
+                }
+            }
+        } else {
+            item.link
+        }
         return gate.withPermit {
             cache[item.id]?.let { return@withPermit it.ifEmpty { null } }
-            var article: String? = null
-            var head: PictureSize.Head? = null
-            val found = try {
-                withContext(Dispatchers.IO) {
-                    article = if (item.fromGoogleNews) decodeGoogleNews(item.link) else item.link
-                    article?.let { a -> pageHead(a).also { head = it }.image }
-                }
+            val head = try {
+                withContext(Dispatchers.IO) { pageHead(article) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.d(TAG, "image lookup failed: ${e.javaClass.simpleName}")
-                null
-            }
-            val publisherUrl = article
-            // A Google News story whose publisher was never reached is retried later; anything else is final.
-            if (found != null || !item.fromGoogleNews || publisherUrl != null) {
-                cache[item.id] = found ?: NONE
-                if (found != null) noteSize(context, item.id, PictureSize.pick(null, null, head ?: PictureSize.Head(found, null, null)).large, null)
+                // Not "no picture": the page couldn't be read now. Tried again later, with backoff.
+                val wait = storyRetry.fail(item.id, System.currentTimeMillis())
+                stats.pageError(System.currentTimeMillis(), "${hostOf(article)} ${PictureHealth.reason(e)}")
+                Log.d(TAG, "picture page failed (${hostOf(article)}): ${PictureHealth.reason(e)}, retry in ${wait / 60_000} min")
                 persistSoon(context)
+                return@withPermit null
+            }
+            storyRetry.clear(item.id)
+            val found = head.image
+            cache[item.id] = found ?: NONE
+            if (found != null) {
+                stats.pageFound()
+                noteSize(context, item.id, PictureSize.pick(null, null, head).large, null)
             } else {
-                failedAt[item.id] = System.currentTimeMillis()
-                persistSoon(context)
+                stats.pageNone()
             }
+            persistSoon(context)
             found
         }
+    }
+
+    private fun hostOf(url: String): String = runCatching { URL(url).host }.getOrNull() ?: "?"
+
+    private sealed interface GoogleAnswer {
+        data class Found(val url: String) : GoogleAnswer
+        /** Not asked now (paused, capped, queue full, waiting after a failure): no failure noted. */
+        data object Skipped : GoogleAnswer
+        data object Failed : GoogleAnswer
     }
 
     /**
@@ -314,59 +380,108 @@ object FeedImages {
         }
     }
 
-    private fun gnewsLimited(): Boolean {
-        val now = System.currentTimeMillis()
-        if (now < gnewsPausedUntil) return true
-        synchronized(gnewsCalls) {
-            while (gnewsCalls.isNotEmpty() && now - gnewsCalls.first() > 3_600_000L) gnewsCalls.removeFirst()
-            return gnewsCalls.size >= GNEWS_PER_HOUR
-        }
-    }
+    private fun gnewsLimited(): Boolean = skipReason() != null
 
     /**
-     * The publisher URL behind a news.google.com/rss/articles/… link, or null (kept per id on disk,
-     * failures too for [GNEWS_RETRY_MS]). A non-Google link is its own article.
+     * The publisher URL behind a news.google.com/rss/articles/… link (kept per id on disk; a
+     * failure waits with backoff). A non-Google link is its own article. Every outcome is counted
+     * in [stats], skips too, so "nothing in logcat" still shows up in the diagnostics header.
      */
-    private fun decodeGoogleNews(link: String): String? {
-        if (!GoogleNewsLinks.isGoogleNews(link)) return link
-        val id = GoogleNewsLinks.articleId(link) ?: return null
+    private suspend fun resolveGoogle(link: String): GoogleAnswer {
+        if (!GoogleNewsLinks.isGoogleNews(link)) return GoogleAnswer.Found(link)
+        val id = GoogleNewsLinks.articleId(link) ?: run {
+            stats.googleFailed(System.currentTimeMillis(), "no article id in the link")
+            return GoogleAnswer.Failed
+        }
         when (val known = links.lookup(id, System.currentTimeMillis())) {
-            is GoogleNewsLinks.LinkCache.Answer.Hit -> return known.url
-            GoogleNewsLinks.LinkCache.Answer.Failed -> return null
+            is GoogleNewsLinks.LinkCache.Answer.Hit -> {
+                stats.googleCached()
+                return GoogleAnswer.Found(known.url)
+            }
+            GoogleNewsLinks.LinkCache.Answer.Failed -> {
+                stats.skipped(PictureHealth.Skip.BACKOFF)
+                return GoogleAnswer.Skipped
+            }
             GoogleNewsLinks.LinkCache.Answer.Miss -> Unit
         }
-        GoogleNewsLinks.oldStyleUrl(id)?.let { return it }
-        // One lookup at a time, spaced out; a limit reached isn't a failure of this id.
-        synchronized(gnewsLock) {
-            links.lookup(id, System.currentTimeMillis()).let { if (it is GoogleNewsLinks.LinkCache.Answer.Hit) return it.url }
-            if (gnewsLimited()) return null
-            val wait = lastGnewsAt + GNEWS_GAP_MS - System.currentTimeMillis()
-            if (wait > 0) Thread.sleep(wait)
-            synchronized(gnewsCalls) { gnewsCalls.addLast(System.currentTimeMillis()) }
-            val url = try {
-                lookupGoogleNews(id)
-            } catch (e: RefusedException) {
-                gnewsPausedUntil = System.currentTimeMillis() + GNEWS_PAUSE_MS
-                Log.i(TAG, "Google News lookups paused: ${e.message}")
-                return null
-            } catch (e: IOException) {
-                Log.d(TAG, "Google News lookup failed: ${e.message}")
-                null
-            } finally {
-                lastGnewsAt = System.currentTimeMillis()
+        GoogleNewsLinks.oldStyleUrl(id)?.let {
+            stats.googleOldStyle()
+            links.put(id, it)
+            return GoogleAnswer.Found(it)
+        }
+        skipReason()?.let {
+            stats.skipped(it)
+            return GoogleAnswer.Skipped
+        }
+        if (gnewsQueued.incrementAndGet() > GNEWS_MAX_QUEUED + 1) {
+            gnewsQueued.decrementAndGet()
+            stats.skipped(PictureHealth.Skip.QUEUE_FULL)
+            return GoogleAnswer.Skipped
+        }
+        try {
+            // One lookup at a time, spaced out; suspends (no thread or gate held while it waits).
+            return gnewsLane.withLock {
+                (links.lookup(id, System.currentTimeMillis()) as? GoogleNewsLinks.LinkCache.Answer.Hit)?.let {
+                    stats.googleCached()
+                    return@withLock GoogleAnswer.Found(it.url)
+                }
+                skipReason()?.let {
+                    stats.skipped(it)
+                    return@withLock GoogleAnswer.Skipped
+                }
+                val wait = lastGnewsAt + GNEWS_GAP_MS - System.currentTimeMillis()
+                if (wait > 0) delay(wait)
+                synchronized(gnewsCalls) { gnewsCalls.addLast(System.currentTimeMillis()) }
+                try {
+                    val url = withContext(Dispatchers.IO) { lookupGoogleNews(id) }
+                    val now = System.currentTimeMillis()
+                    links.put(id, url)
+                    gnewsRefusals = 0
+                    stats.googleOk(now)
+                    GoogleAnswer.Found(url)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: RefusedException) {
+                    val now = System.currentTimeMillis()
+                    gnewsRefusals++
+                    val pause = (GNEWS_PAUSE_MIN_MS shl (gnewsRefusals - 1).coerceIn(0, 5)).coerceAtMost(GNEWS_PAUSE_MS)
+                    gnewsPausedUntil = now + pause
+                    stats.googleRefused(now, "${e.message}, lookups paused ${pause / 60_000} min")
+                    Log.i(TAG, "Google News lookups paused ${pause / 60_000} min: ${e.message}")
+                    GoogleAnswer.Skipped
+                } catch (e: Exception) {
+                    val now = System.currentTimeMillis()
+                    val retry = links.fail(id, now)
+                    stats.googleFailed(now, PictureHealth.reason(e))
+                    Log.d(TAG, "Google News lookup failed: ${PictureHealth.reason(e)}, retry in ${retry / 60_000} min")
+                    GoogleAnswer.Failed
+                } finally {
+                    lastGnewsAt = System.currentTimeMillis()
+                    linksDirty = true
+                }
             }
-            if (url != null) links.put(id, url) else links.fail(id, System.currentTimeMillis())
-            linksDirty = true
-            return url
+        } finally {
+            gnewsQueued.decrementAndGet()
         }
     }
 
-    /** The article page's signature, then batchexecute `Fbv4je` ([GoogleNewsLinks]). */
-    private fun lookupGoogleNews(id: String): String? {
+    /** Why a Google lookup can't run now, or null when it can. */
+    private fun skipReason(): PictureHealth.Skip? {
+        val now = System.currentTimeMillis()
+        if (now < gnewsPausedUntil) return PictureHealth.Skip.PAUSED
+        synchronized(gnewsCalls) {
+            while (gnewsCalls.isNotEmpty() && now - gnewsCalls.first() > 3_600_000L) gnewsCalls.removeFirst()
+            if (gnewsCalls.size >= GNEWS_PER_HOUR) return PictureHealth.Skip.HOURLY_CAP
+        }
+        return null
+    }
+
+    /** The article page's signature, then batchexecute `Fbv4je` ([GoogleNewsLinks]). Throws with the reason when it fails. */
+    private fun lookupGoogleNews(id: String): String {
         val page = http("https://news.google.com/rss/articles/$id", null, MAX_GNEWS_PAGE, stopAfter = "data-n-a-sg=")
-        val (ts, sig) = GoogleNewsLinks.signature(page) ?: return null
+        val (ts, sig) = GoogleNewsLinks.signature(page) ?: throw IOException("no signature on the article page (${page.length / 1024} KB read)")
         val response = http("https://news.google.com/_/DotsSplashUi/data/batchexecute", GoogleNewsLinks.batchBody(id, ts, sig), MAX_HTML)
-        return GoogleNewsLinks.parseBatch(response)
+        return GoogleNewsLinks.parseBatch(response) ?: throw IOException("batchexecute answered without a URL")
     }
 
     /** Google said no (429, 403 or its "sorry" page): back off. */
@@ -468,7 +583,11 @@ object FeedImages {
 
     private fun sizesFile(context: Context) = File(context.cacheDir, "fold_feed_image_sizes_v1.json")
 
+    // The file keeps its v1 name; its content is v2 (failures with backoff), and v1 failures are dropped on load.
     private fun linksFile(context: Context) = File(context.cacheDir, "fold_feed_gnews_links_v1.json")
+
+    /** The counters behind the diagnostics header's "pictures" lines; in filesDir so a cache clear keeps the evidence. */
+    private fun statsFile(context: Context) = File(context.filesDir, "feed_picture_stats_v1.json")
 
     @Volatile private var linksDirty = false
 
@@ -494,13 +613,30 @@ object FeedImages {
                 val f = linksFile(context)
                 if (f.exists()) links.fromJson(f.readText())
             }
+            runCatching {
+                val f = statsFile(context)
+                if (f.exists()) stats.fromJson(f.readText(), BuildConfig.VERSION_CODE)
+            }
+            if (stats.build != BuildConfig.VERSION_CODE || stats.since == 0L) {
+                stats.build = BuildConfig.VERSION_CODE
+                stats.since = System.currentTimeMillis()
+            }
             loaded = true
         }
     }
 
+    /** Writes the caches off the main thread, at most one write at a time (later changes ride on the next). */
     private fun persistSoon(context: Context) {
         if (++dirty % 5 != 0 && !linksDirty) return
-        persist(context)
+        if (!persisting.compareAndSet(false, true)) return
+        val app = context.applicationContext
+        ioScope.launch {
+            try {
+                persist(app)
+            } finally {
+                persisting.set(false)
+            }
+        }
     }
 
     fun persist(context: Context) {
@@ -519,5 +655,59 @@ object FeedImages {
             linksDirty = false
             linksFile(context).writeText(links.toJson())
         }
+        runCatching { statsFile(context).writeText(stats.toJson()) }
+    }
+
+    // ---- Diagnostics ----
+
+    /** The cards' lead stories after a rank, and how many Google stories borrowed a picture by headline. */
+    fun noteShown(leads: List<FeedItem>, borrowed: Int) {
+        shown = leads
+        stats.borrowed(borrowed)
+    }
+
+    /** A Google News feed (the stories, not a picture lookup) was refused with [code] (GlanceNet). */
+    fun noteFeedRefused(code: Int) {
+        stats.feedRefused(System.currentTimeMillis(), code)
+    }
+
+    /** The "pictures" lines of the diagnostics header (FeedDiagnostics). Never fails, never touches the network. */
+    fun healthLines(context: Context): List<String> {
+        ensureLoaded(context)
+        val now = System.currentTimeMillis()
+        val leads = shown
+        var withPicture = 0
+        var none = 0
+        var waiting = 0
+        var google = 0
+        var googleWith = 0
+        for (item in leads) {
+            val url = bestUrl(context, item)?.ifEmpty { null }
+            val has = url != null
+            when {
+                has -> withPicture++
+                mayFind(context, item) -> waiting++
+                else -> none++
+            }
+            if (item.fromGoogleNews) {
+                google++
+                if (has) googleWith++
+            }
+        }
+        val calls = synchronized(gnewsCalls) { gnewsCalls.count { now - it <= 3_600_000L } }
+        return PictureHealth.lines(
+            stats,
+            PictureHealth.Coverage(leads.size, withPicture, none, waiting, google, googleWith),
+            PictureHealth.Lane(
+                pausedUntil = gnewsPausedUntil,
+                callsLastHour = calls,
+                perHour = GNEWS_PER_HOUR,
+                queued = gnewsQueued.get(),
+                linksKnown = links.size(),
+                linksBackingOff = links.backingOff(),
+                storiesBackingOff = storyRetry.size(),
+            ),
+            now,
+        )
     }
 }

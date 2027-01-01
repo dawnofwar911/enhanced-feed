@@ -292,6 +292,8 @@ class FeedRepository private constructor(private val context: Context) {
                 _state.value = publish(ranked).copy(updatedAt = time, loaded = true)
             }
         }
+        // Google refusing a Google News feed shows in the diagnostics header's pictures lines.
+        GlanceNet.onRefused = { host, code -> if (GoogleNewsLinks.isGoogleNews("https://$host/")) FeedImages.noteFeedRefused(code) }
         // Pictures and article lookups ask for the edition's language (FeedImages).
         store.edition.onEach { FeedImages.acceptLanguage = it.acceptLanguage }.launchIn(scope)
         // Learning, hidden stories or Top stories changed: re-rank what we have.
@@ -339,6 +341,7 @@ class FeedRepository private constructor(private val context: Context) {
         // Google News stories without a picture borrow one (and the publisher's link) from a
         // publisher-feed story with the same headline, before any network (GoogleNewsLinks.borrow).
         val items = GoogleNewsLinks.borrow(fetched)
+        val borrowed = items.indices.count { i -> fetched[i].imageUrl == null && items[i].imageUrl != null }
         val enabled = store.sources.value.filter { it.enabled }.mapTo(HashSet()) { it.id }
         val top = store.topStories.value
         val now = System.currentTimeMillis()
@@ -347,7 +350,13 @@ class FeedRepository private constructor(private val context: Context) {
         val shown = items.filter {
             (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId))) && !MuteWords.mutes(muted, it.title, it.summary)
         }
-        val ranked = FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value, now, topStoriesCard = top && store.topStoriesCard.value)
+        // One story shows once: a repeat (same publisher article, or same headline) on a later card goes (StoryDedupe).
+        val ranked = StoryDedupe.cards(
+            FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value, now, topStoriesCard = top && store.topStoriesCard.value),
+            TopStories.CARD_MIN,
+            FeedImages::knownArticle,
+        )
+        FeedImages.noteShown(ranked.filter { !it.topStories }.map { it.lead }, borrowed)
         // The Top stories card isn't a story you've seen or not: it keeps its place among the new cards.
         val card = ranked.firstOrNull { it.topStories }
         return TopStories.place(FeedFreshness.order(if (card == null) ranked else ranked - card, seenAtView), card)

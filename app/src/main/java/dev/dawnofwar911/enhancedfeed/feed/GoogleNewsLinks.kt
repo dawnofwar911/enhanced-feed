@@ -33,8 +33,8 @@ import java.util.Base64
  * 3. Newer ids hold an opaque "AU_yqL…" token: the article page's signature and timestamp
  *    ([signature]) go to the public batchexecute call `Fbv4je` (`garturlreq`) that Google News's
  *    own web page makes ([batchBody]), which answers `garturlres` with the URL ([parseBatch]).
- * Answers are kept per id on disk ([LinkCache]), failures too for a while, so each id is looked up
- * once; a failure leaves the story as a text card.
+ * Answers are kept per id on disk ([LinkCache]); a failure waits with backoff and is tried again
+ * later (never cached for good), and meanwhile leaves the story as a text card.
  */
 object GoogleNewsLinks {
 
@@ -191,10 +191,17 @@ object GoogleNewsLinks {
     // ---- The per-id cache ----
 
     /**
-     * Publisher URLs per Google News id, with failed lookups remembered for [retryMs] so they are
-     * not asked again at once. [maxEntries] keeps the newest. Saved as JSON ([toJson]/[fromJson]).
+     * Publisher URLs per Google News id. A failed lookup is never final: the id waits [retryMs]
+     * after its first failure, twice that after the next, and so on up to [maxRetryMs]
+     * ([PictureHealth.Backoff]), then is asked again. [maxEntries] keeps the newest. Saved as JSON
+     * ([toJson]/[fromJson]); v1 files (1.1.1) held every failure for a fixed 2 h and their failures
+     * are dropped on load, so those stories are looked up again.
      */
-    class LinkCache(private val maxEntries: Int = 800, private val retryMs: Long = 6 * 60 * 60_000L) {
+    class LinkCache(
+        private val maxEntries: Int = 800,
+        private val retryMs: Long = 15 * 60_000L,
+        private val maxRetryMs: Long = 12 * 60 * 60_000L,
+    ) {
         sealed interface Answer {
             data class Hit(val url: String) : Answer
             /** Failed recently: show the text card, don't ask again yet. */
@@ -204,45 +211,50 @@ object GoogleNewsLinks {
         }
 
         private val urls = LinkedHashMap<String, String>()
-        private val failed = LinkedHashMap<String, Long>()
+        private val failed = PictureHealth.Backoff(retryMs, maxRetryMs, maxEntries)
 
         @Synchronized
         fun lookup(id: String, now: Long): Answer {
             urls[id]?.let { return Answer.Hit(it) }
-            val at = failed[id] ?: return Answer.Miss
-            return if (now - at < retryMs) Answer.Failed else Answer.Miss
+            return if (failed.due(id, now)) Answer.Miss else Answer.Failed
         }
 
         @Synchronized
         fun put(id: String, url: String) {
-            failed.remove(id)
+            failed.clear(id)
             urls.remove(id)
             urls[id] = url
             while (urls.size > maxEntries) urls.remove(urls.keys.first())
         }
 
+        /** Notes a failed lookup; returns how long the id now waits. */
         @Synchronized
-        fun fail(id: String, now: Long) {
-            if (urls.containsKey(id)) return
-            failed.remove(id)
-            failed[id] = now
-            while (failed.size > maxEntries) failed.remove(failed.keys.first())
+        fun fail(id: String, now: Long): Long {
+            if (urls.containsKey(id)) return 0L
+            return failed.fail(id, now)
         }
 
         @Synchronized
+        fun size(): Int = urls.size
+
+        @Synchronized
+        fun backingOff(): Int = failed.size()
+
+        @Synchronized
         fun toJson(): String = JSONObject()
-            .put("v", 1)
+            .put("v", 2)
             .put("urls", JSONObject().apply { urls.forEach { (k, v) -> put(k, v) } })
-            .put("failed", JSONObject().apply { failed.forEach { (k, v) -> put(k, v) } })
+            .put("failed", failed.toJson())
             .toString()
 
         /** Loads a saved cache; anything unreadable is ignored (the cache just starts empty). */
         @Synchronized
         fun fromJson(text: String) {
             val o = runCatching { JSONObject(text) }.getOrNull() ?: return
-            if (o.optInt("v") != 1) return
+            val v = o.optInt("v")
+            if (v != 1 && v != 2) return
             o.optJSONObject("urls")?.let { u -> u.keys().forEach { k -> u.optString(k).takeIf { it.startsWith("http") }?.let { urls[k] = it } } }
-            o.optJSONObject("failed")?.let { f -> f.keys().forEach { k -> failed[k] = f.optLong(k) } }
+            if (v == 2) failed.fromJson(o.optJSONObject("failed"))
         }
     }
 }
