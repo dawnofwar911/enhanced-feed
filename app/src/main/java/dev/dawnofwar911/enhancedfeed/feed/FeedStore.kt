@@ -213,6 +213,19 @@ class FeedStore private constructor(private val context: Context) {
 
     fun removeMutedWord(phrase: String) = saveMutedWords(MuteWords.remove(_mutedWords.value, phrase))
 
+    private val _matchReportsFollowedOnly = MutableStateFlow(prefs.getBoolean(KEY_MATCH_REPORTS, true))
+
+    /**
+     * Settings › Your feed › Match reports: only teams you follow (on by default, [MatchReports]):
+     * a football match report shows only when one of its teams is one you follow.
+     */
+    val matchReportsFollowedOnly: StateFlow<Boolean> = _matchReportsFollowedOnly.asStateFlow()
+
+    fun setMatchReportsFollowedOnly(on: Boolean) {
+        prefs.edit { putBoolean(KEY_MATCH_REPORTS, on) }
+        _matchReportsFollowedOnly.value = on
+    }
+
     private val _backupLinksOnly = MutableStateFlow(prefs.getString(KEY_BACKUP_SAVED, null) == "links")
 
     /** Settings › About › Backup & restore: saved stories go into a backup as links only. */
@@ -254,6 +267,7 @@ class FeedStore private constructor(private val context: Context) {
         _backgroundOpacity.value = prefs.getInt(KEY_BACKGROUND_OPACITY, -1)
         _units.value = loadUnits()
         _mutedWords.value = MuteWords.pruned(MuteWords.decode(prefs.getString(KEY_MUTED_WORDS, null)), System.currentTimeMillis())
+        _matchReportsFollowedOnly.value = prefs.getBoolean(KEY_MATCH_REPORTS, true)
     }
 
     /** Adds a backup's saved stories to the current ones ([Backup.mergeSaved]). */
@@ -705,6 +719,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_HAPTICS = "haptics"
         private const val KEY_TOP_STORIES = "top_stories"
         private const val KEY_TOP_STORIES_CARD = "top_stories_card"
+        private const val KEY_MATCH_REPORTS = "match_reports_followed_only"
         private const val KEY_TIME_FORMAT = "time_format"
         private const val KEY_TEMPERATURE_UNIT = "temperature_unit"
         private const val KEY_BACKUP_SAVED = "backup_saved_content"

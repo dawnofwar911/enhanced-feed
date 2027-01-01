@@ -24,7 +24,7 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
  * page and every stored key is covered).
  */
 enum class SettingsOption(val route: SettingsRoute, val keywords: String, val prefKeys: List<String> = emptyList()) {
-    // Your feed › Topics / Publications / Saved stories / Muted words
+    // Your feed › Topics / Publications / Saved stories / Muted words / Match reports
     TOPICS(SettingsRoute.TOPICS, "follow following suggested chips google news", listOf("sources")),
     ADD_TOPIC(SettingsRoute.TOPICS, "add topic search google news"),
     TOP_STORIES(SettingsRoute.TOPICS, "headlines top stories google news explore exploration discover trending", listOf("top_stories")),
@@ -36,6 +36,7 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     EDITION(SettingsRoute.YOUR_FEED, "edition region country language local news google news united kingdom us deutschland france", listOf("edition")),
     SAVED_STORIES(SettingsRoute.SAVED, "bookmarks read later saved stories offline", listOf("saved_stories")),
     MUTED_WORDS(SettingsRoute.MUTED_WORDS, "mute muted words phrases spoilers hide block filter keywords", listOf("muted_words")),
+    MATCH_REPORTS(SettingsRoute.YOUR_FEED, "match reports football soccer scores results teams follow hide filter", listOf("match_reports_followed_only")),
 
     // Interests & learning
     YOUR_INTERESTS(SettingsRoute.YOUR_INTERESTS, "learning learned mute muted publishers follow unmute", listOf("learning_v2")),

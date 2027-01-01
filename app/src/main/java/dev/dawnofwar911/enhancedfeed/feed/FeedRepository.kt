@@ -21,7 +21,9 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import dev.dawnofwar911.enhancedfeed.glance.GlanceFootball
+import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballTeams
 import dev.dawnofwar911.enhancedfeed.glance.GlanceNet
+import dev.dawnofwar911.enhancedfeed.learning.InterestModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -197,11 +200,45 @@ class FeedRepository private constructor(private val context: Context) {
         return MuteWords.matcher(words, System.currentTimeMillis()).also { muteCache = words to it }
     }
 
+    /** The football pill's teams (names and short names) for [MatchReports]; null until first read. */
+    @Volatile private var stripTeamNames: List<String>? = null
+
+    private suspend fun readStripTeamNames(): List<String> {
+        val prefs = FeedPrefs.get(context)
+        return GlanceFootballTeams.decode(
+            prefs.smartspaceFootballTeams.get(),
+            prefs.smartspaceFootballTeamId.get(),
+            prefs.smartspaceFootballLeague.get(),
+        ).let { MatchReports.teamNames(it) }
+    }
+
+    private class FollowsMemo(val interests: InterestModel, val sources: List<FeedSource>, val teams: List<String>?, val follows: MatchReports.Follows)
+
+    @Volatile private var followsMemo: FollowsMemo? = null
+
+    /**
+     * The teams you follow for Settings › Your feed › Match reports ([MatchReports.Follows]), or null
+     * when that setting is off (every match report shows). Built once per change of the learning,
+     * the sources or the football pill's teams.
+     */
+    private fun matchFollows(): MatchReports.Follows? {
+        if (!store.matchReportsFollowedOnly.value) return null
+        val interests = store.interests.value
+        val sources = store.sources.value
+        val teams = stripTeamNames
+        followsMemo?.let { m -> if (m.interests === interests && m.sources === sources && m.teams == teams) return m.follows }
+        val follows = MatchReports.followsOf(interests, sources, teams.orEmpty(), System.currentTimeMillis())
+        followsMemo = FollowsMemo(interests, sources, teams, follows)
+        return follows
+    }
+
     /** Whether a card already on screen may stay: not hidden, its source on, its outlet not muted. */
     private fun visible(cluster: FeedCluster): Boolean {
         val lead = cluster.lead
         if (lead.id in store.hidden.value) return false
         if (MuteWords.mutes(muteMatcher(), lead.title, lead.summary)) return false
+        val follows = matchFollows()
+        if (follows != null && !cluster.topStories && cluster.items.all { MatchReports.hides(it, follows) }) return false
         if (!sourceOn(lead.sourceId)) return false
         return store.weight(FeedStore.publisherKey(lead.publisher)) > 0.0
     }
@@ -284,6 +321,7 @@ class FeedRepository private constructor(private val context: Context) {
             val (time, cached) = withContext(Dispatchers.IO) { store.readCache() }
             Log.i(FEED_TAG, "stories: cache ${cached.size} items, ${(System.currentTimeMillis() - time) / 1000}s old")
             if (cached.isEmpty()) Log.w(FEED_TAG, "stories: no cached stories, the feed shows nothing until a refresh succeeds")
+            if (stripTeamNames == null) stripTeamNames = runCatching { withContext(Dispatchers.IO) { readStripTeamNames() } }.getOrNull()
             if (raw.isEmpty() && cached.isNotEmpty()) {
                 raw = cached
                 FeedDiagnostics.storiesCount = cached.size
@@ -308,6 +346,20 @@ class FeedRepository private constructor(private val context: Context) {
                 _state.value = publish(ranked)
             }
             .launchIn(scope)
+        // Match reports: the setting, or the football pill's teams (teams you follow), changed: re-rank.
+        store.matchReportsFollowedOnly.drop(1).onEach {
+            _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
+        }.launchIn(scope)
+        val prefs = FeedPrefs.get(context)
+        combine(prefs.smartspaceFootballTeams.flow, prefs.smartspaceFootballTeamId.flow, prefs.smartspaceFootballLeague.flow) { json, id, league ->
+            MatchReports.teamNames(GlanceFootballTeams.decode(json, id, league))
+        }.distinctUntilChanged().onEach { names ->
+            val changed = stripTeamNames != null && stripTeamNames != names
+            stripTeamNames = names
+            if (changed && raw.isNotEmpty() && store.matchReportsFollowedOnly.value) {
+                _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
+            }
+        }.launchIn(scope)
         // Sources changed in settings: refresh next time the feed shows.
         store.sources.drop(1).onEach { sourcesChanged = true }.launchIn(scope)
         // Top stories switched on fetches them next time; switched off, their stories go at once.
@@ -354,12 +406,19 @@ class FeedRepository private constructor(private val context: Context) {
         val shown = items.filter {
             (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId))) && !MuteWords.mutes(muted, it.title, it.summary)
         }
+        val cards = FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value, now, topStoriesCard = top && store.topStoriesCard.value)
+        // Settings › Your feed › Match reports: a card of only match reports of teams you don't follow goes (MatchReports).
+        val follows = matchFollows()
+        val filtered = if (follows == null) cards else MatchReports.filter(cards, follows, TopStories.CARD_MIN).also {
+            FeedDiagnostics.matchReportsHidden = it.hiddenStories
+            FeedDiagnostics.matchReportCardsHidden = it.hiddenCards
+        }.cards
+        if (follows == null) {
+            FeedDiagnostics.matchReportsHidden = -2
+            FeedDiagnostics.matchReportCardsHidden = -2
+        }
         // One story shows once: a repeat (same publisher article, or same headline) on a later card goes (StoryDedupe).
-        val ranked = StoryDedupe.cards(
-            FeedRanker.rank(shown, store.interests.value.scorer(now), store.hidden.value, now, topStoriesCard = top && store.topStoriesCard.value),
-            TopStories.CARD_MIN,
-            FeedImages::knownArticle,
-        )
+        val ranked = StoryDedupe.cards(filtered, TopStories.CARD_MIN, FeedImages::knownArticle)
         FeedImages.noteShown(ranked.filter { !it.topStories }.map { it.lead }, borrowed)
         // The Top stories card isn't a story you've seen or not: it keeps its place among the new cards.
         val card = ranked.firstOrNull { it.topStories }

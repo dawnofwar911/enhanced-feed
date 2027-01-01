@@ -150,6 +150,7 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.EDITION -> R.string.edition_label to R.string.edition_search
     SettingsOption.SAVED_STORIES -> R.string.feed_saved_title to R.string.feed_saved_empty_description
     SettingsOption.MUTED_WORDS -> R.string.mute_heading to R.string.mute_search
+    SettingsOption.MATCH_REPORTS -> R.string.settings_match_reports to R.string.settings_match_reports_description
     SettingsOption.YOUR_INTERESTS -> R.string.feed_your_interests to R.string.feed_your_interests_description
     SettingsOption.WHY_THIS_STORY -> R.string.feed_why_this_story to R.string.settings_why_this_story_description
     SettingsOption.FRESH_START -> R.string.feed_fresh_start to R.string.feed_fresh_start_description

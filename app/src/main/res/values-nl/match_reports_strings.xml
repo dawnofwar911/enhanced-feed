@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/match_reports_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_match_reports">Wedstrijdverslagen: alleen teams die je volgt</string>
+    <string name="settings_match_reports_description">Voetbaluitslagen en wedstrijdverslagen verschijnen alleen voor teams die je volgt (teams in de bovenste balk, onderwerpen en interesses). Uit toont ze allemaal</string>
+</resources>

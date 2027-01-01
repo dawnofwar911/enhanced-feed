@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/match_reports_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_match_reports">Relacje z meczów: tylko obserwowane drużyny</string>
+    <string name="settings_match_reports_description">Wyniki i relacje piłkarskie pojawiają się tylko dla obserwowanych drużyn (drużyny z górnego paska, tematy i zainteresowania). Wyłączone pokazuje wszystkie</string>
+</resources>

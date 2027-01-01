@@ -57,6 +57,10 @@ object FeedDiagnostics {
     @Volatile var lastRefreshResult = ""
     @Volatile var storiesCount = -1
     @Volatile var cardsCount = -1
+
+    /** Match reports of teams you don't follow hidden by the last ranking ([MatchReports]); -1 before one, -2 with the setting off. */
+    @Volatile var matchReportsHidden = -1
+    @Volatile var matchReportCardsHidden = -1
     @Volatile var stripCount = -1
 
     /** What the last weather load did (FeedStrip), never the place. */
@@ -149,6 +153,13 @@ object FeedDiagnostics {
             appendLine("last open attempt: ${time(lastOpenAt)}, last fully opened: ${time(lastOpenedAt)}")
             appendLine("last refresh: ${time(lastRefreshAt)} $lastRefreshResult")
             appendLine("stories: $storiesCount, cards: $cardsCount, strip items: $stripCount")
+            appendLine(
+                when {
+                    matchReportsHidden == -2 -> "match reports hidden: setting off (showing all)"
+                    matchReportsHidden < 0 -> "match reports hidden: not ranked yet"
+                    else -> "match reports hidden (last ranking): $matchReportsHidden stories, $matchReportCardsHidden cards"
+                },
+            )
             // Story pictures and Google News lookups: counts, skips and the last error (PictureHealth), no logcat needed.
             runCatching { FeedImages.healthLines(context) }
                 .getOrElse { listOf("pictures: ? (${it.javaClass.simpleName})") }

@@ -103,7 +103,7 @@ class SettingsCatalogTest {
     fun searchCoversEveryStoredPreference() {
         // Every preference a user can change in the settings, by its stored key (keys never change).
         val stored = setOf(
-            "sources", "edition", "saved_stories", "learning_v2", "muted_words", "top_stories", "top_stories_card",
+            "sources", "edition", "saved_stories", "learning_v2", "muted_words", "match_reports_followed_only", "top_stories", "top_stories_card",
             "strip_football", "strip_f1", "strip_weather", "strip_saved", "strip_order", "smartspace_football_teams",
             "pref_colourSource", "text_size", "reading_font", "line_spacing", "high_contrast", "lighter_feed", "haptics", "time_format", "temperature_unit",
             "pref_glassBlurEnabled", "pref_glassBlurStyle", "background_opacity",

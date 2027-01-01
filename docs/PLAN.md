@@ -355,6 +355,17 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   offers the title's names (runs of capitalised words: "House of the Dragon", "Max Verstappen") as
   chips and pre-fills the first.
 
+- [x] **Match reports** (`match-reports`): Your feed › Match reports: only teams you follow
+  (`match_reports_followed_only` in `fold_feed`, on by default, carried by Backup, in settings
+  search as `MATCH_REPORTS`). `feed/MatchReports.kt` (JVM-tested in `MatchReportsTest` with real
+  headlines and negatives: elections, "24-7", cricket, rugby, tennis, NFL/NHL, darts, formations,
+  injury ranges, previews) detects football match reports in a football setting and matches their
+  teams loosely against the teams you follow (football pill teams, followed topics, followed or
+  strongly liked interests). `FeedRepository.rerank` drops a ranked card only when all of its stories
+  are hidden reports (Top stories card: those headlines only), `visible` does the same for a held
+  list; hidden stories never reach the screen, so no learning signal. Diagnostics: "match reports
+  hidden (last ranking)". See docs/SETTINGS.md, "Match reports".
+
 - [x] **OPML** (1.1.0, `opml`): Publications gains an OPML group: Import OPML (SAF
   `OpenDocument`) and Export OPML (`CreateDocument`, `enhanced-feed-publications-<date>.opml`).
   `feed/Opml.kt` (no XML parser, JVM-tested in `OpmlTest`): OPML 2.0 export of the switched-on
