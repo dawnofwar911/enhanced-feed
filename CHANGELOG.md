@@ -7,6 +7,8 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+## 1.1.4 (1 January 2027)
+
 ### Fixes
 - **The Updates sheet rises once.** About › Updates › Download and install used to open the sheet
   short with "Loading the changes…", then jump up (and overshoot) when the list arrived. The row now
