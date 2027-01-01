@@ -7,6 +7,8 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+## 1.1.3 (1 January 2027)
+
 ### Changes
 - **The feed's glass matches Origami's.** Liquid glass cards and pills now have Origami's own liquid
   layers (frosted fill, soft top gloss, inner glow, fine rim and corner highlights) instead of a
