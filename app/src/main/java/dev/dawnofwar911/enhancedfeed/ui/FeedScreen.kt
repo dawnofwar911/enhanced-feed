@@ -190,6 +190,7 @@ import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballClock
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -957,6 +958,10 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                         onReact = { react(cluster, it) },
                                         translation = translations[cluster.id],
                                         appLanguage = appLocale.toLanguageTag(),
+                                        // Wholly below the top of the list: a late picture may grow in without moving what's above.
+                                        mayGrow = {
+                                            gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == cluster.id }?.let { it.offset.y >= 0 } == true
+                                        },
                                     )
                                     }
                                 }
@@ -1392,8 +1397,16 @@ private fun rememberStoryImage(item: FeedItem): StoryImage {
         StoryImage(known, known == null && FeedImages.mayFind(context, item))
     }
     val image by produceState(initialValue = initial, item.id) {
+        // A picture that turns up later (its feed's Google News page, a lookup for another card)
+        // reaches this card too, instead of it staying text until it is laid out again.
+        launch {
+            FeedImages.arrivals.collect {
+                if (value.url == null) FeedImages.bestUrl(context, item)?.ifEmpty { null }?.let { value = StoryImage(it, pending = false) }
+            }
+        }
         if (value.url == null && value.pending) {
-            value = StoryImage(FeedImages.resolve(context, item), pending = false)
+            val found = FeedImages.resolve(context, item)
+            if (value.url == null) value = StoryImage(found, pending = false)
         } else if (FeedImages.mayUpgrade(context, item)) {
             // A small feed picture: the article's bigger one replaces it once found (PictureSize).
             FeedImages.resolve(context, item)?.let { if (it != value.url) value = StoryImage(it, pending = false) }
@@ -1449,6 +1462,7 @@ private fun StoryCard(
     onReact: (Reaction) -> Unit,
     translation: StoryLanguage.State? = null,
     appLanguage: String? = null,
+    mayGrow: () -> Boolean = { false },
 ) {
     val item = cluster.lead
     val palette = LocalFeedPalette.current
@@ -1468,7 +1482,7 @@ private fun StoryCard(
     // else as a text card, even if a picture turns up later. Only a first-screen lookup that
     // finds nothing can still drop its slot. A picture known to be small (PictureSize) gets the
     // square thumbnail beside the headline instead of a stretched 16:9 crop.
-    val layout = if (light) {
+    val firstLayout = if (light) {
         PictureSize.Layout.NONE
     } else {
         remember(item.id) {
@@ -1482,6 +1496,18 @@ private fun StoryCard(
             )
         }
     }
+    // A text card whose picture turns up while it is wholly below the top of the screen takes it
+    // now, growing open (only what is below it moves); at or above the top it stays text until it
+    // is laid out again off screen, so the lines being read never jump (FeedImages.promote).
+    var grownLayout by remember(item.id) { mutableStateOf<PictureSize.Layout?>(null) }
+    val canGrow = !light && firstLayout == PictureSize.Layout.NONE
+    LaunchedEffect(item.id, image.url) {
+        if (!canGrow || grownLayout != null || image.url == null || !mayGrow()) return@LaunchedEffect
+        val grown = if (FeedImages.isLarge(context, item) == false) PictureSize.Layout.THUMB else PictureSize.Layout.LARGE
+        FeedImages.growLayout(item.id, grown)
+        grownLayout = grown
+    }
+    val layout = grownLayout ?: firstLayout
     val withSlot = layout == PictureSize.Layout.LARGE
     val thumb = layout == PictureSize.Layout.THUMB && image.url != null
     val showImage = !light && withSlot && (image.pending || image.url != null)
@@ -1499,6 +1525,7 @@ private fun StoryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (canGrow) Modifier.animateContentSize(tween(durationMillis = 260)) else Modifier)
             .feedSurface(look, CardShape)
             .then(if (flash > 0f) Modifier.border(2.dp, palette.accent.copy(alpha = flash), CardShape) else Modifier),
     ) {

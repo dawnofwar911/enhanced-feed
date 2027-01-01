@@ -38,6 +38,18 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   "1.0.0-…".
 - **Copy feed diagnostics** has a **pictures queued for later** line, and counts pictures taken from
   a publisher's feed after its page refused.
+- **Pictures for nearly all Top stories, much sooner.** Instead of finding each Google News story's
+  article one at a time (about one a minute, far too slow for the 90-odd Top stories on screen), the
+  feed now reads each Google News topic's own page once, which has every story's picture, so a
+  whole section's pictures arrive in one go. The one-at-a-time lookup is kept only for the few
+  stories a page doesn't show. Stories found this way also open the publisher's page directly.
+- **A picture that arrives late shows up in its card** when the card is below the top of the screen:
+  it opens smoothly to make room, and only the cards below it move. Cards at the top, where you're
+  reading, still wait until they're off screen, so the text you're reading never jumps.
+- **More Sky News pictures when its site turns the app away**: its own news feed is now matched even
+  when Google words the headline a little differently or the link has changed.
+- **Copy feed diagnostics** has a **pictures Google pages** line (pages read, refused, pictures found
+  and matched to cards), and says how the publisher-feed fallback went.
 
 ## 1.1.1 (1 January 2027)
 

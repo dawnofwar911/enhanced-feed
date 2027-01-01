@@ -108,6 +108,8 @@ object PictureHealth {
         QUEUE_FULL("lookup queue full (queued for later)"),
         /** Scrolled past before its turn; asked again if it comes back into view. */
         SCROLLED_PAST("scrolled past before its turn"),
+        /** Its feed's Google News page is about to be read, which usually has the picture ([GoogleNewsPages]). */
+        WAITING_FOR_PAGE("waiting for its Google News page"),
     }
 
     /**
@@ -130,6 +132,18 @@ object PictureHealth {
         /** Pictures taken from the publisher's own RSS feed after its page refused us (PublisherFeeds). */
         var pageFeedFallback = 0; private set
         var borrowed = 0; private set
+        /** Publisher feeds read after a refusal, unreadable, and read without a matching story. */
+        var publisherFeedsRead = 0; private set
+        var publisherFeedsFailed = 0; private set
+        var publisherFeedNoMatch = 0; private set
+
+        // Google News web pages read for their stories' pictures (GoogleNewsPages).
+        var pagesFetched = 0; private set
+        var pagesRefused = 0; private set
+        var pagesFailed = 0; private set
+        var pageThumbs = 0; private set
+        var pageLinks = 0; private set
+        var lastPageAt = 0L; private set
 
         // Google News feeds (the stories themselves) that Google refused (HTTP 429/403).
         var feedsRefused = 0; private set
@@ -150,6 +164,11 @@ object PictureHealth {
         @Synchronized fun pageError(now: Long, reason: String) { pageError++; error(now, "picture page: $reason") }
         @Synchronized fun pageFeedFallback() { pageFeedFallback++ }
         @Synchronized fun borrowed(n: Int) { borrowed = n }
+        @Synchronized fun publisherFeed(read: Boolean) { if (read) publisherFeedsRead++ else publisherFeedsFailed++ }
+        @Synchronized fun publisherFeedNoMatch() { publisherFeedNoMatch++ }
+        @Synchronized fun googlePage(now: Long, thumbs: Int, links: Int) { pagesFetched++; pageThumbs += thumbs; pageLinks += links; lastPageAt = now }
+        @Synchronized fun googlePageRefused(now: Long, reason: String) { pagesRefused++; error(now, "Google News page refused: $reason") }
+        @Synchronized fun googlePageFailed(now: Long, reason: String) { pagesFailed++; error(now, "Google News page: $reason") }
         @Synchronized fun feedRefused(now: Long, code: Int) { feedsRefused++; feedsRefusedAt = now; error(now, "Google News feed: HTTP $code") }
 
         @Synchronized
@@ -167,6 +186,9 @@ object PictureHealth {
             .put("skipped", JSONObject().apply { skipped.forEach { (k, v) -> put(k.name, v) } })
             .put("pFound", pageFound).put("pNone", pageNone).put("pError", pageError).put("pFeed", pageFeedFallback)
             .put("fRefused", feedsRefused).put("fRefusedAt", feedsRefusedAt)
+            .put("pfRead", publisherFeedsRead).put("pfFailed", publisherFeedsFailed).put("pfNoMatch", publisherFeedNoMatch)
+            .put("gpOk", pagesFetched).put("gpRefused", pagesRefused).put("gpFailed", pagesFailed)
+            .put("gpThumbs", pageThumbs).put("gpLinks", pageLinks).put("gpAt", lastPageAt)
             .put("err", lastError).put("errAt", lastErrorAt).put("gOkAt", lastGoogleOkAt)
             .toString()
 
@@ -182,6 +204,9 @@ object PictureHealth {
             o.optJSONObject("skipped")?.let { s -> Skip.entries.forEach { k -> s.optInt(k.name, 0).takeIf { it > 0 }?.let { skipped[k] = it } } }
             pageFound = o.optInt("pFound"); pageNone = o.optInt("pNone"); pageError = o.optInt("pError"); pageFeedFallback = o.optInt("pFeed")
             feedsRefused = o.optInt("fRefused"); feedsRefusedAt = o.optLong("fRefusedAt")
+            publisherFeedsRead = o.optInt("pfRead"); publisherFeedsFailed = o.optInt("pfFailed"); publisherFeedNoMatch = o.optInt("pfNoMatch")
+            pagesFetched = o.optInt("gpOk"); pagesRefused = o.optInt("gpRefused"); pagesFailed = o.optInt("gpFailed")
+            pageThumbs = o.optInt("gpThumbs"); pageLinks = o.optInt("gpLinks"); lastPageAt = o.optLong("gpAt")
             lastError = o.optString("err"); lastErrorAt = o.optLong("errAt"); lastGoogleOkAt = o.optLong("gOkAt")
         }
     }
@@ -194,6 +219,8 @@ object PictureHealth {
         val waiting: Int = 0,
         val google: Int = 0,
         val googleWithPicture: Int = 0,
+        /** Google News leads whose picture came from their feed's Google News page. */
+        val googleFromPages: Int = 0,
     )
 
     /** The state of the Google lookup lane right now. */
@@ -209,6 +236,10 @@ object PictureHealth {
         val queuedForLater: Int = 0,
         /** When the lane can take lookups again (pause over or hourly cap frees), 0 when it can now. */
         val opensAt: Long = 0L,
+        /** Google News pages read in the last hour, the cap, and pages still to read this round. */
+        val pagesLastHour: Int = 0,
+        val pagesPerHour: Int = 0,
+        val pagesPending: Int = 0,
     )
 
     private fun time(t: Long) = if (t <= 0L) "never" else SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(t))
@@ -231,8 +262,13 @@ object PictureHealth {
                 (if (lane.opensAt > now) "after ${time(lane.opensAt)}" else "as the lane frees") +
                 " (nearest the screen first)",
             "pictures publisher pages: found ${stats.pageFound}, no picture ${stats.pageNone}, errors ${stats.pageError}, " +
-                "from the publisher's feed after a refusal ${stats.pageFeedFallback}; " +
+                "from the publisher's feed after a refusal ${stats.pageFeedFallback} (feeds read ${stats.publisherFeedsRead}, " +
+                "unreadable ${stats.publisherFeedsFailed}, no matching story ${stats.publisherFeedNoMatch}); " +
                 "Google News feeds refused ${stats.feedsRefused}" + if (stats.feedsRefusedAt > 0) " (last ${time(stats.feedsRefusedAt)})" else "",
+            "pictures Google pages: fetched ${stats.pagesFetched}, refused ${stats.pagesRefused}, failed ${stats.pagesFailed}, " +
+                "thumbnails found ${stats.pageThumbs}, matched to stories ${coverage.googleFromPages} (cards on screen), " +
+                "publisher links learned ${stats.pageLinks}; ${lane.pagesLastHour}/${lane.pagesPerHour} pages in the last hour, " +
+                "${lane.pagesPending} to read, last ${time(stats.lastPageAt)}",
             "pictures last error: " + if (stats.lastError.isEmpty()) "none" else "${time(stats.lastErrorAt)} ${stats.lastError}",
         )
     }

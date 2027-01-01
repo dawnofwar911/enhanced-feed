@@ -357,6 +357,8 @@ class FeedRepository private constructor(private val context: Context) {
             FeedImages::knownArticle,
         )
         FeedImages.noteShown(ranked.filter { !it.topStories }.map { it.lead }, borrowed)
+        // Google News stories' pictures come in bulk from each feed's Google News web page (GoogleNewsPages).
+        FeedImages.googlePages(context, fetchSources().filter { it.kind == FeedSource.Kind.GOOGLE_NEWS }.map { it.id to it.url })
         // The Top stories card isn't a story you've seen or not: it keeps its place among the new cards.
         val card = ranked.firstOrNull { it.topStories }
         return TopStories.place(FeedFreshness.order(if (card == null) ranked else ranked - card, seenAtView), card)
