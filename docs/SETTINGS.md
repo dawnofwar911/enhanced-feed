@@ -161,7 +161,7 @@ Text size, Glass style); every navigation row carries its current values. The tr
 ```
 Enhanced Feed                          [search]
   Health check card
-  Your feed                            What you follow: Topics ▸, Publications ▸, Muted words ▸; Saved: Saved stories ▸
+  Your feed                            What you follow: Topics ▸, Publications ▸, Muted words ▸, Match reports (switch); Saved: Saved stories ▸
     Topics                             Top stories, Top stories card; Following chips; Suggested chips; Add a topic
     Publications                       Add by link; Added by you (switch + remove); Built in (switch); OPML: Import, Export
     Saved stories                      the list
@@ -190,7 +190,7 @@ Enhanced Feed                          [search]
 | Page | What is on it |
 | --- | --- |
 | **Home** | The health check card at the top (switchable in About › Help): problems with a one-tap fix each (see below), or "Everything looks good". The categories below, each with its current values (topics, publications and saved stories, interests learned, pills on, glass and background opacity, which launcher has the feed, version). Search button (see Search). |
-| **Your feed** ("What you follow") | Topics (following · suggested) and Publications (how many on) as rows that open their pages; Edition (`edition`: a list of 13 editions, "United Kingdom · English" … "Polska · Polish", in the app's language; picking another asks first, then Google News topics, built-in and yours, move to that edition's `hl`/`gl`/`ceid`, built-ins tagged only for other regions go, the new edition's built-ins arrive as shipped, and publications you added never change. A new install starts from the phone's locale (its country, else its language, else United Kingdom); an install from before editions is United Kingdom, what it always had); Saved: Saved stories (how many, newest first). **Customise** (and the footer's "Customise feed") in the feed opens this page on its own, so back returns to the feed. |
+| **Your feed** ("What you follow") | Topics (following · suggested) and Publications (how many on) as rows that open their pages; Muted words (how many muted now); **Match reports: only teams you follow** (`match_reports_followed_only`, on by default; see "Match reports" below); Edition (`edition`: a list of 13 editions, "United Kingdom · English" … "Polska · Polish", in the app's language; picking another asks first, then Google News topics, built-in and yours, move to that edition's `hl`/`gl`/`ceid`, built-ins tagged only for other regions go, the new edition's built-ins arrive as shipped, and publications you added never change. A new install starts from the phone's locale (its country, else its language, else United Kingdom); an install from before editions is United Kingdom, what it always had); Saved: Saved stories (how many, newest first). **Customise** (and the footer's "Customise feed") in the feed opens this page on its own, so back returns to the feed. |
 | **Your feed › Topics** | Top stories (`top_stories`: Google News headlines and sections in your edition as the exploration pool, about one card in eight, marked) and Top stories card (`top_stories_card`: the 3 to 5 biggest headlines in one card near the top; greyed out while Top stories is off). Both are on for a new install and off on an install from before them. Following: the topics you follow as chips (tap to stop). Suggested: presets and topics switched off (tap to follow). Add any topic (a Google News search). A built-in topic you stop following goes back to Suggested; one you typed is removed. On a new install every built-in topic (Formula 1, Premier League, Game development, Electric cars, Android, Film & TV, Gaming) ships switched off, so they start in Suggested (first-run setup shows the same chips); an existing install keeps what it had; after an update a newly added built-in topic is marked New there until you leave the page. |
 | **Your feed › Publications** | Add by link (RSS or Atom; fetched and parsed first, so only a real feed is added) at the top; Added by you (switch, remove); Built in (switch; publications an update added are listed first and marked New, with a note that they stay off until switched on, until you leave the page). OPML: Import OPML (a file from another reader: a preview lists the new feeds, how many you already have and how many have no feed link; Add adds the new ones switched on) and Export OPML (the publications you have on, as an OPML 2.0 file; topics aren't included). |
 | **Your feed › Saved stories** (the strip's Saved pill opens it on its own, so back returns to the feed) | Saved stories, newest first: picture, title, source, when saved. Tap to read (browser), the bookmark button removes one (Undo). Stored on the phone (`saved_stories`), so the list shows offline. |
@@ -351,12 +351,46 @@ publication** (enabled once the site's RSS/Atom feed is found and checked; a fee
 follow says so; adding it is the same as Publications › Add by link). Without a link it says so
 and closes.
 
+## Match reports
+
+Your feed › **Match reports: only teams you follow** (`match_reports_followed_only` in `fold_feed`,
+on by default, carried by Backup; `feed/MatchReports.kt`, JVM-tested in `MatchReportsTest`). With it
+on, a football match report is hidden unless one of its teams is one you follow; off shows every
+report. "Less like this" isn't the tool for this: it cools football as a whole, your team included.
+
+- **A match report**: a scoreline between two names ("Blackpool 2-2 Doncaster", "Bayern 2:1
+  Dortmund", "Blackpool 2 Doncaster 2"), "Team v/vs Team" with a reporting word (live, report,
+  ratings, highlights, reaction, as it happened…; previews, odds and "how to watch" don't count),
+  "Arsenal player ratings vs Chelsea", or, in a football story, a bare score ("Spurs beat Chelsea
+  2-1"; not formations, ranges like "3-6 weeks", money or seasons) or "match report" / "player
+  ratings". Only in a football setting: a football topic (Football, Premier League, La Liga…), a
+  football link (`/football/`, `/soccer/`) or outlet (Football.London, Goal…), or a general sport
+  topic, link or outlet (Top stories › Sport, Sky Sports) with at most 12 goals in all and no other
+  sport named in the headline, link or summary (cricket, rugby, tennis, NFL, NHL, F1…). Tennis set
+  scores never count. Each side scores at most 15.
+- **Teams you follow** (`MatchReports.Follows`, built in `FeedRepository.followsOf`): the football
+  pill's teams (Top strip › Football, name and short name), topics you follow (Google News searches
+  switched on), and interests (people, teams, topics) you follow or the learning likes strongly
+  (log score ≥ 0.47, about ×1.6). Competition and generic words are taken out ("Premier League"
+  follows no team; "Tottenham Hotspur transfer news" follows Tottenham Hotspur). Names match
+  loosely: case, accents, "FC"/"AFC", "Utd" = United, nicknames ("Spurs" = Tottenham Hotspur, "Man
+  Utd", "Wolves", "Nott'm Forest"…), and one name inside the other when the shorter one says which
+  team ("Tottenham" in "Tottenham Hotspur", never "City" in "Manchester City"). A followed team named
+  anywhere in the headline keeps the report too.
+- **Where**: `FeedRepository.rerank` filters the ranked cards (the app and the -1 page share it): a
+  card goes only when every story on it is a hidden match report (a card with one other story stays
+  whole); the Top stories card loses just those headlines and goes below 3. A card already on screen
+  goes the same way (`visible`). Hidden stories never show, so they are never seen, skipped or learned
+  from. The setting, the football pill's teams, the learning and the sources re-rank at once.
+- **Diagnostics**: the debug report's header says how many match reports (stories and cards) the
+  last ranking hid, or that the setting is off.
+
 ## Backup & restore
 
 About › Backup & restore writes one JSON file (`feed/Backup.kt`, `"format": "enhanced-feed-backup"`,
 `"version": 1`) with: `app` (versionName, versionCode), `exportedAt`, `settings` (file → key →
 value, only the keys in `Backup.SETTINGS`, each with its type: the strip switches and order, text
-size, edition, reading font, line spacing, high contrast, lighter feed, haptics, background opacity, time format, temperature unit, muted words, glass background,
+size, edition, reading font, line spacing, high contrast, lighter feed, haptics, background opacity, time format, temperature unit, muted words, match reports, glass background,
 style, radius and live capture, colours, update channel and daily check, What's new after updates,
 health check card), `sources` (topics and publications as stored), `footballTeams` (the football
 pill's teams) and `savedStories` (`content` `full` or `links`; links-only entries carry the link and

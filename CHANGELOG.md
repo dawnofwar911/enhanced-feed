@@ -7,6 +7,16 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+### New
+- **Match reports only for teams you follow.** Football scores and match reports of teams you
+  don't follow ("Blackpool 2-2 Doncaster", "LIVE: X vs Y", "X player ratings vs Y") no longer fill
+  the feed, while your own teams' reports still show: the teams in the top strip's football pill,
+  topics you follow, and teams you follow or read a lot about in Your interests. Names match loosely
+  ("Spurs" and "Tottenham Hotspur", "Man Utd", "FC" and accents ignored). Only football stories
+  count, so cricket, rugby or tennis scores and other numbers are left alone. A card stays when it
+  has any other story. Turn it off in Settings › Your feed › **Match reports: only teams you
+  follow** to see every report. The debug report says how many were hidden.
+
 ## 1.1.4 (1 January 2027)
 
 ### Fixes

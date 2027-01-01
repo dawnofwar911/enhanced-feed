@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/match_reports_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_match_reports">Spielberichte: nur Teams, denen du folgst</string>
+    <string name="settings_match_reports_description">Fußballergebnisse und Spielberichte erscheinen nur für Teams, denen du folgst (Teams in der oberen Leiste, Themen und Interessen). Aus zeigt alle</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/match_reports_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_match_reports">Crónicas de partidos: solo equipos que sigues</string>
+    <string name="settings_match_reports_description">Los resultados y las crónicas de fútbol solo aparecen para los equipos que sigues (equipos de la franja superior, temas e intereses). Desactivado los muestra todos</string>
+</resources>

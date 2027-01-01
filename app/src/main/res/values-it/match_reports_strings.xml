@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/match_reports_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_match_reports">Cronache delle partite: solo squadre che segui</string>
+    <string name="settings_match_reports_description">Risultati e cronache di calcio appaiono solo per le squadre che segui (squadre della barra in alto, argomenti e interessi). Disattivato li mostra tutti</string>
+</resources>

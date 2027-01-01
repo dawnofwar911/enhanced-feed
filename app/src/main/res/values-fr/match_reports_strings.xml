@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/match_reports_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_match_reports">Comptes rendus de match : équipes suivies uniquement</string>
+    <string name="settings_match_reports_description">Les scores et comptes rendus de football n’apparaissent que pour les équipes que vous suivez (équipes du bandeau, sujets et centres d’intérêt). Désactivé : tout afficher</string>
+</resources>

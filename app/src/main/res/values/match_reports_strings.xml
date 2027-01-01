@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Match reports: Settings › Your feed, football match reports only for teams you follow (MatchReports). -->
+<resources>
+    <string name="settings_match_reports">Match reports: only teams you follow</string>
+    <string name="settings_match_reports_description">Football scores and match reports show only for teams you follow (top strip teams, topics and interests). Off shows them all</string>
+</resources>

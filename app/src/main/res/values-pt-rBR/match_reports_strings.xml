@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/match_reports_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_match_reports">Relatos de partidas: só times que você segue</string>
+    <string name="settings_match_reports_description">Placares e relatos de futebol aparecem só para os times que você segue (times da faixa superior, tópicos e interesses). Desativado mostra todos</string>
+</resources>
