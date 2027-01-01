@@ -98,12 +98,14 @@
     <string name="settings_launcher_home_cannot_host">%1$s ne peut pas afficher de page -1 tierce. Ouvrez Enhanced Feed depuis vos applications, ou utilisez Origami comme application d’accueil pour l’avoir en page -1.</string>
     <string name="settings_launcher_home_other">Si %1$s propose un choix de fil ou de page -1, choisissez-y Enhanced Feed. Sinon, cela peut fonctionner via l’application AIDL Bridge, ou ouvrez Enhanced Feed depuis vos applications.</string>
     <string name="settings_launcher_last_used_by">Affiché pour la dernière fois comme page -1 dans %1$s.</string>
-    <string name="settings_launcher_picker">Lawnchair et Neo Launcher</string>
+    <string name="settings_launcher_picker">Neo Launcher</string>
     <string name="settings_launcher_picker_steps">Dans les paramètres de %1$s, activez le fil (page -1) et choisissez Enhanced Feed comme fournisseur du fil. Balayez ensuite vers la droite depuis votre premier écran d’accueil.</string>
-    <string name="settings_launcher_picker_generic">Les lanceurs basés sur Lawnchair et Neo Launcher proposent un choix de fournisseur du fil dans leurs paramètres : activez le fil et choisissez Enhanced Feed.</string>
+    <string name="settings_launcher_picker_generic">Neo Launcher propose dans ses paramètres un choix de fournisseur du fil qui liste toute application de fil : activez le fil et choisissez Enhanced Feed.</string>
     <string name="settings_launcher_bridge">AIDL Bridge</string>
     <string name="settings_launcher_bridge_steps">Pour les lanceurs qui n’affichent que le fil de Google : installez l’application AIDL Bridge et choisissez-y Enhanced Feed. Tous les lanceurs ne sont pas compatibles.</string>
-    <string name="settings_launcher_others_steps">Les lanceurs avec un choix de fil ou de page -1 (lanceurs basés sur Lawnchair, Neo Launcher) y listent Enhanced Feed. Les autres peuvent y accéder via l’application AIDL Bridge.</string>
+    <string name="settings_launcher_others_steps">Neo Launcher liste Enhanced Feed dans son choix de fournisseur du fil. Lawnchair ne le liste qu’après avoir désactivé sa liste blanche de fils dans son menu de débogage. Les autres lanceurs peuvent y accéder via l’application AIDL Bridge.</string>
+    <string name="settings_launcher_lawnchair">Lawnchair</string>
+    <string name="settings_launcher_lawnchair_steps">Lawnchair ne liste que les fournisseurs du fil de sa liste blanche intégrée, et Enhanced Feed n’y figure pas : sa liste de fournisseurs n’affiche donc que Google. Pour utiliser Enhanced Feed malgré tout : tapez /lawnchairdebug dans la recherche du tiroir d’applications, ouvrez les paramètres de Lawnchair › Debug menu (l’icône de clé en haut), activez pref_ignoreFeedWhitelist, puis rouvrez Paramètres › Écran d’accueil › Fournisseur du fil et choisissez Enhanced Feed. Autorisez aussi « Ouvrir les articles et les paramètres depuis le lanceur » sur cette page, sinon toucher la page -1 ne fait rien.</string>
     <string name="settings_source_code">Code source</string>
     <string name="settings_source_code_description">github.com/dawnofwar911/enhanced-feed</string>
     <string name="settings_troubleshooting">Dépannage</string>
@@ -136,6 +138,7 @@
     <string name="health_all_good_description">Rien ne gêne votre fil</string>
     <string name="health_launcher_title">%1$s n’affiche pas Enhanced Feed</string>
     <string name="health_launcher_description">Votre application d’accueil peut avoir Enhanced Feed comme page -1. Il suffit de quelques touches dans ses paramètres.</string>
+    <string name="health_launcher_description_lawnchair">Lawnchair masque les applications de fil absentes de sa liste blanche. Désactivez cette vérification dans son menu de débogage pour choisir Enhanced Feed ; Configurer donne les étapes.</string>
     <string name="health_capture_title">Le verre a besoin de la capture du fond d’écran animé</string>
     <string name="health_capture_description">Vous avez un fond d’écran animé : le verre ne peut le flouter qu’avec la capture via Shizuku. Activez-la.</string>
     <string name="health_capture_no_shizuku">Vous avez un fond d’écran animé : le verre ne peut le flouter qu’avec la capture, qui nécessite que Shizuku soit lancé. Ouvrez Apparence pour la configurer.</string>
@@ -228,7 +231,7 @@
     <string name="settings_colours_system_summary">Les couleurs de votre fond d’écran (par défaut)</string>
     <string name="settings_colours_search">Système, ou les couleurs d’Origami quand c’est votre application d’accueil</string>
     <string name="settings_launcher_home_app_search">L’application d’accueil du téléphone, et comment la changer</string>
-    <string name="settings_launcher_picker_short">Lawnchair, Neo</string>
+    <string name="settings_launcher_picker_short">Neo</string>
     <string name="settings_launcher_one_ui_short">One UI</string>
     <string name="settings_launcher_cannot">One UI Home, Pixel Launcher</string>
     <string name="settings_launcher_cannot_description">Ne peut pas afficher de page -1 tierce. Ouvrez Enhanced Feed depuis vos applications, ou utilisez Origami.</string>

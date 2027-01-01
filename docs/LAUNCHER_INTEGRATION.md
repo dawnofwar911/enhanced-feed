@@ -123,8 +123,16 @@ binder if it isn't attached), and `BaseClientService` + `LauncherClientBridge` h
 
 ## 5. Whitelists
 
-Hosts that whitelist providers by signature (Lawnchair's `FeedBridge`) need
-`dev.dawnofwar911.enhancedfeed` → `0xa5fc8e14`; see
+Hosts that whitelist providers by signature need an entry for `dev.dawnofwar911.enhancedfeed`.
+**Stock Lawnchair does**: `app.lawnchair.FeedBridge.getAvailableProviders()` keeps only providers for
+which `CustomBridgeInfo.isSigned()` is true, i.e. the package is in `initializeWhitelist()` with a
+matching `Signature.hashCode()`, or the debug flag `pref_ignoreFeedWhitelist` is on (Lawnchair
+`16-dev` and `v16.0.0-beta1.0`/`v15.0.0-beta3.0`, `lawnchair/src/app/lawnchair/FeedBridge.kt`). Enhanced
+Feed isn't on that list, so Lawnchair's Feed provider picker shows only Google until the user turns
+the flag on (`/lawnchairdebug` in the drawer search, then Settings › Debug menu). Lawnchair would
+need `whitelist["dev.dawnofwar911.enhancedfeed"] = 0xbdd3a223` (current signer; its
+`signingCertificateHistory` check also accepts the retired `0xa5fc8e14`/`0x25353b74` through the
+rotation lineage). Neo Launcher lists every `WINDOW_OVERLAY` provider with no whitelist; see also
 [PLAN.md](PLAN.md#signature-hash-for-launcher-whitelists). Origami trusts Enhanced Feed by its
 release-certificate pin instead (`SigningPins.ENHANCED_FEED_CERT_SHA256` in origami-core).
 

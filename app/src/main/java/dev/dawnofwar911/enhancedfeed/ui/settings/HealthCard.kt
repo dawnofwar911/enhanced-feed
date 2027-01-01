@@ -118,7 +118,9 @@ fun HealthCard(navigator: SettingsNavigator) {
                 HealthRules.Issue.LAUNCHER_NOT_CONNECTED -> IssueRow(
                     icon = Icons.Rounded.Home,
                     title = stringResource(R.string.health_launcher_title, launcher.homeLabel ?: launcher.homePackage.orEmpty()),
-                    description = stringResource(R.string.health_launcher_description),
+                    description = stringResource(
+                        if (launcher.homeKind == LauncherHosts.Kind.LAWNCHAIR) R.string.health_launcher_description_lawnchair else R.string.health_launcher_description,
+                    ),
                     action = stringResource(R.string.health_fix_set_up),
                     onFix = { navigator.open(SettingsDeepLinks.FIX_LAUNCHER) },
                 )

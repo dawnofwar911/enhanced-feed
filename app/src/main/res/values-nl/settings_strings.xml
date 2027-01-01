@@ -93,12 +93,14 @@
     <string name="settings_launcher_home_cannot_host">%1$s kan geen -1-pagina van derden tonen. Open Enhanced Feed via je apps, of gebruik Origami als startscherm-app om het als -1-pagina te hebben.</string>
     <string name="settings_launcher_home_other">Als %1$s een keuze voor feed of -1-pagina heeft, kies daar Enhanced Feed. Anders werkt het misschien via de app AIDL Bridge, of open Enhanced Feed via je apps.</string>
     <string name="settings_launcher_last_used_by">Laatst getoond als -1-pagina in %1$s.</string>
-    <string name="settings_launcher_picker">Lawnchair en Neo Launcher</string>
+    <string name="settings_launcher_picker">Neo Launcher</string>
     <string name="settings_launcher_picker_steps">Zet in de instellingen van %1$s de feed (-1-pagina) aan en kies Enhanced Feed als feedaanbieder. Veeg dan naar rechts vanaf je eerste startscherm.</string>
-    <string name="settings_launcher_picker_generic">Launchers op basis van Lawnchair en Neo Launcher hebben een keuze voor de feedaanbieder in hun instellingen: zet de feed aan en kies Enhanced Feed.</string>
+    <string name="settings_launcher_picker_generic">Neo Launcher heeft in zijn instellingen een keuze voor de feedaanbieder die elke feed-app toont: zet de feed aan en kies Enhanced Feed.</string>
     <string name="settings_launcher_bridge">AIDL Bridge</string>
     <string name="settings_launcher_bridge_steps">Voor launchers die alleen de feed van Google tonen: installeer de app AIDL Bridge en kies daarin Enhanced Feed. Niet elke launcher werkt ermee.</string>
-    <string name="settings_launcher_others_steps">Launchers met een keuze voor feed of -1-pagina (op basis van Lawnchair, Neo Launcher) tonen Enhanced Feed daar. Andere kunnen het bereiken via de app AIDL Bridge.</string>
+    <string name="settings_launcher_others_steps">Neo Launcher toont Enhanced Feed in zijn keuze voor de feedaanbieder. Lawnchair toont het pas nadat je de feed-whitelist in zijn debugmenu uitzet. Andere launchers kunnen het mogelijk bereiken via de app AIDL Bridge.</string>
+    <string name="settings_launcher_lawnchair">Lawnchair</string>
+    <string name="settings_launcher_lawnchair_steps">Lawnchair toont alleen feedaanbieders op zijn ingebouwde whitelist, en Enhanced Feed staat daar niet op, dus de lijst met feedaanbieders toont alleen Google. Zo gebruik je Enhanced Feed toch: typ /lawnchairdebug in de zoekbalk van de app-lade, open de Lawnchair-instellingen › Debug menu (het moersleutelpictogram bovenaan), zet pref_ignoreFeedWhitelist aan en open daarna opnieuw Instellingen › Startscherm › Feedaanbieder en kies Enhanced Feed. Sta op deze pagina ook ‘Artikelen en instellingen openen vanuit de launcher’ toe, anders doet tikken op de -1-pagina niets.</string>
     <string name="settings_source_code">Broncode</string>
     <string name="settings_source_code_description">github.com/dawnofwar911/enhanced-feed</string>
     <string name="settings_troubleshooting">Probleemoplossing</string>
@@ -131,6 +133,7 @@
     <string name="health_all_good_description">Niets staat je feed in de weg</string>
     <string name="health_launcher_title">%1$s toont Enhanced Feed niet</string>
     <string name="health_launcher_description">Je startscherm-app kan Enhanced Feed als -1-pagina hebben. Het kost maar een paar tikken in de instellingen.</string>
+    <string name="health_launcher_description_lawnchair">Lawnchair verbergt feed-apps die niet op zijn whitelist staan. Zet je die controle uit in zijn debugmenu, dan kun je Enhanced Feed kiezen; bij Instellen staan de stappen.</string>
     <string name="health_capture_title">Glas heeft live-achtergrondopname nodig</string>
     <string name="health_capture_description">Je hebt een live achtergrond, dus glas kan die alleen vervagen met de opname via Shizuku. Zet die aan.</string>
     <string name="health_capture_no_shizuku">Je hebt een live achtergrond, dus glas kan die alleen vervagen met de opname, waarvoor Shizuku moet draaien. Open Uiterlijk om het in te stellen.</string>
@@ -221,7 +224,7 @@
     <string name="settings_colours_system_summary">De kleuren van je achtergrond (standaard)</string>
     <string name="settings_colours_search">Systeem, of de kleuren van Origami zolang dat je startscherm-app is</string>
     <string name="settings_launcher_home_app_search">De startscherm-app van de telefoon, en die wijzigen</string>
-    <string name="settings_launcher_picker_short">Lawnchair, Neo</string>
+    <string name="settings_launcher_picker_short">Neo</string>
     <string name="settings_launcher_one_ui_short">One UI</string>
     <string name="settings_launcher_cannot">One UI Home, Pixel Launcher</string>
     <string name="settings_launcher_cannot_description">Kan geen -1-pagina van derden tonen. Open Enhanced Feed via je apps, of gebruik Origami.</string>

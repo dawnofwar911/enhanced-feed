@@ -104,12 +104,14 @@
     <string name="settings_launcher_home_cannot_host">%1$s can\'t show a third-party -1 page. Open Enhanced Feed from your apps, or use Origami as your home app to have it as your -1 page.</string>
     <string name="settings_launcher_home_other">If %1$s has a feed or -1 page picker, choose Enhanced Feed there. Otherwise it may work through the AIDL Bridge app, or open Enhanced Feed from your apps.</string>
     <string name="settings_launcher_last_used_by">Last shown as the -1 page in %1$s.</string>
-    <string name="settings_launcher_picker">Lawnchair and Neo Launcher</string>
+    <string name="settings_launcher_picker">Neo Launcher</string>
     <string name="settings_launcher_picker_steps">In %1$s\'s settings, turn on the feed (-1 page) and choose Enhanced Feed as the feed provider. Then swipe right from your first home screen.</string>
-    <string name="settings_launcher_picker_generic">Lawnchair-based launchers and Neo Launcher have a feed provider picker in their settings: turn on the feed and choose Enhanced Feed.</string>
+    <string name="settings_launcher_picker_generic">Neo Launcher has a feed provider picker in its settings that lists any feed app: turn on the feed and choose Enhanced Feed.</string>
     <string name="settings_launcher_bridge">AIDL Bridge</string>
     <string name="settings_launcher_bridge_steps">For launchers that only show Google\'s feed: install the AIDL Bridge app and choose Enhanced Feed in it. Not every launcher works with it.</string>
-    <string name="settings_launcher_others_steps">Launchers with a feed or -1 page picker (Lawnchair-based launchers, Neo Launcher) list Enhanced Feed there. Others can reach it through the AIDL Bridge app.</string>
+    <string name="settings_launcher_others_steps">Neo Launcher lists Enhanced Feed in its feed provider picker. Lawnchair lists it only after you turn off its feed whitelist in its debug menu. Other launchers may reach it through the AIDL Bridge app.</string>
+    <string name="settings_launcher_lawnchair">Lawnchair</string>
+    <string name="settings_launcher_lawnchair_steps">Lawnchair only lists feed providers on its built-in whitelist, and Enhanced Feed isn\'t on it, so its Feed provider list shows just Google. To use Enhanced Feed anyway: type /lawnchairdebug in the app drawer search, open Lawnchair settings › Debug menu (the wrench icon at the top), switch on pref_ignoreFeedWhitelist, then reopen Settings › Home screen › Feed provider and choose Enhanced Feed. Also allow “Open stories and settings from the launcher” on this page, or taps on the -1 page do nothing.</string>
 
     <!-- About & troubleshooting -->
     <string name="settings_source_code">Source code</string>
@@ -148,6 +150,7 @@
     <string name="health_all_good_description">Nothing is getting in the way of your feed</string>
     <string name="health_launcher_title">%1$s isn\'t showing Enhanced Feed</string>
     <string name="health_launcher_description">Your home app can have Enhanced Feed as its -1 page. It takes a couple of taps in its settings.</string>
+    <string name="health_launcher_description_lawnchair">Lawnchair hides feed apps that aren\'t on its whitelist. Turning that check off in its debug menu lets you choose Enhanced Feed; Set up has the steps.</string>
     <string name="health_capture_title">Glass needs the live wallpaper capture</string>
     <string name="health_capture_description">You have a live wallpaper, so glass can only blur it with the capture through Shizuku. Turn it on.</string>
     <string name="health_capture_no_shizuku">You have a live wallpaper, so glass can only blur it with the capture, which needs Shizuku running. Open Look to set it up.</string>
@@ -244,7 +247,7 @@
     <string name="settings_colours_system_summary">Your wallpaper colours (default)</string>
     <string name="settings_colours_search">System, or Origami\'s colours while it is your home app</string>
     <string name="settings_launcher_home_app_search">The phone\'s home app, and changing it</string>
-    <string name="settings_launcher_picker_short">Lawnchair, Neo</string>
+    <string name="settings_launcher_picker_short">Neo</string>
     <string name="settings_launcher_one_ui_short">One UI</string>
     <string name="settings_launcher_cannot">One UI Home, Pixel Launcher</string>
     <string name="settings_launcher_cannot_description">Can\'t show a third-party -1 page. Open Enhanced Feed from your apps, or use Origami.</string>

@@ -52,11 +52,13 @@ class LauncherHostsTest {
     @Test
     fun setupShowsTheHomeAppsStepsFirst() {
         assertEquals(Setup.ORIGAMI, LauncherHosts.primarySetup(Kind.ORIGAMI))
-        assertEquals(Setup.PICKER, LauncherHosts.primarySetup(Kind.LAWNCHAIR))
+        // Lawnchair gets its own steps: its picker hides providers off its whitelist (app.lawnchair.FeedBridge).
+        assertEquals(Setup.LAWNCHAIR, LauncherHosts.primarySetup(Kind.LAWNCHAIR))
         assertEquals(Setup.PICKER, LauncherHosts.primarySetup(Kind.NEO))
         assertEquals(Setup.BRIDGE, LauncherHosts.primarySetup(Kind.OTHER))
         assertEquals(Setup.BRIDGE, LauncherHosts.primarySetup(Kind.NO_THIRD_PARTY_FEED))
-        assertEquals(listOf(Setup.PICKER, Setup.BRIDGE), LauncherHosts.otherSetups(Kind.ORIGAMI))
-        assertEquals(listOf(Setup.ORIGAMI, Setup.BRIDGE), LauncherHosts.otherSetups(Kind.NEO))
+        assertEquals(listOf(Setup.LAWNCHAIR, Setup.PICKER, Setup.BRIDGE), LauncherHosts.otherSetups(Kind.ORIGAMI))
+        assertEquals(listOf(Setup.ORIGAMI, Setup.LAWNCHAIR, Setup.BRIDGE), LauncherHosts.otherSetups(Kind.NEO))
+        assertEquals(listOf(Setup.ORIGAMI, Setup.PICKER, Setup.BRIDGE), LauncherHosts.otherSetups(Kind.LAWNCHAIR))
     }
 }
