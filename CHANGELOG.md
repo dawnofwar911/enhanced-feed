@@ -7,6 +7,8 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+## 1.1.2 (1 January 2027)
+
 ### Changes
 - **A much smaller app: Translate now uses your translation app.** The built-in translator (Google
   ML Kit) made up about 17 MB of the app's 24.5 MB download, so it's gone. "Translate" is still in a
