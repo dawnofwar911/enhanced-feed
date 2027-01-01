@@ -8,6 +8,10 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### Fixes
+- **Tapping the version to show Developer options keeps up with your taps.** The "n taps away"
+  messages queued up one behind another, so they lagged behind the taps and looked like more were
+  needed. Each message now replaces the last straight away, and once Developer options are on you
+  get one "enabled" message; tapping on doesn't stack more behind it.
 - **Pictures are back on most cards.** In 1.1.1 a story looking for its picture could wait behind
   the Top stories lookups (which go one at a time), so most cards gave up waiting and showed as
   text only; only stories whose feed already came with a picture kept one. Finding a Google News
