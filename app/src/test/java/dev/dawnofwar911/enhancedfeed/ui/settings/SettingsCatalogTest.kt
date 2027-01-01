@@ -18,6 +18,7 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.ABOUT
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.ADD_TEAM
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.BACKUP
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.DEVELOPER
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.FOOTBALL
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.GLASS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.HOME
@@ -55,7 +56,7 @@ class SettingsCatalogTest {
             FOOTBALL to listOf(ADD_TEAM),
             LOOK to listOf(GLASS),
             LAUNCHER to listOf(OTHER_LAUNCHERS),
-            ABOUT to listOf(UPDATES, BACKUP),
+            ABOUT to listOf(UPDATES, BACKUP, DEVELOPER),
         )
         for ((page, children) in tree) assertEquals("children of $page", children, page.children)
         // Every other page is a leaf, and every page is in the tree (search hangs off home).
@@ -83,6 +84,7 @@ class SettingsCatalogTest {
         assertEquals(LOOK, GLASS.category)
         assertEquals(TOP_STRIP, ADD_TEAM.category)
         assertEquals(ABOUT, UPDATES.category)
+        assertEquals(listOf(ABOUT, DEVELOPER), DEVELOPER.trail)
     }
 
     @Test

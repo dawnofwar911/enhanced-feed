@@ -352,6 +352,7 @@ private fun SettingsPage(route: SettingsRoute, navigator: SettingsNavigator) {
         SettingsRoute.ABOUT -> AboutSettings(navigator)
         SettingsRoute.UPDATES -> UpdateSettings(navigator)
         SettingsRoute.BACKUP -> BackupSettings(navigator)
+        SettingsRoute.DEVELOPER -> DeveloperSettings(navigator)
         SettingsRoute.SEARCH -> SettingsSearchScreen(navigator)
     }
 }

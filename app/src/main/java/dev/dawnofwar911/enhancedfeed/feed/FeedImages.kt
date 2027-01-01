@@ -87,9 +87,9 @@ import org.json.JSONObject
  *   publisher's site, then with the headline as given; an item from the story's publisher is preferred. Free, no key; its own
  *   spacing, cap and pause.
  *
- * - Settings › About › Test picture sources ([testSources]) tries every method once on a few
- *   current stories and keeps the table for the diagnostics, so the sources that work from the
- *   phone can be chosen on evidence.
+ * - Settings › About › Developer options › Test picture sources ([testSources]) tries every
+ *   method once on a few current stories and keeps the table for the diagnostics (only once a test
+ *   has been run), so the sources that work from the phone can be chosen on evidence.
  *
  * - RSS stories whose feed picture is small or of unknown width ([PictureSize.wantsUpgrade]): the
  *   article's own og:image when it is bigger ([upgrade]), read in the same `<head>` fetch with its
@@ -1025,7 +1025,7 @@ object FeedImages {
         return -1
     }
 
-    // ---- Picture source settings (Settings › About & troubleshooting) ----
+    // ---- Picture source settings (Settings › About › Developer options) ----
 
     /** Bing News as the last resort ([bingPicture]): on by default since nightly 201; its setting turns it off. */
     @Volatile private var bingEnabled = true
@@ -1158,7 +1158,7 @@ object FeedImages {
         }
     }
 
-    // ---- Test picture sources (Settings › About & troubleshooting) ----
+    // ---- Test picture sources (Settings › About › Developer options) ----
 
     private const val TEST_STORIES = 8
     private const val TEST_GAP_MS = 2_500L
@@ -1361,7 +1361,7 @@ object FeedImages {
         }
     }
 
-    /** The diagnostics lines after PictureHealth's: Bing, the lane's batches and the last source test. */
+    /** The diagnostics lines after PictureHealth's: Bing, the lane's batches and the last source test (none until one has run). */
     private fun extraHealthLines(now: Long): List<String> {
         val bing = if (bingEnabled) "on, last resort" + if (bingPausedUntil > now) ", paused" else "" else "off (setting)"
         return listOf(

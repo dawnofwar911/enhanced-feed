@@ -39,6 +39,8 @@ enum class SettingsRoute(val parent: SettingsRoute?) {
     ABOUT(HOME),
     UPDATES(ABOUT),
     BACKUP(ABOUT),
+    /** Hidden until the version is tapped seven times (DeveloperOptions); left out of search until then. */
+    DEVELOPER(ABOUT),
     SEARCH(HOME),
     ;
 
