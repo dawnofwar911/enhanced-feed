@@ -190,7 +190,7 @@
     <string name="setup_welcome_free">Free</string>
     <string name="setup_welcome_free_description">Free sources only: Google News topics and the publications you pick.</string>
     <string name="setup_topics_title">Topics and publications</string>
-    <string name="setup_topics_description">Follow the topics you care about and pick publications. The feed learns the rest as you read.</string>
+    <string name="setup_topics_description">Pick a few broad topics to start with, or none: your first feed is today\'s top stories for your region. The feed learns the rest as you read.</string>
     <string name="setup_topics_more">Add any site\'s RSS feed later in Settings › Your feed.</string>
     <string name="setup_strip_title">The top strip</string>
     <string name="setup_strip_description">Small pills above your stories: live football scores, Formula 1 and the weather. Turn on the ones you want.</string>

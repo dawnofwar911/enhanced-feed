@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories_feed">Noticias destacadas en tu feed</string>
+    <string name="settings_top_stories_feed_description">Los titulares y secciones de Google News se mezclan con tus temas como noticias normales, ordenadas según lo que lees. Desactivado: solo sirven para explorar y para la tarjeta de destacadas</string>
+    <string name="reading_auto_add">Añadir según lo que lees</string>
+    <string name="reading_auto_add_description">Los temas y publicaciones que lees a menudo se añaden por ti, como mucho uno de cada al día, marcados como «Añadido según lo que lees». Después de 10, o con esto desactivado, se sugieren en su lugar</string>
+    <string name="reading_added_topic">%1$s añadido a tus temas</string>
+    <string name="reading_added_publication">%1$s añadido a tus publicaciones</string>
+    <string name="reading_suggest_topic">Lees mucho sobre %1$s. ¿Añadirlo como tema?</string>
+    <string name="reading_suggest_publication">Lees mucho %1$s. ¿Añadirlo a tus publicaciones?</string>
+    <string name="reading_add">Añadir</string>
+    <string name="reading_not_now">Ahora no</string>
+    <string name="reading_never">Nunca</string>
+    <string name="reading_from_your_reading">Según lo que lees</string>
+    <string name="reading_added_from">Añadido según lo que lees</string>
+    <string name="reading_more_options">Más opciones</string>
+    <string name="reading_suggestions_search">Temas y publicaciones que lees a menudo, para añadir o descartar</string>
+</resources>

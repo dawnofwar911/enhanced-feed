@@ -31,6 +31,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Sell
@@ -79,6 +81,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedSource
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.MuteWords
 import dev.dawnofwar911.enhancedfeed.feed.NewBuiltIns
+import dev.dawnofwar911.enhancedfeed.feed.ReadingAdds
 import dev.dawnofwar911.enhancedfeed.feed.TopicChips
 import dev.dawnofwar911.enhancedfeed.ui.rememberFeedHaptics
 import kotlinx.coroutines.CancellationException
@@ -168,6 +171,8 @@ fun TopicsSettings(navigator: SettingsNavigator) {
     val store = remember { FeedStore.get(context.applicationContext) }
     val topStories by store.topStories.collectAsState()
     val topStoriesCard by store.topStoriesCard.collectAsState()
+    val topStoriesFeed by store.topStoriesFeed.collectAsState()
+    val autoAdd by store.autoAdd.collectAsState()
     PreferenceLayout(label = stringResource(R.string.fold_feed_topics_heading), onBack = navigator.back) {
         PreferenceGroup {
             SwitchPreference(
@@ -187,12 +192,33 @@ fun TopicsSettings(navigator: SettingsNavigator) {
                 icon = Icons.Rounded.ViewAgenda,
                 modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_CARD),
             )
+            SwitchPreference(
+                checked = topStories && topStoriesFeed,
+                onCheckedChange = { store.setTopStoriesFeed(it) },
+                label = stringResource(R.string.settings_top_stories_feed),
+                description = stringResource(R.string.settings_top_stories_feed_description),
+                enabled = topStories,
+                icon = Icons.Rounded.DynamicFeed,
+                modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_FEED),
+            )
+            SwitchPreference(
+                checked = autoAdd,
+                onCheckedChange = { store.setAutoAdd(it) },
+                label = stringResource(R.string.reading_auto_add),
+                description = stringResource(R.string.reading_auto_add_description),
+                icon = Icons.Rounded.AutoAwesome,
+                modifier = Modifier.searchTarget(SettingsOption.READING_AUTO_ADD),
+            )
         }
         PreferenceGroup(heading = stringResource(R.string.settings_topics_following)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.TOPICS)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) { FollowingChips(topics) }
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    FollowingChips(topics)
+                    FromReadingNote(topics)
+                }
             }
         }
+        ReadingSuggestionsGroup(ReadingAdds.Kind.TOPIC, Modifier.searchTarget(SettingsOption.READING_SUGGESTIONS))
         if (topics.chips.suggested.isNotEmpty()) {
             PreferenceGroup(heading = stringResource(R.string.settings_topics_suggested)) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -229,6 +255,7 @@ fun PublicationsSettings(navigator: SettingsNavigator) {
         PreferenceGroup {
             AddFeedField(Modifier.searchTarget(SettingsOption.ADD_PUBLICATION))
         }
+        ReadingSuggestionsGroup(ReadingAdds.Kind.PUBLICATION)
         if (added.isNotEmpty()) {
             PreferenceGroup(heading = stringResource(R.string.settings_publications_added)) {
                 added.forEachIndexed { index, source ->
@@ -392,6 +419,7 @@ internal fun FollowingChips(topics: TopicActions) {
     ) {
         topics.chips.following.forEach { source ->
             val name = source.query ?: source.title
+            val fromReading = stringResource(R.string.reading_added_from)
             InputChip(
                 selected = true,
                 onClick = {
@@ -399,6 +427,12 @@ internal fun FollowingChips(topics: TopicActions) {
                     topics.unfollow(source)
                 },
                 label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                // Added from your reading (ReadingAdds): a sparkle, named for screen readers.
+                leadingIcon = if (source.fromReading != null) {
+                    { Icon(Icons.Rounded.AutoAwesome, contentDescription = fromReading, modifier = Modifier.size(18.dp)) }
+                } else {
+                    null
+                },
                 trailingIcon = {
                     Icon(
                         Icons.Rounded.Close,
@@ -408,6 +442,21 @@ internal fun FollowingChips(topics: TopicActions) {
                 },
             )
         }
+    }
+}
+
+/** The key to the sparkle on topics added from your reading, shown while one is. */
+@Composable
+private fun FromReadingNote(topics: TopicActions) {
+    if (topics.chips.following.none { it.fromReading != null }) return
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.reading_added_from),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 6.dp),
+        )
     }
 }
 
@@ -501,7 +550,12 @@ internal fun SourceRow(
                 if (isNew) NewBadge(Modifier.padding(start = 8.dp))
             }
         },
-        description = { Text(FeedParser.host(source.url) ?: source.url, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        description = {
+            val host = FeedParser.host(source.url) ?: source.url
+            // Added from your reading (ReadingAdds): said before the address.
+            val text = if (source.fromReading != null) stringResource(R.string.reading_added_from) + " · " + host else host
+            Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
         startWidget = {
             if (favicon != null) {
                 AsyncImage(model = favicon, contentDescription = null, modifier = Modifier.size(24.dp).clip(CircleShape))

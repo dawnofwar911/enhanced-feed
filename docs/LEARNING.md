@@ -34,13 +34,13 @@ all three in a personal feed.
    "Growing this week" / "Long-term interest" / "Showing less". Each one: Follow (pin), Mute, Reset.
    Plus **Fresh start** (keep only the last 7 days) and **Reset all learning**.
 3. **It tells you why.** Every card's menu has **Why this story?**: "Because you read about
-   McLaren", "Because you follow Godot", "Because you often read The Athletic", or
+   NASA", "Because you follow Climate", "Because you often read The Example Times", or
    "Exploring: Science". Exploration cards say so on the card.
 4. **Quick to adapt, slow to forget, forgets eventually.** Two layers per interest: this week
    (half-life 3 days) and long term (half-life 60 days). A new obsession shows up the same day; an old
    one fades over a couple of months unless you keep reading it or follow it.
-5. **No filter bubble.** About one card in eight (8th, 16th, 24th...) is a good, recent story from
-   a topic you have no opinion on yet, rotating topic by day. The ranker's diversity rules (one card
+5. **No filter bubble.** About one card in eight (8th, 16th, 24th...; every 5th in the first week)
+   is a good, recent story from a topic you have no opinion on yet, rotating topic by day. The ranker's diversity rules (one card
    per event, an entity on at most two of the first 15 cards, no three in a row of one topic) stay.
 
 ## 3. The model
@@ -54,7 +54,7 @@ neutral, plus a timestamp, a label, pin and mute flags:
   0.25–4.0 range).
 - A story's multiplier: `e^(topic + source + outlet + entity term)`, clamped to ×⅛…×8. The entity
   term is the two strongest positive phrases plus the most negative one, clamped ±ln 3. A phrase
-  ("Lando Norris") shares a signal between its tokens, so it counts as one name. Anything muted → 0
+  ("Ada Lovelace") shares a signal between its tokens, so it counts as one name. Anything muted → 0
   (hidden). Ranking stays `recency (14 h half-life) × picture × headline × multiplier` plus
   clustering, where *headline* is the clickbait penalty (`Clickbait`: 1, ×0.85, ×0.78, at least ×0.7
   for withheld information, exaggeration, listicles, heavy capitals, a closing "?" or "!").
@@ -105,9 +105,70 @@ within ±0.15 of neutral (nothing pinned or muted). Feeds of 12+ cards only. Slo
 best candidate of the next topic in today's rotation that the diversity rules allow. With Top
 stories on (`TopStories`: Google News headlines and sections in the edition), cards made only of
 top stories are candidates first and are labelled "Top stories · *topic*"; they show nowhere else
-(except the Top stories card), so exploring finally reaches beyond your own sources. A section's
+(except the Top stories card), so exploring finally reaches beyond your own sources. With Top
+stories in your feed on (a new install's default, see Cold start), top stories rank as ordinary
+cards instead and exploring draws from every card. A section's
 stories count towards the feed's own topic of that name (Technology, Science, World news, Film &
 TV), so what you learn there is shared.
+
+**Cold start (January 2027).** The feed starts knowing nothing about you, and nothing the
+developer reads is built in. A new install (`DefaultsGen.NEUTRAL`, decided once in `FeedStore` and
+stored as `defaults_gen`):
+
+- follows no topic and no publication: every built-in publication ships switched off (suggestions
+  in setup and Publications), no Google News topic ships at all, no interest is pinned and no
+  outlet boosted; the learning model is empty;
+- gets **Top stories in your feed** (`top_stories_feed`, on): the edition's Google News headlines
+  and its seven sections (World news, Business, Technology, Science, Film & TV, Sport, Health;
+  edition from the phone's locale) rank as ordinary cards, with the biggest headlines kept for the
+  Top stories card. So the first feed is the region's top stories plus whatever broad topics the
+  first-run setup picked (suggestion chips: World news, Business, Technology, Science, Sport,
+  Entertainment, Health; nothing pre-selected);
+- has every top strip pill off (Football, Formula 1, Weather; setup asks);
+- explores more while it learns: every 5th card for the first 7 days (`Exploration.every`, from
+  `learning_since`), then every 8th.
+
+From there the learning works as above: opens, reading time, hearts, saves, shares, skips. An
+install that already had feed data (`DefaultsGen.LEGACY`: sources, learning, edition, strip or
+other feed keys stored) keeps exactly what it had: a saved list is never changed; one that never
+saved its list has the old starter set saved once (`FeedDefaults.legacySources`), strip pills stay
+on unless switched off, Top stories in your feed stays off, and there is no warm-up. **Reset all
+learning** starts a new 7-day warm-up and forgets reading days (below); it doesn't change sources.
+
+**From your reading (January 2027).** What you keep reading becomes part of what you follow,
+instead of staying a hidden weight. `ReadingDays` (`reading_days`) notes, per topic, per name
+(entity phrase, "ph:" + its tokens) and per Google News outlet, on which of the last 14 days you
+really read something about it: opened and stayed past a glance (dwell above ¼ of a minute), or
+hearted, saved or shared it. One busy evening is one day. `ReadingAdds` turns that into candidates
+when both hold:
+
+- **strength**: the long-term layer (60-day half-life) at least 0.15 for a topic or name (summed
+  over a name's tokens), 0.08 for an outlet, so one click never counts;
+- **habit**: read on 3 or more separate days of the last 14.
+
+Left out: anything already a topic (on or off) or the topic of a source that's on, a publication
+you have (same site or name), anything followed or muted, "Top stories" itself, and anything
+declined. Candidates are ranked by long-term score × days.
+
+After each refresh (never at any other time; `ReadingAddsRunner`), with **Add from your reading**
+on (`reading_auto_add`, the default): the strongest topic is added as a Google News topic (in the
+edition) and followed (pinned), marked "Added from your reading" (a sparkle on its chip); the feed
+says once "Added X to your topics" with Undo. The strongest outlet has its feed looked for: feed
+autodiscovery on its homepage (`<link rel="alternate" type="application/rss+xml">` or `atom+xml`,
+a section feed whose title or address names the topic you read it for first), then `/feed`, `/rss`,
+`/rss.xml`, `/feed.xml`, `/atom.xml`, `/index.xml`, at most 6 tries, each checked by parsing it
+(`FeedDiscovery`). Found: it is added as a publication ("Added X to your publications", Undo); not
+found: nothing is added (the learning keeps boosting the outlet) and it isn't looked for again for
+30 days. The search only runs on an unmetered network with Lighter feed off, with 15 s timeouts and
+45 s in all; free public pages only.
+
+Caps: at most one topic and one publication a day; after 10 automatic additions, or with the setting
+off, candidates are suggested instead: a card at the top of For you ("You read a lot about X. Add it
+as a topic?" Add / Not now / Never; at most one new suggestion a day) and in Settings › Your feed ›
+Topics (and Publications) under "From your reading". Not now: not again for 30 days. Never: never
+(until Reset all learning). Removing or switching off something added from your reading (or Undo)
+unfollows it and keeps it from being added again for 90 days. `reading_days` and `reading_adds`
+stay on the phone: not in backups, and the debug report shows only their length.
 
 **Storage.** `learning_v2` in FeedStore's `fold_feed` file, one line per interest; at most 2,000
 interests (over that, the ones closest to neutral go down to 1,800; pins and mutes never), faded

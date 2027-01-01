@@ -18,9 +18,9 @@ package dev.dawnofwar911.enhancedfeed.learning
 
 /**
  * "Why this story?": the strongest reason the learning has for a story, e.g. "Because you read
- * about McLaren · Exploring: Science". [reasons] gives them as [Reason]s (a [Kind] and the name it
+ * about NASA · Exploring: Science". [reasons] gives them as [Reason]s (a [Kind] and the name it
  * is about) for the feed to word in the app's language; [text] is the English wording.
- * - an entity you follow or read about ("Because you follow / read about Lando Norris"),
+ * - an entity you follow or read about ("Because you follow / read about Ada Lovelace"),
  * - else its topic, else its outlet ("Because you often read The Athletic"),
  * - "Exploring: <topic>" when it fills an exploration slot,
  * - with no learned reason: "Latest from <source>, one of your sources", or, for a story from Top

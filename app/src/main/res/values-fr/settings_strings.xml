@@ -177,7 +177,7 @@
     <string name="setup_welcome_free">Gratuit</string>
     <string name="setup_welcome_free_description">Uniquement des sources gratuites : les sujets Google News et les publications que vous choisissez.</string>
     <string name="setup_topics_title">Sujets et publications</string>
-    <string name="setup_topics_description">Suivez les sujets qui vous intéressent et choisissez des publications. Le fil apprend le reste au fil de vos lectures.</string>
+    <string name="setup_topics_description">Choisissez quelques grands sujets pour commencer, ou aucun : votre premier fil, ce sont les titres à la une du jour dans votre région. Le fil apprend le reste au fil de vos lectures.</string>
     <string name="setup_topics_more">Ajoutez le flux RSS de n’importe quel site plus tard dans Paramètres › Votre fil.</string>
     <string name="setup_strip_title">Le bandeau du haut</string>
     <string name="setup_strip_description">De petites pastilles au-dessus de vos articles : scores de football en direct, Formule 1 et météo. Activez celles que vous voulez.</string>

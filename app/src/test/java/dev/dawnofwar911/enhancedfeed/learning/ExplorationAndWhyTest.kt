@@ -29,6 +29,17 @@ class ExplorationAndWhyTest {
         assertEquals(listOf(7, 15, 23, 31, 39), slots)
     }
 
+    @Test fun aWarmUpWeekExploresEveryFifthCard() {
+        val day = InterestModel.DAY_MS
+        assertEquals(listOf(4, 9, 14, 19), (0 until 20).filter { Exploration.isSlot(it, Exploration.WARM_UP_EVERY) })
+        assertEquals(Exploration.WARM_UP_EVERY, Exploration.every(now, now))
+        assertEquals(Exploration.WARM_UP_EVERY, Exploration.every(now, now + 7 * day - 1))
+        assertEquals(Exploration.EVERY, Exploration.every(now, now + 7 * day))
+        // An install from before warm-ups (0) never has one; a clock set back doesn't start one.
+        assertEquals(Exploration.EVERY, Exploration.every(0L, now))
+        assertEquals(Exploration.EVERY, Exploration.every(now, now - day))
+    }
+
     @Test fun topicsTakeTurns() {
         data class C(val id: String, val topic: String)
         val cands = listOf(C("s1", "Science"), C("s2", "Science"), C("a1", "Arts"), C("h1", "Health"))

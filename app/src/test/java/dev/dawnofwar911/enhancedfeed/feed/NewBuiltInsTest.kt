@@ -38,12 +38,13 @@ class NewBuiltInsTest {
 
     @Test
     fun countsAndTopicChips() {
-        assertEquals(2, NewBuiltIns.count(uk, newIds, FeedSource.Kind.GOOGLE_NEWS))
+        assertEquals(0, NewBuiltIns.count(uk, newIds, FeedSource.Kind.GOOGLE_NEWS))
         assertEquals(14, NewBuiltIns.count(uk, newIds, FeedSource.Kind.RSS))
-        assertTrue(NewBuiltIns.isNewTopic(" Film & TV ", newIds))
-        assertTrue(NewBuiltIns.isNewTopic("gaming", newIds))
-        assertFalse(NewBuiltIns.isNewTopic("Formula 1", newIds))
-        assertEquals(setOf("gnews:film & tv", "gnews:gaming"), NewBuiltIns.idsOf(uk, newIds, FeedSource.Kind.GOOGLE_NEWS))
+        val topicIds = setOf("gnews:film & tv", "gnews:gaming")
+        assertTrue(NewBuiltIns.isNewTopic(" Film & TV ", topicIds))
+        assertTrue(NewBuiltIns.isNewTopic("gaming", topicIds))
+        assertFalse(NewBuiltIns.isNewTopic("Science", topicIds))
+        assertEquals(emptySet<String>(), NewBuiltIns.idsOf(uk, newIds, FeedSource.Kind.GOOGLE_NEWS))
         assertEquals(0, NewBuiltIns.count(uk, emptySet(), FeedSource.Kind.RSS))
     }
 }

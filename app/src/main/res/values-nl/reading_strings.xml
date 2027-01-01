@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_top_stories_feed">Topverhalen in je feed</string>
+    <string name="settings_top_stories_feed_description">Koppen en rubrieken van Google Nieuws komen tussen je onderwerpen als gewone artikelen, gesorteerd op wat je leest. Uit: ze worden alleen gebruikt om te ontdekken en voor de topverhalenkaart</string>
+    <string name="reading_auto_add">Toevoegen op basis van wat je leest</string>
+    <string name="reading_auto_add_description">Onderwerpen en publicaties die je steeds leest, worden voor je toegevoegd, hooguit één van elk per dag, gemarkeerd met ‘Toegevoegd op basis van wat je leest’. Na 10, of als dit uit staat, worden ze in plaats daarvan voorgesteld</string>
+    <string name="reading_added_topic">%1$s toegevoegd aan je onderwerpen</string>
+    <string name="reading_added_publication">%1$s toegevoegd aan je publicaties</string>
+    <string name="reading_suggest_topic">Je leest veel over %1$s. Toevoegen als onderwerp?</string>
+    <string name="reading_suggest_publication">Je leest veel van %1$s. Toevoegen aan je publicaties?</string>
+    <string name="reading_add">Toevoegen</string>
+    <string name="reading_not_now">Niet nu</string>
+    <string name="reading_never">Nooit</string>
+    <string name="reading_from_your_reading">Op basis van wat je leest</string>
+    <string name="reading_added_from">Toegevoegd op basis van wat je leest</string>
+    <string name="reading_more_options">Meer opties</string>
+    <string name="reading_suggestions_search">Onderwerpen en publicaties die je veel leest, om toe te voegen of af te wijzen</string>
+</resources>

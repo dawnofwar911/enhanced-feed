@@ -73,12 +73,14 @@ enum class Edition(val key: String, val country: String, val language: String, v
         /**
          * The sources after switching from [from] to [to]: Google News topics (built-in or yours)
          * move to the new edition, built-ins tagged only for other regions go, and the new edition's
-         * built-ins arrive as shipped. Your own publications are left exactly as they are.
+         * built-ins arrive as shipped ([defaults]: [FeedDefaults.sources], or the old defaults for an
+         * install from before Jan 2027, [FeedDefaults.legacySources]). Your own publications are
+         * left exactly as they are.
          */
-        fun switch(sources: List<FeedSource>, to: Edition): List<FeedSource> {
+        fun switch(sources: List<FeedSource>, to: Edition, defaults: (Edition) -> List<FeedSource> = FeedDefaults::sources): List<FeedSource> {
             val kept = sources.filter { !it.builtIn || FeedDefaults.availableIn(it.id, to) }
                 .map { if (it.kind == FeedSource.Kind.GOOGLE_NEWS && it.query != null) it.copy(url = FeedSource.googleNewsUrl(it.query, to)) else it }
-            val added = FeedDefaults.sources(to).filter { d -> kept.none { it.id == d.id } }
+            val added = defaults(to).filter { d -> kept.none { it.id == d.id } }
             return kept + added
         }
     }

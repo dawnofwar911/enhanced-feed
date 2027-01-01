@@ -240,6 +240,15 @@ parts were replaced:
   `max-image-preview` (`PictureSize`, `PictureSizeTest`), and a square-thumbnail card layout for
   pictures that stay small (`PictureSize.Layout`, decided at first look like before); `WhyThis`
   reasons and `TimeAgo` localised in all 8 languages.
+- [x] **Cold start and From your reading** (January 2027): a new install follows nothing
+  (`DefaultsGen`; every built-in publication ships off, no built-in Google News topics, strip pills
+  off, broad preset chips only) and its first feed is Top stories in the feed (`top_stories_feed`)
+  plus what setup picked; exploration every 5th card for the first 7 days; installs from before keep
+  their defaults (`FeedDefaults.legacySources`). `ReadingDays` + `ReadingAdds` add topics and
+  publications you keep reading (strength and 3+ days in 14; one of each a day, 10 automatic, then
+  suggestions; Undo, Not now 30 days, Never, removed 90 days), outlets' feeds found by
+  `FeedDiscovery` after a refresh on Wi-Fi. docs/LEARNING.md. Tested in `FeedDefaultsTest`,
+  `ReadingAddsTest`, `FeedDiscoveryTest`, `TopStoriesTest`, `ExplorationAndWhyTest`.
   Next (review order): learned freshness per topic, publisher page / Favourites, "Tell your feed",
   Full coverage, reader mode with word count, background top-up.
 

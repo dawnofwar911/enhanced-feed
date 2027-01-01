@@ -20,6 +20,7 @@ package dev.dawnofwar911.enhancedfeed.feed
 import dev.dawnofwar911.enhancedfeed.learning.Dwell
 import dev.dawnofwar911.enhancedfeed.learning.ImpressionTracker
 import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
+import dev.dawnofwar911.enhancedfeed.learning.ReadingDays
 import dev.dawnofwar911.enhancedfeed.learning.Signal
 import dev.dawnofwar911.enhancedfeed.learning.StoryKeys
 import dev.dawnofwar911.enhancedfeed.learning.StorySubjects
@@ -62,14 +63,33 @@ object FeedLearning {
         val keys = keys(store, item)
         // The feed doesn't know the article's length yet: the default expected read time applies.
         store.learn { it.dwell(keys, ms, words = null, now = now()) }
+        // Past a glance it was really read: a day of reading for its topic, names and outlet.
+        if (ReadingDays.counts(ms)) noteRead(store, item, keys)
     }
 
-    fun moreLikeThis(store: FeedStore, item: FeedItem) = signal(store, item, Signal.HEART)
+    /**
+     * A story really read, hearted, saved or shared: a day of reading for "From your reading"
+     * ([ReadingDays], [ReadingAdds]). The outlet only counts for a Google News story (one from a
+     * publication you have is already yours).
+     */
+    private fun noteRead(store: FeedStore, item: FeedItem, story: StoryKeys? = null) {
+        val skipTopic = item.topic.trim().equals(TopStories.TOPIC, ignoreCase = true)
+        val site = item.publisherSite?.takeIf { item.fromGoogleNews }
+        store.noteReading(ReadingDays.marks(story ?: keys(store, item), site, skipTopic))
+    }
+
+    fun moreLikeThis(store: FeedStore, item: FeedItem) {
+        signal(store, item, Signal.HEART)
+        noteRead(store, item)
+    }
 
     /** The heart turned off again: takes back what [moreLikeThis] added. */
     fun undoMoreLikeThis(store: FeedStore, item: FeedItem) = signal(store, item, Signal.UNHEART)
 
-    fun shared(store: FeedStore, item: FeedItem) = signal(store, item, Signal.SHARE)
+    fun shared(store: FeedStore, item: FeedItem) {
+        signal(store, item, Signal.SHARE)
+        noteRead(store, item)
+    }
 
     /**
      * "Save story" (card menu or story tab): keeps it in Saved and counts as a strong positive
@@ -77,7 +97,10 @@ object FeedLearning {
      */
     fun saved(store: FeedStore, item: FeedItem): Boolean {
         val added = store.save(item)
-        if (added) signal(store, item, Signal.SAVE)
+        if (added) {
+            signal(store, item, Signal.SAVE)
+            noteRead(store, item)
+        }
         return added
     }
 

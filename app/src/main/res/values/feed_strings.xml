@@ -49,7 +49,7 @@
     <string name="fold_feed_topics_heading">Topics</string>
     <string name="fold_feed_topics_description">Each topic is a Google News search. Tap a suggestion to follow it, or a topic you follow to stop.</string>
     <string name="fold_feed_add_topic">Add a topic</string>
-    <string name="fold_feed_add_topic_hint">e.g. Formula 1, Godot, Science</string>
+    <string name="fold_feed_add_topic_hint">e.g. Climate, Basketball, Science</string>
     <string name="fold_feed_add_feed">Add a feed by URL</string>
     <string name="fold_feed_add_feed_hint">https://example.com/rss.xml</string>
     <string name="fold_feed_add">Add</string>

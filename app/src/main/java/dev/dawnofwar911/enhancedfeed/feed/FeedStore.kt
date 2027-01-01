@@ -25,6 +25,7 @@ import dev.dawnofwar911.enhancedfeed.learning.InterestCodec
 import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
 import dev.dawnofwar911.enhancedfeed.learning.InterestMigration
 import dev.dawnofwar911.enhancedfeed.learning.InterestModel
+import dev.dawnofwar911.enhancedfeed.learning.ReadingDays
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +46,32 @@ class FeedStore private constructor(private val context: Context) {
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /**
+     * Which defaults this install lives with ([DefaultsGen]), decided before anything below reads
+     * or writes a setting: an install that already had feed data keeps the old defaults; a new one
+     * starts cold (docs/LEARNING.md, "Cold start"). Stored on first read.
+     */
+    val defaultsGen: DefaultsGen = loadDefaultsGen()
+
+    private fun loadDefaultsGen(): DefaultsGen {
+        val stored = if (prefs.contains(KEY_DEFAULTS_GEN)) prefs.getInt(KEY_DEFAULTS_GEN, 0) else null
+        val gen = DefaultsGen.decide(stored, hadFeedData = EXISTING_MARKERS.any { prefs.contains(it) })
+        if (stored == null) {
+            prefs.edit {
+                putInt(KEY_DEFAULTS_GEN, gen.value)
+                // A new install's learning starts now: the exploration warm-up runs from here.
+                if (gen == DefaultsGen.NEUTRAL) putLong(KEY_LEARNING_SINCE, System.currentTimeMillis())
+            }
+        }
+        return gen
+    }
+
+    /**
+     * When the learning started (a new install, or Reset all learning), for the exploration
+     * warm-up ([dev.dawnofwar911.enhancedfeed.learning.Exploration.every]); 0 on an older install.
+     */
+    fun learningSince(): Long = prefs.getLong(KEY_LEARNING_SINCE, 0L)
+
     private val _edition = MutableStateFlow(loadEdition())
 
     /** Settings › Your feed › Edition: the Google News edition and the region's built-ins. */
@@ -57,6 +84,20 @@ class FeedStore private constructor(private val context: Context) {
      * exploration pool. On for a new install; off on an install from before it, until switched on.
      */
     val topStories: StateFlow<Boolean> = _topStories.asStateFlow()
+
+    private val _topStoriesFeed = MutableStateFlow(prefs.getBoolean(KEY_TOP_STORIES_FEED, defaultsGen == DefaultsGen.NEUTRAL))
+
+    /**
+     * Settings › Your feed › Topics › Top stories in your feed: top stories rank as ordinary cards
+     * instead of only exploring. On for a new install (its first feed is the edition's headlines and
+     * sections); off on an install from before it.
+     */
+    val topStoriesFeed: StateFlow<Boolean> = _topStoriesFeed.asStateFlow()
+
+    fun setTopStoriesFeed(on: Boolean) {
+        prefs.edit { putBoolean(KEY_TOP_STORIES_FEED, on) }
+        _topStoriesFeed.value = on
+    }
 
     private val _topStoriesCard = MutableStateFlow(loadNewInstallSwitch(KEY_TOP_STORIES_CARD))
 
@@ -264,6 +305,8 @@ class FeedStore private constructor(private val context: Context) {
         _haptics.value = prefs.getBoolean(KEY_HAPTICS, true)
         _topStories.value = prefs.getBoolean(KEY_TOP_STORIES, _topStories.value)
         _topStoriesCard.value = prefs.getBoolean(KEY_TOP_STORIES_CARD, _topStoriesCard.value)
+        _topStoriesFeed.value = prefs.getBoolean(KEY_TOP_STORIES_FEED, _topStoriesFeed.value)
+        _autoAdd.value = prefs.getBoolean(KEY_READING_AUTO_ADD, _autoAdd.value)
         _backgroundOpacity.value = prefs.getInt(KEY_BACKGROUND_OPACITY, -1)
         _units.value = loadUnits()
         _mutedWords.value = MuteWords.pruned(MuteWords.decode(prefs.getString(KEY_MUTED_WORDS, null)), System.currentTimeMillis())
@@ -333,9 +376,22 @@ class FeedStore private constructor(private val context: Context) {
 
     // ---- Sources ----
 
+    /** The built-ins as this install's defaults ship them ([defaultsGen]). */
+    private fun defaultSources(edition: Edition): List<FeedSource> =
+        if (defaultsGen == DefaultsGen.LEGACY) FeedDefaults.legacySources(edition) else FeedDefaults.sources(edition)
+
     private fun loadSources(): List<FeedSource> {
         val edition = _edition.value
-        val text = prefs.getString(KEY_SOURCES, null) ?: return FeedDefaults.sources(edition)
+        val text = prefs.getString(KEY_SOURCES, null) ?: return defaultSources(edition).also { list ->
+            // An install from before Jan 2027 that never saved its list keeps showing what it did:
+            // the old defaults are saved once, so the new neutral ones never replace them.
+            if (defaultsGen == DefaultsGen.LEGACY) {
+                prefs.edit {
+                    putString(KEY_SOURCES, JSONArray().apply { list.forEach { put(it.toJson()) } }.toString())
+                    putStringSet(KEY_KNOWN_DEFAULTS, FeedDefaults.ALL_IDS)
+                }
+            }
+        }
         val stored = runCatching {
             val a = JSONArray(text)
             (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(FeedSource::fromJson) }
@@ -397,7 +453,7 @@ class FeedStore private constructor(private val context: Context) {
             if (edition == _edition.value) return
             prefs.edit { putString(KEY_EDITION, edition.key) }
             _edition.value = edition
-            saveSources(Edition.switch(_sources.value, edition))
+            saveSources(Edition.switch(_sources.value, edition, ::defaultSources))
         }
     }
 
@@ -410,8 +466,11 @@ class FeedStore private constructor(private val context: Context) {
         _sources.value = clean
     }
 
-    fun setEnabled(id: String, enabled: Boolean) =
+    fun setEnabled(id: String, enabled: Boolean) {
+        // Switching off a source added from your reading counts as removing it ([readingRemoved]).
+        if (!enabled) _sources.value.firstOrNull { it.id == id && it.enabled }?.fromReading?.let(::readingRemoved)
         saveSources(_sources.value.map { if (it.id == id) it.copy(enabled = enabled) else it })
+    }
 
     /** Adds a source, or switches it back on when it is already there. Returns false if it was already on. */
     fun addSource(source: FeedSource): Boolean {
@@ -435,7 +494,132 @@ class FeedStore private constructor(private val context: Context) {
         }
     }
 
-    fun removeSource(id: String) = saveSources(_sources.value.filterNot { it.id == id && !it.builtIn })
+    fun removeSource(id: String) {
+        _sources.value.firstOrNull { it.id == id && !it.builtIn }?.fromReading?.let(::readingRemoved)
+        saveSources(_sources.value.filterNot { it.id == id && !it.builtIn })
+    }
+
+    // ---- From your reading ([ReadingAdds], docs/LEARNING.md) ----
+
+    @Volatile private var readingDays: ReadingDays = ReadingDays.decode(prefs.getString(KEY_READING_DAYS, null))
+
+    private val _readingAdds = MutableStateFlow(ReadingAdds.State.decode(prefs.getString(KEY_READING_ADDS, null)))
+
+    /** What "From your reading" added, declined and is suggesting ([ReadingAdds.State]). */
+    val readingAdds: StateFlow<ReadingAdds.State> = _readingAdds.asStateFlow()
+
+    private val _autoAdd = MutableStateFlow(prefs.getBoolean(KEY_READING_AUTO_ADD, true))
+
+    /** Settings › Your feed › Topics › Add from your reading: on adds for you, off suggests. */
+    val autoAdd: StateFlow<Boolean> = _autoAdd.asStateFlow()
+
+    fun setAutoAdd(on: Boolean) {
+        prefs.edit { putBoolean(KEY_READING_AUTO_ADD, on) }
+        _autoAdd.value = on
+    }
+
+    /** A story was really read (or hearted, saved, shared): [marks] count today ([ReadingDays]). */
+    fun noteReading(marks: List<ReadingDays.Mark>) {
+        if (marks.isEmpty()) return
+        synchronized(this) {
+            readingDays = readingDays.record(marks, System.currentTimeMillis())
+            prefs.edit { putString(KEY_READING_DAYS, readingDays.encode()) }
+        }
+    }
+
+    /** What you read a lot and don't follow yet, strongest first ([ReadingAdds.candidates]). */
+    fun readingCandidates(now: Long = System.currentTimeMillis()): List<ReadingAdds.Candidate> =
+        ReadingAdds.candidates(readingDays, _interests.value, _sources.value, _readingAdds.value, now)
+
+    private fun saveReadingAdds(state: ReadingAdds.State) {
+        synchronized(this) {
+            prefs.edit { putString(KEY_READING_ADDS, state.encode()) }
+            _readingAdds.value = state
+        }
+    }
+
+    private fun changeReadingAdds(change: (ReadingAdds.State) -> ReadingAdds.State) {
+        synchronized(this) {
+            val old = _readingAdds.value
+            val next = change(old)
+            if (next != old) saveReadingAdds(next)
+        }
+    }
+
+    /**
+     * Adds [candidate] as a topic (a Google News search) or a publication (its found feed), marked
+     * "Added from your reading", and follows (pins) what it is about. [auto]: added for you, so the
+     * feed says so once with Undo. Returns false when there was nothing to add.
+     */
+    fun addFromReading(candidate: ReadingAdds.Candidate, auto: Boolean, feedSite: String? = null): Boolean {
+        val source = ReadingAdds.sourceFor(candidate, _edition.value, feedSite) ?: return false
+        val now = System.currentTimeMillis()
+        synchronized(this) {
+            val current = _sources.value
+            val existing = current.firstOrNull { it.id == source.id || it.url == source.url }
+            when {
+                existing == null -> saveSources(current + source)
+                !existing.enabled -> saveSources(current.map { if (it === existing) it.copy(enabled = true, fromReading = candidate.key) else it })
+                else -> return false
+            }
+            learn { m -> ReadingAdds.interestKeys(candidate.key).fold(m) { acc, key -> acc.pin(key, true, now, candidate.label) } }
+            val added = ReadingAdds.Added(candidate.kind, candidate.key, candidate.label, existing?.id ?: source.id, now, auto)
+            changeReadingAdds { st ->
+                val log = (st.added + added).let { all -> (all.filter { it.auto } + all.filterNot { it.auto }.takeLast(MAX_READING_LOG)).sortedBy { it.at } }
+                st.copy(
+                    added = log,
+                    suggestion = st.suggestion?.takeIf { it.key != candidate.key },
+                    notice = if (auto) added else st.notice,
+                )
+            }
+        }
+        return true
+    }
+
+    /** Undo on "Added X to your topics": the source goes, and X isn't added again for 90 days. */
+    fun undoReadingAdd(added: ReadingAdds.Added) {
+        changeReadingAdds { if (it.notice == added) it.copy(notice = null) else it }
+        removeSource(added.sourceId)
+        // A source that was switched back on rather than created is switched off instead.
+        if (_sources.value.any { it.id == added.sourceId && it.enabled }) setEnabled(added.sourceId, false)
+    }
+
+    /** A source added from your reading was removed or switched off: not again for [ReadingAdds.REMOVED_MS], and unfollowed. */
+    private fun readingRemoved(key: String) {
+        val now = System.currentTimeMillis()
+        changeReadingAdds { it.decline(key, now + ReadingAdds.REMOVED_MS, now).let { st -> if (st.notice?.key == key) st.copy(notice = null) else st } }
+        learn { m -> ReadingAdds.interestKeys(key).fold(m) { acc, k -> if (acc[k]?.pinned == true) acc.pin(k, false, now) else acc } }
+    }
+
+    /** Shows [candidate] as the suggestion (feed card and Settings); at most one a day. */
+    fun suggestFromReading(candidate: ReadingAdds.Candidate) {
+        val now = System.currentTimeMillis()
+        changeReadingAdds { it.copy(suggestion = candidate, lastSuggestedDay = ReadingDays.day(now)) }
+    }
+
+    /** "Not now": not suggested again for [ReadingAdds.NOT_NOW_MS]. */
+    fun readingNotNow(key: String) {
+        val now = System.currentTimeMillis()
+        changeReadingAdds { it.decline(key, now + ReadingAdds.NOT_NOW_MS, now) }
+    }
+
+    /** "Never": never suggested or added again (until Reset all learning). */
+    fun readingNever(key: String) {
+        val now = System.currentTimeMillis()
+        changeReadingAdds { it.decline(key, ReadingAdds.NEVER, now) }
+    }
+
+    /** No feed was found for an outlet: it isn't looked for again for [ReadingAdds.NO_FEED_MS] (the learning still boosts it). */
+    fun readingNoFeed(key: String) {
+        val now = System.currentTimeMillis()
+        changeReadingAdds { it.decline(key, now + ReadingAdds.NO_FEED_MS, now) }
+    }
+
+    /** The suggestion no longer applies (followed, muted or added another way). */
+    fun clearReadingSuggestion() = changeReadingAdds { it.copy(suggestion = null) }
+
+    /** The feed has shown the notice of an automatic addition. */
+    fun clearReadingNotice() = changeReadingAdds { it.copy(notice = null) }
 
     // ---- Learning ----
 
@@ -488,6 +672,14 @@ class FeedStore private constructor(private val context: Context) {
 
     /** "Reset all learning": every interest, pin and mute, plus hidden, liked and seen stories. */
     fun resetLearning() {
+        // The learning starts again: a new exploration warm-up, and what you read is forgotten
+        // (what was added from it stays; the count of automatic additions too).
+        prefs.edit { putLong(KEY_LEARNING_SINCE, System.currentTimeMillis()) }
+        synchronized(this) {
+            readingDays = ReadingDays()
+            prefs.edit { remove(KEY_READING_DAYS) }
+        }
+        changeReadingAdds { ReadingAdds.State(added = it.added) }
         saveInterests(InterestModel())
         saveHidden(emptySet())
         clearSeen()
@@ -561,10 +753,13 @@ class FeedStore private constructor(private val context: Context) {
 
     // ---- Strip ----
 
+    /** A strip pill's default: on for an install from before Jan 2027, off for a new one (setup asks). */
+    private val stripDefault: Boolean get() = defaultsGen == DefaultsGen.LEGACY
+
     private fun loadStrip() = StripSettings(
-        football = prefs.getBoolean(KEY_STRIP_FOOTBALL, true),
-        f1 = prefs.getBoolean(KEY_STRIP_F1, true),
-        weather = prefs.getBoolean(KEY_STRIP_WEATHER, true),
+        football = prefs.getBoolean(KEY_STRIP_FOOTBALL, stripDefault),
+        f1 = prefs.getBoolean(KEY_STRIP_F1, stripDefault),
+        weather = prefs.getBoolean(KEY_STRIP_WEATHER, stripDefault),
         order = StripOrder.decode(prefs.getString(KEY_STRIP_ORDER, null)),
         savedPill = prefs.getBoolean(KEY_STRIP_SAVED, true),
     )
@@ -726,6 +921,21 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_MUTED_WORDS = "muted_words"
         private const val KEY_LAST_LAUNCHER = "last_launcher"
         private const val KEY_LAST_LAUNCHER_AT = "last_launcher_at"
+        private const val KEY_DEFAULTS_GEN = "defaults_gen"
+        private const val KEY_LEARNING_SINCE = "learning_since"
+        private const val KEY_TOP_STORIES_FEED = "top_stories_feed"
+        private const val KEY_READING_DAYS = "reading_days"
+        private const val KEY_READING_ADDS = "reading_adds"
+        private const val KEY_READING_AUTO_ADD = "reading_auto_add"
+
+        /** Additions you accepted yourself kept in the log (automatic ones are all kept, for the cap). */
+        private const val MAX_READING_LOG = 20
+
+        /** Any of these in "fold_feed" means the install had feed data before ([DefaultsGen]). */
+        private val EXISTING_MARKERS = listOf(
+            KEY_SOURCES, KEY_LEARNING, KEY_WEIGHTS, KEY_EDITION, KEY_TOP_STORIES, KEY_HIDDEN, KEY_LIKED,
+            KEY_STRIP_FOOTBALL, KEY_STRIP_F1, KEY_STRIP_WEATHER, KEY_LAST_LAUNCHER, KEY_SAVED,
+        )
         internal const val MAX_HIDDEN = 500
 
         private const val KEY_BACKGROUND_OPACITY = "background_opacity"
@@ -756,38 +966,34 @@ class FeedStore private constructor(private val context: Context) {
 }
 
 /**
- * Fold Launcher: the sources a new install starts with, a neutral starter set (general news,
- * technology, science, football), plus Top stories ([TopStories], a setting rather than a source)
- * and topics and publications that ship switched off as suggestions: Formula 1, Premier League,
- * Game development, Electric cars, Android, Film & TV, Gaming. First-run setup offers them as
- * chips. Every URL checked with curl.
+ * Fold Launcher: the built-in sources. Since Jan 2027 (cold start, docs/LEARNING.md) a new install
+ * follows nothing: its first feed is Top stories ([TopStories], a setting rather than a source: the
+ * edition's Google News headlines and sections, in the feed as ordinary cards) plus whatever broad
+ * topics ([PRESET_TOPICS]) and publications the first-run setup switches on. Every built-in
+ * publication ships switched off, as a suggestion; no topic, outlet or interest is pre-followed,
+ * pinned or boosted. Every URL checked with curl.
  *
- * Changed in Jan 2027 (neutral defaults): the five Google News topics and the Formula 1, games,
- * cars and Android publications ship switched off on a new install. An install that already has a
- * saved list keeps exactly what it had.
+ * Installs from before that keep what they had: a saved list is never changed, and an install that
+ * had never saved its list gets the old defaults frozen ([legacySources], [DefaultsGen]).
  *
  * Changed in Dec 2026 from a personal list: the sources added by that change ([ADDED_DEC_2026])
  * appear switched OFF on an install that already has a saved list, so an update never changes
- * what an existing feed shows; a fresh install gets them as listed here.
+ * what an existing feed shows.
  */
 object FeedDefaults {
+    /**
+     * Broad topics the first-run setup and Topics offer as suggestion chips (Google News searches
+     * in the edition). Named like Top stories' sections where there is one, so the learning shares
+     * what it knows. Nothing here is followed until you tap it.
+     */
     val PRESET_TOPICS = listOf(
-        "Formula 1",
-        "Football",
-        "Premier League",
-        "Film & TV",
-        "Gaming",
+        "World news",
+        "Business",
         "Technology",
         "Science",
-        "Space",
-        "Game development",
-        "Godot Engine",
-        "Unreal Engine",
-        "Electric cars",
-        "Android",
-        "Samsung Galaxy",
-        "UK news",
-        "World news",
+        "Sport",
+        "Entertainment",
+        "Health",
     )
 
     private val BBC_FOOTBALL = FeedSource.rss(
@@ -796,6 +1002,7 @@ object FeedDefaults {
         "Football",
         "https://www.bbc.co.uk/sport/football",
         builtIn = true,
+        enabled = false,
     )
     private val BBC_SCIENCE = FeedSource.rss(
         "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
@@ -803,46 +1010,26 @@ object FeedDefaults {
         "Science",
         "https://www.bbc.co.uk/news/science_and_environment",
         builtIn = true,
+        enabled = false,
     )
-
-    /**
-     * Built-in Google News topics: in every edition, searched in that edition. Since Jan 2027 they
-     * ship switched off (suggestions in Topics and first-run setup); a saved list keeps its own.
-     */
-    private val TOPICS = listOf("Formula 1", "Premier League", "Game development", "Electric cars", "Android")
-
-    /**
-     * Built-in Google News topics that ship switched off (Dec 2026): suggestions in Topics and the
-     * first-run setup until you follow them. Each search checked with curl in the UK edition.
-     */
-    private val TOPICS_OFF = listOf(FILM_TV, GAMING)
 
     private val UK_ONLY = setOf(Edition.UK)
 
-    /** The topic names the Film & TV and Gaming built-ins count towards (same as their Google News topics). */
+    /** The topic names the Film & TV and Gaming built-ins count towards. */
     const val FILM_TV = "Film & TV"
     const val GAMING = "Gaming"
 
     /**
      * Built-in publications with their region tags: null is every edition (international sites),
-     * else the editions that ship it. Order is the order a new install lists them.
+     * else the editions that ship it. All ship switched off (suggestions in setup and Publications).
      */
     private val PUBLICATIONS: List<Pair<FeedSource, Set<Edition>?>> = listOf(
-        FeedSource.rss("https://feeds.bbci.co.uk/news/rss.xml", "BBC News", "UK news", "https://www.bbc.co.uk/news", builtIn = true) to UK_ONLY,
-        FeedSource.rss("https://feeds.bbci.co.uk/sport/formula1/rss.xml", "BBC Sport · Formula 1", "Formula 1", "https://www.bbc.co.uk/sport/formula1", builtIn = true, enabled = false) to UK_ONLY,
+        FeedSource.rss("https://feeds.bbci.co.uk/news/rss.xml", "BBC News", "UK news", "https://www.bbc.co.uk/news", builtIn = true, enabled = false) to UK_ONLY,
         BBC_FOOTBALL to UK_ONLY,
-        FeedSource.rss("https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC News · Technology", "Technology", "https://www.bbc.co.uk/news/technology", builtIn = true) to UK_ONLY,
+        FeedSource.rss("https://feeds.bbci.co.uk/news/technology/rss.xml", "BBC News · Technology", "Technology", "https://www.bbc.co.uk/news/technology", builtIn = true, enabled = false) to UK_ONLY,
         BBC_SCIENCE to UK_ONLY,
-        FeedSource.rss("https://www.theverge.com/rss/index.xml", "The Verge", "Technology", "https://www.theverge.com", builtIn = true) to null,
-        FeedSource.rss("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", "Technology", "https://arstechnica.com", builtIn = true) to null,
-        FeedSource.rss("https://www.gamedeveloper.com/rss.xml", "Game Developer", "Game development", "https://www.gamedeveloper.com", builtIn = true, enabled = false) to null,
-        FeedSource.rss("https://www.gamesindustry.biz/feed", "GamesIndustry.biz", "Game development", "https://www.gamesindustry.biz", builtIn = true, enabled = false) to null,
-        FeedSource.rss("https://www.autocar.co.uk/rss", "Autocar", "Cars", "https://www.autocar.co.uk", builtIn = true, enabled = false) to UK_ONLY,
-        FeedSource.rss("https://electrek.co/feed/", "Electrek", "Electric cars", "https://electrek.co", builtIn = true, enabled = false) to null,
-        FeedSource.rss("https://www.androidpolice.com/feed/", "Android Police", "Android", "https://www.androidpolice.com", builtIn = true, enabled = false) to null,
-        FeedSource.rss("https://www.motorsport.com/rss/f1/news/", "Motorsport.com · F1", "Formula 1", "https://www.motorsport.com/f1", builtIn = true, enabled = false) to null,
-        // Film & TV and Gaming (Dec 2026): shipped switched off, so an update or a new install only
-        // gets them when you switch them on (an update marks them New). Every URL checked with curl.
+        FeedSource.rss("https://www.theverge.com/rss/index.xml", "The Verge", "Technology", "https://www.theverge.com", builtIn = true, enabled = false) to null,
+        FeedSource.rss("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", "Technology", "https://arstechnica.com", builtIn = true, enabled = false) to null,
         FeedSource.rss("https://collider.com/feed/", "Collider", FILM_TV, "https://collider.com", builtIn = true, enabled = false) to null,
         FeedSource.rss("https://feeds.feedburner.com/ign/movies-articles", "IGN · Movies", FILM_TV, "https://www.ign.com/movies", builtIn = true, enabled = false) to null,
         FeedSource.rss("https://rss.onebauer.media/api/feed-aggregator?hostname=https://www.empireonline.com", "Empire", FILM_TV, "https://www.empireonline.com", builtIn = true, enabled = false) to UK_ONLY,
@@ -858,41 +1045,66 @@ object FeedDefaults {
         FeedSource.rss("https://www.eurogamer.net/feed", "Eurogamer", GAMING, "https://www.eurogamer.net", builtIn = true, enabled = false) to UK_ONLY,
         FeedSource.rss("https://www.videogameschronicle.com/feed/", "VGC", GAMING, "https://www.videogameschronicle.com", builtIn = true, enabled = false) to null,
         // Regional editions (Dec 2026): each edition's national news. Every URL checked with curl.
-        FeedSource.rss("https://www.rte.ie/feeds/rss/?index=/news/", "RTÉ News", "Ireland news", "https://www.rte.ie/news", builtIn = true) to setOf(Edition.IE),
-        FeedSource.rss("https://feeds.npr.org/1001/rss.xml", "NPR News", "US news", "https://www.npr.org", builtIn = true) to setOf(Edition.US),
-        FeedSource.rss("https://www.cbc.ca/webfeed/rss/rss-topstories", "CBC News", "Canada news", "https://www.cbc.ca/news", builtIn = true) to setOf(Edition.CA),
-        FeedSource.rss("https://www.abc.net.au/news/feed/51120/rss.xml", "ABC News", "Australia news", "https://www.abc.net.au/news", builtIn = true) to setOf(Edition.AU),
-        FeedSource.rss("https://www.thehindu.com/news/national/feeder/default.rss", "The Hindu", "India news", "https://www.thehindu.com", builtIn = true) to setOf(Edition.IN),
-        FeedSource.rss("https://www.tagesschau.de/index~rss2.xml", "tagesschau", "Nachrichten", "https://www.tagesschau.de", builtIn = true) to setOf(Edition.DE),
-        FeedSource.rss("https://www.heise.de/rss/heise-atom.xml", "heise online", "Technik", "https://www.heise.de", builtIn = true) to setOf(Edition.DE),
-        FeedSource.rss("https://www.lemonde.fr/rss/une.xml", "Le Monde", "Actualités", "https://www.lemonde.fr", builtIn = true) to setOf(Edition.FR),
-        FeedSource.rss("https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", "El País", "Noticias", "https://elpais.com", builtIn = true) to setOf(Edition.ES),
-        FeedSource.rss("https://www.ansa.it/sito/ansait_rss.xml", "ANSA", "Notizie", "https://www.ansa.it", builtIn = true) to setOf(Edition.IT),
-        FeedSource.rss("https://g1.globo.com/rss/g1/", "g1", "Notícias", "https://g1.globo.com", builtIn = true) to setOf(Edition.BR),
-        FeedSource.rss("https://feeds.nos.nl/nosnieuwsalgemeen", "NOS Nieuws", "Nieuws", "https://nos.nl", builtIn = true) to setOf(Edition.NL),
-        FeedSource.rss("https://tvn24.pl/najnowsze.xml", "TVN24", "Wiadomości", "https://tvn24.pl", builtIn = true) to setOf(Edition.PL),
+        FeedSource.rss("https://www.rte.ie/feeds/rss/?index=/news/", "RTÉ News", "Ireland news", "https://www.rte.ie/news", builtIn = true, enabled = false) to setOf(Edition.IE),
+        FeedSource.rss("https://feeds.npr.org/1001/rss.xml", "NPR News", "US news", "https://www.npr.org", builtIn = true, enabled = false) to setOf(Edition.US),
+        FeedSource.rss("https://www.cbc.ca/webfeed/rss/rss-topstories", "CBC News", "Canada news", "https://www.cbc.ca/news", builtIn = true, enabled = false) to setOf(Edition.CA),
+        FeedSource.rss("https://www.abc.net.au/news/feed/51120/rss.xml", "ABC News", "Australia news", "https://www.abc.net.au/news", builtIn = true, enabled = false) to setOf(Edition.AU),
+        FeedSource.rss("https://www.thehindu.com/news/national/feeder/default.rss", "The Hindu", "India news", "https://www.thehindu.com", builtIn = true, enabled = false) to setOf(Edition.IN),
+        FeedSource.rss("https://www.tagesschau.de/index~rss2.xml", "tagesschau", "Nachrichten", "https://www.tagesschau.de", builtIn = true, enabled = false) to setOf(Edition.DE),
+        FeedSource.rss("https://www.heise.de/rss/heise-atom.xml", "heise online", "Technik", "https://www.heise.de", builtIn = true, enabled = false) to setOf(Edition.DE),
+        FeedSource.rss("https://www.lemonde.fr/rss/une.xml", "Le Monde", "Actualités", "https://www.lemonde.fr", builtIn = true, enabled = false) to setOf(Edition.FR),
+        FeedSource.rss("https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", "El País", "Noticias", "https://elpais.com", builtIn = true, enabled = false) to setOf(Edition.ES),
+        FeedSource.rss("https://www.ansa.it/sito/ansait_rss.xml", "ANSA", "Notizie", "https://www.ansa.it", builtIn = true, enabled = false) to setOf(Edition.IT),
+        FeedSource.rss("https://g1.globo.com/rss/g1/", "g1", "Notícias", "https://g1.globo.com", builtIn = true, enabled = false) to setOf(Edition.BR),
+        FeedSource.rss("https://feeds.nos.nl/nosnieuwsalgemeen", "NOS Nieuws", "Nieuws", "https://nos.nl", builtIn = true, enabled = false) to setOf(Edition.NL),
+        FeedSource.rss("https://tvn24.pl/najnowsze.xml", "TVN24", "Wiadomości", "https://tvn24.pl", builtIn = true, enabled = false) to setOf(Edition.PL),
     )
 
+    /**
+     * Built-ins no longer shipped (Jan 2027: niche picks taken out of the neutral catalogue). An
+     * install that has them keeps them; their region tags still decide what an edition switch keeps.
+     */
+    private val RETIRED_REGIONS: Map<String, Set<Edition>?> = mapOf(
+        "rss:https://feeds.bbci.co.uk/sport/formula1/rss.xml" to UK_ONLY,
+        "rss:https://www.autocar.co.uk/rss" to UK_ONLY,
+        "rss:https://www.gamedeveloper.com/rss.xml" to null,
+        "rss:https://www.gamesindustry.biz/feed" to null,
+        "rss:https://electrek.co/feed/" to null,
+        "rss:https://www.androidpolice.com/feed/" to null,
+        "rss:https://www.motorsport.com/rss/f1/news/" to null,
+    )
+
+    /**
+     * The built-ins that were switched on in the defaults before Jan 2027 (the general news,
+     * technology, science and football starter set, and each edition's national news), for
+     * [legacySources] only.
+     */
+    private val LEGACY_ON: Set<String> = PUBLICATIONS.map { it.first }
+        .filter { it.topic !in setOf(FILM_TV, GAMING) }
+        .mapTo(HashSet()) { it.id }
+
     /** The editions a built-in ships in (its region tags), or null for every edition / not built in. */
-    fun regionsOf(id: String): Set<Edition>? = PUBLICATIONS.firstOrNull { it.first.id == id }?.second
+    fun regionsOf(id: String): Set<Edition>? = PUBLICATIONS.firstOrNull { it.first.id == id }?.second ?: RETIRED_REGIONS[id]
 
     /** Whether a built-in (by id) belongs in [edition]: international ones and Google News topics always do. */
     fun availableIn(id: String, edition: Edition): Boolean = regionsOf(id)?.contains(edition) ?: true
 
-    /** The built-ins a new install in [edition] starts with: the topics (off), then its publications. */
+    /** The built-ins a new install in [edition] starts with: its publications, all switched off. */
     fun sources(edition: Edition = Edition.LEGACY): List<FeedSource> =
-        TOPICS.map { FeedSource.googleNews(it, builtIn = true, enabled = false, edition = edition) } +
-            TOPICS_OFF.map { FeedSource.googleNews(it, builtIn = true, enabled = false, edition = edition) } +
-            PUBLICATIONS.filter { (_, regions) -> regions == null || edition in regions }.map { it.first }
+        PUBLICATIONS.filter { (_, regions) -> regions == null || edition in regions }.map { it.first }
+
+    /**
+     * What an install from before Jan 2027 that never saved its list was showing: the same
+     * publications with the old starter set switched on. Saved once ([FeedStore]) so it never moves.
+     */
+    fun legacySources(edition: Edition = Edition.LEGACY): List<FeedSource> =
+        sources(edition).map { if (it.id in LEGACY_ON) it.copy(enabled = true) else it }
 
     /** Every built-in id in any edition (so one switched away isn't mistaken for a new built-in). */
-    val ALL_IDS: Set<String> by lazy { Edition.entries.flatMapTo(HashSet()) { e -> sources(e).map { it.id } } }
+    val ALL_IDS: Set<String> by lazy { Edition.entries.flatMapTo(HashSet()) { e -> sources(e).map { it.id } } + RETIRED_REGIONS.keys }
 
     /** The built-ins the Dec 2026 neutral set added; on an existing install they arrive switched off. */
     val ADDED_DEC_2026: Set<String> = setOf(
-        FeedSource.googleNews("Formula 1", builtIn = true).id,
-        FeedSource.googleNews("Premier League", builtIn = true).id,
-        FeedSource.googleNews("Electric cars", builtIn = true).id,
         BBC_FOOTBALL.id,
         BBC_SCIENCE.id,
     )
@@ -900,4 +1112,23 @@ object FeedDefaults {
     /** A built-in that appears on an install with a saved list: switched off if [ADDED_DEC_2026]. */
     fun forExistingInstall(source: FeedSource): FeedSource =
         if (source.id in ADDED_DEC_2026) source.copy(enabled = false) else source
+}
+
+/**
+ * Which defaults an install lives with, decided once at the first start of this version and
+ * stored ("defaults_gen"): [LEGACY] for an install that already had feed data (its settings keep
+ * the old defaults: strip pills on, the old starter publications), [NEUTRAL] for a new one (cold
+ * start: nothing followed, strip pills off until setup turns them on, Top stories in the feed, a
+ * 7-day exploration warm-up). Pure, unit tested (FeedDefaultsTest).
+ */
+enum class DefaultsGen(val value: Int) {
+    LEGACY(1),
+    NEUTRAL(2),
+    ;
+
+    companion object {
+        /** The stored generation, else [LEGACY] when [hadFeedData], else [NEUTRAL]. */
+        fun decide(stored: Int?, hadFeedData: Boolean): DefaultsGen =
+            entries.firstOrNull { it.value == stored } ?: if (hadFeedData) LEGACY else NEUTRAL
+    }
 }

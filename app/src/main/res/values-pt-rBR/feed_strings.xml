@@ -47,7 +47,7 @@
     <string name="fold_feed_topics_heading">Tópicos</string>
     <string name="fold_feed_topics_description">Cada tópico é uma pesquisa do Google News. Toque em uma sugestão para segui-la, ou em um tópico que você segue para parar.</string>
     <string name="fold_feed_add_topic">Adicionar um tópico</string>
-    <string name="fold_feed_add_topic_hint">ex.: Fórmula 1, Godot, Ciência</string>
+    <string name="fold_feed_add_topic_hint">ex.: Clima, Basquete, Ciência</string>
     <string name="fold_feed_add_feed">Adicionar um feed por URL</string>
     <string name="fold_feed_add_feed_hint">https://example.com/rss.xml</string>
     <string name="fold_feed_add">Adicionar</string>

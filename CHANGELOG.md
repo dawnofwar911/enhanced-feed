@@ -16,6 +16,21 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   count, so cricket, rugby or tennis scores and other numbers are left alone. A card stays when it
   has any other story. Turn it off in Settings › Your feed › **Match reports: only teams you
   follow** to see every report. The debug report says how many were hidden.
+- **A new install starts neutral and learns from you.** Nothing is followed out of the box: no
+  built-in topics, every built-in publication switched off (offered in setup), no pinned interests
+  or boosted outlets, and the top strip's pills off until setup turns them on. The first feed is
+  **Top stories in your feed**: your edition's Google News headlines and sections, ranked like any
+  other story, plus any broad topics you pick in setup (World news, Business, Technology, Science,
+  Sport, Entertainment, Health). For the first week every 5th card explores (then every 8th), so the
+  feed samples widely while it learns. Existing installs keep everything they had.
+- **Added from your reading.** A topic, a name or an outlet you keep reading (a strong long-term
+  interest, read on 3 or more days in two weeks) is added to your topics or publications for you,
+  marked "Added from your reading", with a one-time "Added X to your topics" and Undo. An outlet's
+  RSS or Atom feed is found from its homepage (on Wi-Fi, after a refresh); without one the feed just
+  keeps favouring it. At most one topic and one publication a day; after 10, or with Settings › Your
+  feed › Topics › **Add from your reading** off, they are suggested instead (a card in the feed and
+  under "From your reading" in Settings: Add, Not now for 30 days, Never). Removing one keeps it
+  from coming back for 90 days.
 
 ## 1.1.4 (1 January 2027)
 

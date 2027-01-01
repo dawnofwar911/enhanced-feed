@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From your reading and Top stories in your feed (docs/LEARNING.md): Settings › Your feed › Topics and the feed. -->
+<resources>
+    <string name="settings_top_stories_feed">Top stories in your feed</string>
+    <string name="settings_top_stories_feed_description">Headlines and sections from Google News mix in with your topics as ordinary stories, ranked by what you read. Off: they only explore and fill the Top stories card</string>
+    <string name="reading_auto_add">Add from your reading</string>
+    <string name="reading_auto_add_description">Topics and publications you keep reading are added for you, at most one of each a day, marked “Added from your reading”. After 10, or with this off, they are suggested instead</string>
+    <string name="reading_added_topic">Added %1$s to your topics</string>
+    <string name="reading_added_publication">Added %1$s to your publications</string>
+    <string name="reading_suggest_topic">You read a lot about %1$s. Add it as a topic?</string>
+    <string name="reading_suggest_publication">You read %1$s a lot. Add it to your publications?</string>
+    <string name="reading_add">Add</string>
+    <string name="reading_not_now">Not now</string>
+    <string name="reading_never">Never</string>
+    <string name="reading_from_your_reading">From your reading</string>
+    <string name="reading_added_from">Added from your reading</string>
+    <string name="reading_more_options">More options</string>
+    <string name="reading_suggestions_search">Topics and publications you read a lot, to add or dismiss</string>
+</resources>

@@ -171,7 +171,7 @@
     <string name="setup_welcome_free">Kostenlos</string>
     <string name="setup_welcome_free_description">Nur kostenlose Quellen: Google-News-Themen und die Publikationen, die du wählst.</string>
     <string name="setup_topics_title">Themen und Publikationen</string>
-    <string name="setup_topics_description">Folge den Themen, die dich interessieren, und wähle Publikationen. Den Rest lernt der Feed beim Lesen.</string>
+    <string name="setup_topics_description">Wähle zum Start ein paar allgemeine Themen oder keine: Dein erster Feed sind die heutigen Top-Meldungen deiner Region. Den Rest lernt der Feed beim Lesen.</string>
     <string name="setup_topics_more">Den RSS-Feed jeder Website kannst du später unter Einstellungen › Dein Feed hinzufügen.</string>
     <string name="setup_strip_title">Die Leiste oben</string>
     <string name="setup_strip_description">Kleine Anzeigen über deinen Artikeln: Live-Fußballergebnisse, Formel 1 und das Wetter. Schalte die gewünschten ein.</string>
