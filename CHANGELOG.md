@@ -15,6 +15,12 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
     Google News stories go too, and its publication is switched off if you have it. It's listed as
     "Muted from a story". Before, a Google News outlet muted this way only showed deep in Your
     interests.
+  - **Muting mutes the outlet, not the whole website.** On a website with several outlets or
+    sections, such as BBC News and BBC Sport, "Don't show stories from BBC News" now hides BBC News
+    only, and switches off only BBC News publications; BBC Sport keeps showing. Mute another
+    section from one of its stories. Websites with one outlet are muted whole, as before. A
+    website you muted before this change becomes the outlet you muted it from where the app can
+    tell, and otherwise stays as it was.
   - **New Your feed › Muted**: muted publications, topics, people, teams and places, and muted
     words in one list, each with Unmute, plus "Mute a word or phrase". Publications has a **Muted**
     group (the same list) and says "6 on · 1 muted".
@@ -80,6 +86,9 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   from coming back for 90 days.
 
 ### Fixed
+- **Follows the shared design language** (origami-core DESIGN.md, now linked from docs/DESIGN.md):
+  the "New" mark on suggested topics and new publications is plain grey text instead of a coloured
+  tag, and Cancel in the Updates sheet is a text button beside Download.
 - **The feed no longer swaps its stories under you.** Opening the feed showed one set of cards, then
   a rebuild a second later and a background refresh a few seconds after that each swapped in another.
   Now the last built feed shows at once and stays put while you look: repeated open calls change

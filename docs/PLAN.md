@@ -291,6 +291,19 @@ parts were replaced:
   `FollowsAndMutes`; tested in `FollowsAndMutesTest`, `SettingsCatalogTest`.
   Next (review order): learned freshness per topic, publisher page / Favourites, "Tell your feed",
   Full coverage, reader mode with word count, background top-up.
+- [x] **Mute an outlet, not a website** (January 2027, Alex): on a website with several outlets or
+  sections (bbc.co.uk/news vs /sport, The Guardian's sections) "Don't show stories from X" mutes
+  only that outlet's section and name, and switches off only its feeds; single-outlet websites are
+  still muted whole. No "whole website" option. 1.1.x whole-website mutes become their outlet where
+  known, else stay as they were. `Outlets`; tested in `OutletsTest`. See docs/SETTINGS.md.
+- [x] **Design language** (January 2027): the shared
+  [DESIGN.md](https://github.com/dawnofwar911/origami-core/blob/main/DESIGN.md) in origami-core is
+  the rulebook for all UI (pointer in docs/DESIGN.md; read it before any UI work). Drift fixed where
+  it gives a canonical answer: D5 (Updates sheet Cancel is a `TextButton`; the Health card's row fix
+  stays `FilledTonalButton`), D8 (the "New" mark on suggested topics and new publications is plain
+  grey text, not a tinted tag). D2: the tick on the selected segment stays (Alex). Still open in the
+  doc: D1 (one segmented style, Alex to choose), D10 (font). D9 needs nothing here (EF already uses
+  `SettingsFrames`).
 
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.

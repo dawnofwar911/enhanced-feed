@@ -348,8 +348,10 @@ object FeedRanker {
             .take(StoryKeys.MAX_ENTITIES)
             .map { (p, label, _) -> StoryKeys.Entity(p, label) }
             .toList()
-        // The outlet's website, so a site muted from a story is hidden whichever feed brings it.
-        return StoryKeys(item.topic, item.sourceId, item.publisher, withSearchedName(item, entities), sourceLabel, ReadingAdds.host(item.publisherSite))
+        // The outlet's website, so a site muted from a story is hidden whichever feed brings it; on a
+        // multi-outlet website the sections it sits under (Outlets), so a muted section is too.
+        val sections = Outlets.storySections(listOf(item.publisherSite, Outlets.articleUrl(item), item.link.takeUnless { item.fromGoogleNews }))
+        return StoryKeys(item.topic, item.sourceId, item.publisher, withSearchedName(item, entities), sourceLabel, ReadingAdds.host(item.publisherSite), sections)
     }
 
     /**

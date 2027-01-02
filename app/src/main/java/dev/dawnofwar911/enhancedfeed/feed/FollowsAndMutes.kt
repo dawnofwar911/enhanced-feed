@@ -148,7 +148,15 @@ object FollowsAndMutes {
                 )
         }
 
-    /** The keys "Don't show stories from X" mutes: the outlet's name and its website. */
+    /**
+     * The publications "Don't show stories from X" switches off for [outlet]: the story's own feed,
+     * and any RSS feed that is on of the same outlet ([Outlets.sameOutlet]: on a multi-outlet website
+     * only that section's feeds, so muting BBC News leaves BBC Sport on).
+     */
+    fun matchingFeeds(sources: List<FeedSource>, sourceId: String?, outlet: Outlets.Outlet, multi: Set<String>): List<FeedSource> =
+        sources.filter { s -> s.kind == FeedSource.Kind.RSS && s.enabled && (s.id == sourceId || Outlets.sameOutlet(s, outlet, multi)) }
+
+    /** The keys "Don't show stories from X" mutes on a single-outlet website: the outlet's name and its website. */
     fun storyMuteKeys(publisher: String, site: String?): List<String> = listOfNotNull(
         publisher.takeIf { it.isNotBlank() }?.let { InterestKeys.publisher(it) },
         site?.takeIf { it.isNotBlank() }?.let { InterestKeys.site(it) },

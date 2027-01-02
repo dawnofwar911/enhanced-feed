@@ -16,7 +16,9 @@
 package dev.dawnofwar911.enhancedfeed
 
 import android.app.Application
+import dev.dawnofwar911.enhancedfeed.feed.FeedImages
 import dev.dawnofwar911.enhancedfeed.feed.LegacyTranslateCleanup
+import dev.dawnofwar911.enhancedfeed.feed.Outlets
 import dev.dawnofwar911.enhancedfeed.setup.SetupPrefs
 import dev.dawnofwar911.enhancedfeed.ui.theme.LauncherColorsReader
 import dev.dawnofwar911.enhancedfeed.update.UpdateCheckJob
@@ -31,6 +33,8 @@ class EnhancedFeedApp : Application() {
         super.onCreate()
         LauncherColorsReader.install(this)
         SetupPrefs.init(this)
+        // Outlet-level mutes read a Google News story's resolved article address (its section).
+        Outlets.articleUrl = { FeedImages.knownArticle(it) }
         UpdateCheckJob.sync(this)
         // Once after the update that removed ML Kit: its old setting and downloaded models.
         val app = this

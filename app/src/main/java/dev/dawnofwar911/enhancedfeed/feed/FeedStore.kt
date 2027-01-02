@@ -496,6 +496,7 @@ class FeedStore private constructor(private val context: Context) {
             .putStringSet(KEY_KNOWN_DEFAULTS, FeedDefaults.ALL_IDS)
             .apply()
         _sources.value = clean
+        Outlets.noteSources(clean)
     }
 
     fun setEnabled(id: String, enabled: Boolean) {
@@ -745,21 +746,45 @@ class FeedStore private constructor(private val context: Context) {
     /**
      * "Don't show stories from X" on a story: the outlet is muted everywhere, by name and by website,
      * so its Google News stories go too, and any publication of it that is on is switched off
-     * (remembered, so switching it back on or Unmute undo both). Marked "Muted from a story".
+     * (remembered, so switching it back on or Unmute undo both). Marked "Muted from a story". On a
+     * website with several outlets (BBC News and BBC Sport on bbc.co.uk) only this outlet's section
+     * is muted ([Outlets]); you mute another section separately.
      */
     fun muteFromStory(item: FeedItem) {
         val now = System.currentTimeMillis()
         val source = _sources.value.firstOrNull { it.id == item.sourceId }
         val name = item.publisher.trim().ifBlank { source?.title?.substringBefore(" · ")?.trim().orEmpty() }
-        val site = ReadingAdds.host(item.publisherSite) ?: ReadingAdds.host(source?.siteUrl)
-        val keys = FollowsAndMutes.storyMuteKeys(name, site)
         synchronized(this) {
-            if (keys.isNotEmpty()) learn { m -> keys.fold(m) { acc, k -> acc.mute(k, true, now, name, fromStory = true) } }
-            val feeds = FollowsAndMutes.matchingFeeds(_sources.value, item.sourceId.takeIf { !item.fromGoogleNews }, name, site)
+            val multi = Outlets.multiHosts(_sources.value)
+            val outlet = Outlets.of(
+                name,
+                listOf(item.publisherSite, source?.siteUrl, Outlets.articleUrl(item), item.link.takeUnless { item.fromGoogleNews }),
+                multi,
+            )
+            val keys = Outlets.muteKeys(outlet)
+            val label = Outlets.label(outlet)
+            if (keys.isNotEmpty()) learn { m -> keys.fold(m) { acc, k -> acc.mute(k, true, now, label, fromStory = true) } }
+            val feeds = FollowsAndMutes.matchingFeeds(_sources.value, item.sourceId.takeIf { !item.fromGoogleNews }, outlet, multi)
             if (feeds.isNotEmpty()) {
                 saveStoryOff(storyOff() + feeds.associate { it.id to keys })
                 feeds.forEach { setEnabled(it.id, false) }
             }
+        }
+    }
+
+    /**
+     * Once, after the update that made mutes outlet-level: whole-website mutes on a multi-outlet
+     * website become the outlet they were muted from where that is known ([Outlets.migrate]);
+     * the rest stay as they were.
+     */
+    internal fun migrateOutletMutes() {
+        if (prefs.getBoolean(KEY_OUTLET_MUTES, false)) return
+        synchronized(this) {
+            val off = storyOff()
+            val plan = Outlets.migrate(_interests.value, off, _sources.value, Outlets.multiHosts(_sources.value), System.currentTimeMillis())
+            if (plan.model != _interests.value) saveInterests(plan.model)
+            if (plan.storyOff != off) saveStoryOff(plan.storyOff)
+            prefs.edit { putBoolean(KEY_OUTLET_MUTES, true) }
         }
     }
 
@@ -1151,6 +1176,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_RELATED_GRAPH = "related_graph"
         private const val KEY_RELATED_HUNT = "related_hunt"
         private const val KEY_STORY_OFF = "story_muted_sources"
+        private const val KEY_OUTLET_MUTES = "outlet_mutes_migrated"
 
         /** Additions you accepted yourself kept in the log (automatic ones are all kept, for the cap). */
         private const val MAX_READING_LOG = 20
@@ -1184,7 +1210,11 @@ class FeedStore private constructor(private val context: Context) {
         private var instance: FeedStore? = null
 
         fun get(context: Context): FeedStore = instance ?: synchronized(this) {
-            instance ?: FeedStore(context.applicationContext).also { instance = it }
+            instance ?: FeedStore(context.applicationContext).also {
+                instance = it
+                Outlets.noteSources(it.sources.value)
+                it.migrateOutletMutes()
+            }
         }
     }
 }

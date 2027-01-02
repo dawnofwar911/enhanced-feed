@@ -49,6 +49,18 @@ data class InterestModel(
 
     fun isMuted(key: String): Boolean = interests[key]?.muted == true
 
+    /**
+     * Muted outlet names, normalised ([InterestKeys.outletName]), so "The Guardian" muted also
+     * hides "Guardian"; "BBC News" never hides "BBC Sport" or plain "BBC".
+     */
+    private val mutedOutletNames: Set<String> by lazy {
+        interests.asSequence()
+            .filter { (k, i) -> i.muted && InterestKeys.kind(k) == InterestKeys.Kind.PUBLISHER }
+            .map { (k, _) -> InterestKeys.outletName(k.removePrefix(InterestKeys.PUBLISHER)) }
+            .filter { it.isNotEmpty() }
+            .toSet()
+    }
+
     /** The combined log score of one key now (0 when unknown); muted keys answer 0 here, see [multiplier]. */
     fun score(key: String, now: Long): Double = interests[key]?.score(now) ?: 0.0
 
@@ -70,6 +82,8 @@ data class InterestModel(
     private fun anyMuted(story: StoryKeys): Boolean =
         isMuted(story.topicKey) || isMuted(story.sourceKey) || isMuted(story.publisherKey) ||
             story.siteKey?.let { isMuted(it) } == true ||
+            story.sectionKeys.any { isMuted(it) } ||
+            (mutedOutletNames.isNotEmpty() && InterestKeys.outletName(story.publisher) in mutedOutletNames) ||
             story.entities.any { e -> e.tokens.any { isMuted(InterestKeys.entity(it)) } }
 
     /**
@@ -410,7 +424,24 @@ object InterestKeys {
     fun source(sourceId: String) = SOURCE + clean(sourceId)
     fun publisher(publisher: String) = PUBLISHER + clean(publisher).lowercase()
     fun entity(token: String) = ENTITY + clean(token).lowercase()
+    /** A website ("w:example.com"), or one section of a multi-outlet website ("w:bbc.co.uk/news", feed.Outlets). */
     fun site(host: String) = SITE + clean(host).lowercase().removePrefix("www.")
+
+    private val OUTLET_SUFFIX = Regex("\\.(com|co\\.uk|org|net|uk|ie|com\\.au)$")
+    private val NOT_WORD = Regex("[^\\p{L}\\p{Nd}]+")
+
+    /**
+     * An outlet name normalised for matching: case, punctuation, "&", a leading "The" and a trailing
+     * ".com" don't count ("The Guardian" = "Guardian", "BBC.com" = "BBC"). Words do: "BBC News",
+     * "BBC Sport" and "BBC" stay three names.
+     */
+    fun outletName(name: String): String {
+        var s = name.trim().lowercase().replace("&", " and ")
+        s = s.replace(OUTLET_SUFFIX, "")
+        s = s.replace(NOT_WORD, " ").trim()
+        s = s.removePrefix("the ").trim()
+        return if (s == "the") "" else s
+    }
 
     fun kind(key: String): Kind = when {
         key.startsWith(TOPIC) -> Kind.TOPIC

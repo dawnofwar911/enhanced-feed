@@ -38,8 +38,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -233,7 +233,8 @@ private fun ChangesSheet(
                 if (onDownload == null) {
                     Button(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) }
                 } else {
-                    OutlinedButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+                    // Confirm flows: Cancel is a text button beside the filled action (DESIGN.md 4.4).
+                    TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
                     Spacer(Modifier.width(8.dp))
                     Button(onClick = {
                         onDownload()

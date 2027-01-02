@@ -247,7 +247,7 @@ Every option and stored key stayed; only where it is changed (and two controls).
 | Muted outlets, topics, people (`learning_v2` mutes) | Interests & learning › Your interests › Muted | Your feed › **Muted** (and muted publications in Publications › Muted) |
 | Followed people, teams, places (`learning_v2` pins) | Interests & learning › Your interests › Following | Your feed › **Topics, people & teams** (chips; outlets in Publications › Outlets you follow) |
 | Topics (`sources`, Google News kind) | Your feed › Topics | Your feed › **Topics, people & teams** (renamed; one kind of follow with a card's Follow topic) |
-| "Don't show stories from X" | RSS story: feed switched off; Google News story: outlet muted in Your interests | Always mutes the outlet by name and website (Google News included) and switches off a matching feed; listed as "Muted from a story" |
+| "Don't show stories from X" | RSS story: feed switched off; Google News story: outlet muted in Your interests | Always mutes the outlet by name and website (Google News included) and switches off a matching feed; listed as "Muted from a story". On a website with several outlets (bbc.co.uk) only that outlet's section |
 | Reset all learning | Forgot follows and mutes too | Keeps follows and mutes |
 
 ### Search
@@ -278,6 +278,26 @@ can't disagree.
   and switching one back on unmutes the site. It is marked "Muted from a story" (flag `s` on the
   interest). Before, an RSS story only switched its feed off and a Google News story only muted the
   outlet, listed in Your interests › Muted with no label.
+- **Muting an outlet, not a website** (January 2027, Alex: muting a BBC News story also hid BBC
+  Sport). Most websites are one outlet and are still muted whole (`p:<name>` + `w:<host>`). A website
+  that carries several outlets or sections is muted one section at a time (`Outlets`): the outlet is
+  its name plus the host and first meaningful path section (`w:bbc.co.uk/news`, `w:theguardian.com/film`;
+  edition parts such as `/uk/` are skipped). Its name is muted too unless the name is only the
+  website's brand ("The Guardian", Google News' "BBC"), which would cover every section; such a row
+  is labelled with its section ("The Guardian · Film"). A Google News story with no known section
+  (its article not resolved yet) mutes only its own outlet name, never the whole website. A story is
+  hidden when its outlet name matches (normalised: case, punctuation, a leading "The", a trailing
+  ".com"; "BBC Sport" never matches "BBC News", and neither matches plain "BBC") or when its feed's
+  website or article address is under a muted section. Only that outlet's publications are switched
+  off (same section, or the same distinct name). A website is multi-outlet when it is on a small
+  built-in list (bbc.co.uk, bbc.com, theguardian.com, telegraph.co.uk, independent.co.uk,
+  thetimes.co.uk, dailymail.co.uk, nytimes.com, cnn.com) or the data says so: your publications on
+  it have different names or sections, or stories arrive from it under distinct outlet names ("BBC
+  News" and "BBC Sport"; spellings of one name such as "BBC" and "BBC News" don't count). There is
+  no "whole website" option: you mute another section from one of its stories. **Migration** (once,
+  `outlet_mutes_migrated`): a whole-website mute from 1.1.x on a multi-outlet website becomes the
+  outlet it was muted from when that is known (the publication it switched off, or the outlet's own
+  distinct name muted with it); otherwise it stays exactly as it was. Tested in `OutletsTest`.
 - **One kind of follow** for topics: Topics' chips and a card's "Follow <topic>" both add the Google
   News topic and follow it in the learning; unfollowing either way does both (`FeedStore.followTopic`
   / `unfollowTopic`).
