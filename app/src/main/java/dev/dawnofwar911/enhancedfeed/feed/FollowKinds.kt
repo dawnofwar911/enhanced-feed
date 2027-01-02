@@ -241,6 +241,82 @@ object FollowKinds {
     /** Whether [name] still needs a Wikidata lookup. */
     fun needsLookup(name: String, cache: Cache): Boolean = !isQuery(name) && key(name).isNotEmpty() && key(name) !in cache.names
 
+    // ---- Ahead of time, never on page open (FollowKindsRunner, FollowKindsJob) ----
+
+    /**
+     * Why a lookup runs: [INSTALL] is the one-off background job after an update or the first
+     * launch, [REFRESH] the run after a feed refresh, [ADDED] a topic you just followed.
+     */
+    enum class Trigger { INSTALL, REFRESH, ADDED }
+
+    /** The network a run has. */
+    enum class Network { NONE, METERED, UNMETERED }
+
+    /** Names one batch run looks up at most (the one-off job after an update; a run on Wi-Fi). */
+    const val BATCH_NAMES = 40
+
+    /** Names a refresh looks up on mobile data (the rest wait for Wi-Fi, in [jobsFor]'s job). */
+    const val REFRESH_METERED_NAMES = 1
+
+    /** How long the Add field waits for a new topic's lookup before showing its chip (Sorting… after that). */
+    const val ADD_WAIT_MS = 1_500L
+
+    /** How long the one-off job after an update waits for Wi-Fi before it may use mobile data. */
+    const val MOBILE_FALLBACK_DELAY_MS = 15 * 60_000L
+
+    /**
+     * How many names a run of [trigger] may look up on [network]: none offline; one for a topic
+     * you just followed (any network, a single small lookup); a batch on Wi-Fi; with Lighter feed
+     * on, nothing more on mobile data; otherwise a batch for the one-off job and one for a refresh.
+     */
+    fun namesAllowed(trigger: Trigger, network: Network, lighterFeed: Boolean): Int = when {
+        network == Network.NONE -> 0
+        trigger == Trigger.ADDED -> 1
+        network == Network.UNMETERED -> BATCH_NAMES
+        lighterFeed -> 0
+        trigger == Trigger.INSTALL -> BATCH_NAMES
+        else -> REFRESH_METERED_NAMES
+    }
+
+    /** One background job: whether it waits for an unmetered network, and how long it waits first. */
+    data class JobPlan(val unmeteredOnly: Boolean, val delayMs: Long)
+
+    /**
+     * The jobs to schedule. After an update or the first launch ([Trigger.INSTALL]): one on Wi-Fi
+     * straight away and, in case there's no Wi-Fi, one on any network [MOBILE_FALLBACK_DELAY_MS]
+     * later (whichever runs first does the work; the other finds nothing left). Names a refresh
+     * left waiting: Wi-Fi only.
+     */
+    fun jobsFor(trigger: Trigger): List<JobPlan> = when (trigger) {
+        Trigger.INSTALL -> listOf(JobPlan(unmeteredOnly = true, delayMs = 0L), JobPlan(unmeteredOnly = false, delayMs = MOBILE_FALLBACK_DELAY_MS))
+        Trigger.REFRESH, Trigger.ADDED -> listOf(JobPlan(unmeteredOnly = true, delayMs = 0L))
+    }
+
+    /** Where a chip shows on Topics, people & teams: one of the two sections, or Sorting… while it is looked up. */
+    enum class Placement { TOPICS, PEOPLE_TEAMS, SORTING }
+
+    private fun Group.asPlacement(): Placement = if (this == Group.PEOPLE_TEAMS) Placement.PEOPLE_TEAMS else Placement.TOPICS
+
+    /** Whether you follow [name] as a name already (every word's entity key pinned, say from a card's "Follow <name>"). */
+    fun followedAsName(name: String, model: InterestModel): Boolean {
+        val keys = entityKeys(name)
+        return keys.isNotEmpty() && keys.all { model.interests[it]?.pinned == true }
+    }
+
+    /**
+     * Where [c] shows. Your choice, a query and anything Wikidata has answered: its [Classification.group].
+     * A name still waiting for Wikidata ([needsLookup]) is never put in a section it may leave: while
+     * it is being looked up ([lookingUp]) it waits in Sorting…; otherwise (offline, Lighter feed) a
+     * cheap local guess places it: a name ending in a sport ([sportHint]) or one you follow as a
+     * name ([followedName]) in People & teams, the rest in Topics.
+     */
+    fun placement(c: Classification, awaitingLookup: Boolean, lookingUp: Boolean, followedName: Boolean = false): Placement = when {
+        c.source == Source.OVERRIDE || c.source == Source.QUERY || !awaitingLookup -> c.group.asPlacement()
+        lookingUp -> Placement.SORTING
+        followedName || sportHint(c.name) != null -> Placement.PEOPLE_TEAMS
+        else -> c.group.asPlacement()
+    }
+
     // ---- Wikidata ----
 
     /** Wikidata classes whose kind we know without asking (their subclasses are found by [Lookup]). */

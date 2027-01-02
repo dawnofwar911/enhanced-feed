@@ -836,6 +836,8 @@ class FeedStore private constructor(private val context: Context) {
         }
         // A person or team you followed before, or already looked up, is followed by name again.
         syncFollowEntities()
+        // What kind it is, looked up now (one name) so its chip shows in the right section.
+        FollowKindsRunner.lookUpNow(context, q)
     }
 
     /**
