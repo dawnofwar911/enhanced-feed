@@ -13,19 +13,32 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class SettingsNavigationTest {
+/** [SettingsStack] (back stacks), [SettingsRoute] (the page tree) and [SettingsSearch]. */
+class SettingsRouteTest {
 
+    /**
+     * Where a launch starts: the page with its category and home behind it, or (direct, as Why this
+     * story does) the page alone. Back from these stacks is covered below.
+     */
     @Test
-    fun customiseLandsOnYourFeedWithHomeBehindIt() {
-        assertEquals(listOf(HOME, YOUR_FEED), SettingsStack.initial(YOUR_FEED))
-        assertEquals(listOf(HOME), SettingsStack.pop(listOf(HOME, YOUR_FEED), twoPane = false))
-        assertNull(SettingsStack.pop(listOf(HOME), twoPane = false))
+    fun initialStackWalksUpThroughItsCategory() {
+        val rows = listOf(
+            // Customise lands on Your feed with home behind it.
+            SettingsStack.initial(YOUR_FEED) to listOf(HOME, YOUR_FEED),
+            SettingsStack.initial(YOUR_INTERESTS) to listOf(HOME, INTERESTS, YOUR_INTERESTS),
+            SettingsStack.initial(FOOTBALL) to listOf(HOME, TOP_STRIP, FOOTBALL),
+            // Saved is inside Your feed.
+            SettingsStack.initial(SettingsRoute.SAVED) to listOf(HOME, YOUR_FEED, SettingsRoute.SAVED),
+            // Why this story opens Your interests alone.
+            SettingsStack.initial(YOUR_INTERESTS, direct = true) to listOf(YOUR_INTERESTS),
+        )
+        for ((stack, expected) in rows) assertEquals(expected, stack)
     }
 
     @Test
     fun deepLinkedPageIsTheRootSoBackReturnsToTheFeed() {
         // Customise / footer's Customise feed -> Your feed; Why this story -> Your interests.
-        for (start in listOf(YOUR_FEED, YOUR_INTERESTS, LOOK, FOOTBALL)) {
+        for (start in listOf(YOUR_FEED, YOUR_INTERESTS, LOOK, FOOTBALL, SettingsRoute.SAVED)) {
             val stack = SettingsStack.opening(start)
             assertEquals(listOf(start), stack)
             assertNull(SettingsStack.pop(stack, twoPane = false))
@@ -54,20 +67,6 @@ class SettingsNavigationTest {
     }
 
     @Test
-    fun nestedStartWalksUpThroughItsCategory() {
-        assertEquals(listOf(HOME, INTERESTS, YOUR_INTERESTS), SettingsStack.initial(YOUR_INTERESTS))
-        assertEquals(listOf(HOME, TOP_STRIP, FOOTBALL), SettingsStack.initial(FOOTBALL))
-    }
-
-    @Test
-    fun whyThisStoryOpensYourInterestsAlone() {
-        val stack = SettingsStack.initial(YOUR_INTERESTS, direct = true)
-        assertEquals(listOf(YOUR_INTERESTS), stack)
-        assertNull(SettingsStack.pop(stack, twoPane = false))
-        assertNull(SettingsStack.pop(stack, twoPane = true))
-    }
-
-    @Test
     fun categoryReplacesWhatWasOpen() {
         val deep = listOf(HOME, TOP_STRIP, FOOTBALL)
         assertEquals(listOf(HOME, LOOK), SettingsStack.push(deep, LOOK))
@@ -93,6 +92,7 @@ class SettingsNavigationTest {
     fun categories() {
         assertEquals(TOP_STRIP, FOOTBALL.category)
         assertEquals(INTERESTS, YOUR_INTERESTS.category)
+        assertEquals(YOUR_FEED, SettingsRoute.SAVED.category)
         assertEquals(LOOK, LOOK.category)
         assertNull(HOME.category)
         assertNull(SEARCH.category)
@@ -132,12 +132,5 @@ class SettingsNavigationTest {
             SettingsRoute.TOP_STRIP,
             SettingsStack.previous(listOf(SettingsRoute.HOME, SettingsRoute.TOP_STRIP, SettingsRoute.FOOTBALL), twoPane = true),
         )
-    }
-
-    @Test
-    fun savedIsInsideYourFeed() {
-        assertEquals(SettingsRoute.YOUR_FEED, SettingsRoute.SAVED.category)
-        assertEquals(listOf(SettingsRoute.HOME, SettingsRoute.YOUR_FEED, SettingsRoute.SAVED), SettingsStack.initial(SettingsRoute.SAVED))
-        assertEquals(listOf(SettingsRoute.SAVED), SettingsStack.opening(SettingsRoute.SAVED))
     }
 }

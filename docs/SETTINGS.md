@@ -584,7 +584,7 @@ breadcrumb.
   `SettingsDeepLinks.CUSTOMISE`; any route but `HOME` opens deep-linked), `interestsIntent` (Your interests).
 - `ui/settings/SettingsRoute.kt`: the page tree, `SettingsStack` (back stack: `opening(start)` makes a deep-linked
   page the root, two panes), `SettingsSearch`. `SettingsCatalog.kt`: `SettingsOption` (every option, its
-  page and stored keys) and `SettingsDeepLinks`. Pure, tested in `SettingsNavigationTest` and `SettingsCatalogTest`.
+  page and stored keys) and `SettingsDeepLinks`. Pure, tested in `SettingsRouteTest` and `SettingsCatalogTest`.
 - `ui/settings/SettingsApp.kt`: navigation, transitions, predictive back, two panes.
 - `ui/settings/PreferenceComponents.kt`, `PreferenceControls.kt`: Origami's components;
   `PreferenceExtras.kt`: the main switch, segmented and radio rows, page rows and the search highlight.
@@ -593,7 +593,7 @@ breadcrumb.
   combined teams page); `LookSettings` (Look, Glass & wallpaper); `LauncherSettings` (Launcher, Other
   launchers); `AboutSettings`; `UpdateSettings` (Updates); `DeveloperSettings` (Developer options,
   `DeveloperOptions`, with `VersionTaps`); `SettingsSearchScreen`.
-- `feed/StripOrder.kt`, `feed/TopicChips.kt`: pure, tested in `StripOrderAndTopicsTest`.
+- `feed/StripOrder.kt`, `feed/TopicChips.kt`: pure, tested in `StripOrderTest` and `TopicChipsTest`.
 - `setup/`: `FirstRun`, `WhatsNewGate`, `ReleaseNotes` (pure, `FirstRunTest`), `SetupPrefs`,
   `SetupActivity`, `SetupScreen`, `WhatsNewSheet`. `ui/settings/HealthRules.kt` (pure),
   `HealthCard.kt`, `feed/SourceHealth.kt` (pure; both in `HealthRulesTest`).

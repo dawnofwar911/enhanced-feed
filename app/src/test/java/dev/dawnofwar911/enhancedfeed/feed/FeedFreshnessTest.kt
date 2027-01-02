@@ -14,10 +14,8 @@
  * limitations under the License.
  */
 
-
 package dev.dawnofwar911.enhancedfeed.feed
 
-import dev.dawnofwar911.enhancedfeed.learning.ImpressionTracker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -147,32 +145,5 @@ class FeedFreshnessTest {
         assertEquals(s.entries, back.entries)
         assertEquals(SeenStories(), SeenStories.decode("garbage\nx\t1\n", now))
         assertTrue(SeenStories.decode(s.encode(), now + SeenStories.EXPIRY_MS + hour).entries.isEmpty())
-    }
-
-    @Test
-    fun aCardOnScreenForASecondCountsOncePerView() {
-        val t = ImpressionTracker()
-        t.update(setOf("a", "b"), 0L)
-        assertTrue(t.takeShown(500L).isEmpty())
-        // Sitting still: nothing scrolled, but a and b have been on screen for a second.
-        assertEquals(setOf("a", "b"), t.takeShown(1_100L).toSet())
-        assertTrue(t.takeShown(5_000L).isEmpty())
-        // c flashed past (under a second): not seen. d stayed a second, then scrolled off.
-        t.update(setOf("c", "d"), 6_000L)
-        t.update(setOf("d"), 6_300L)
-        t.update(emptySet(), 7_200L)
-        assertEquals(listOf("d"), t.takeShown(7_200L))
-        // A refresh is a new view: a counts again once on screen for a second.
-        t.newView()
-        t.update(setOf("a"), 8_000L)
-        assertEquals(listOf("a"), t.takeShown(9_000L))
-    }
-
-    @Test
-    fun anOpenedStoryIsNotCountedAsShownAgain() {
-        val t = ImpressionTracker()
-        t.opened("a")
-        t.update(setOf("a"), 0L)
-        assertTrue(t.takeShown(2_000L).isEmpty())
     }
 }

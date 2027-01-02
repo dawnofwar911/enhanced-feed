@@ -54,11 +54,4 @@ class StoryTabTest {
         assertTrue(!StoryTab.isImmediateResult(1_000))
         assertTrue(!StoryTab.isImmediateResult(45_000))
     }
-
-    @Test
-    fun subSecondDwellIsIgnored() {
-        assertTrue(!dev.dawnofwar911.enhancedfeed.learning.Dwell.counts(0))
-        assertTrue(!dev.dawnofwar911.enhancedfeed.learning.Dwell.counts(900))
-        assertTrue(dev.dawnofwar911.enhancedfeed.learning.Dwell.counts(1_000))
-    }
 }

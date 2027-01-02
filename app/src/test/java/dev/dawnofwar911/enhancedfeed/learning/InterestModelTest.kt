@@ -128,6 +128,10 @@ class InterestModelTest {
         assertEquals(0.0, Dwell.scale(5_000, 60_000), 0.0)
         assertEquals(2.0, Dwell.scale(10 * 60_000, 60_000), 0.0)
         assertEquals(Dwell.MAX_EXPECTED_MS, Dwell.expectedMs(100_000))
+        // A sub-second dwell (a story tab closed at once) counts as nothing.
+        assertFalse(Dwell.counts(0))
+        assertFalse(Dwell.counts(900))
+        assertTrue(Dwell.counts(1_000))
     }
 
     // ---- Story score ----
@@ -238,5 +242,16 @@ class InterestModelTest {
         assertFalse(m.unexplored(f1, t0))
         assertTrue(m.unexplored(science, t0))
         assertFalse(m.unexplored(science.copy(topic = "Politics"), t0))
+    }
+
+    @Test
+    fun saveIsTheStrongestPositiveSignal() {
+        val save = Signal.SAVE
+        for (other in Signal.entries.filter { it != Signal.SAVE }) {
+            assertTrue("save topic > $other", save.topic > other.topic)
+            assertTrue("save entity > $other", save.entity > other.entity)
+            assertTrue("save outlet >= $other", save.publisher >= other.publisher)
+        }
+        assertFalse(save.shortOnly)
     }
 }

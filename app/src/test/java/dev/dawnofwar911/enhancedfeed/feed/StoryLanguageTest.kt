@@ -88,9 +88,4 @@ class StoryLanguageTest {
         assertFalse(LegacyTranslateCleanup.isMlKitLeftover("fold_feed.xml"))
         assertFalse(LegacyTranslateCleanup.isMlKitLeftover("com.google.android.gms"))
     }
-
-    @Test
-    fun translateSettingIsGone() {
-        assertTrue(Backup.SETTINGS.none { it.key == "translate_mobile_data" })
-    }
 }

@@ -16,6 +16,8 @@
 
 package dev.dawnofwar911.enhancedfeed.feed
 
+import java.net.URLDecoder
+import java.util.Base64
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +25,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Base64
 
 class GoogleNewsLinksTest {
 
@@ -252,5 +253,40 @@ class GoogleNewsLinksTest {
         assertEquals(GoogleNewsLinks.LinkCache.Answer.Miss, empty.lookup("a", 0L))
         val wrongVersion = GoogleNewsLinks.LinkCache().apply { fromJson("""{"v":9,"urls":{"a":"https://p/a"}}""") }
         assertEquals(GoogleNewsLinks.LinkCache.Answer.Miss, wrongVersion.lookup("a", 0L))
+    }
+
+    @Test
+    fun aBatchIsOneArrayOfEveryEntryNotOneArrayEach() {
+        val e1 = GoogleNewsLinks.batchEntry("CBMiAAA", "1798806508", "AcrgZTB1", "GB:en", "g0")
+        val e2 = GoogleNewsLinks.batchEntry("CBMiBBB", "1798806509", "AcrgZTB2", "GB:en", "g1")
+        val req = JSONArray(GoogleNewsLinks.batchRequestMany(listOf(e1, e2)))
+        assertEquals(1, req.length())
+        val entries = req.getJSONArray(0)
+        assertEquals(2, entries.length())
+        val first = entries.getJSONArray(0)
+        assertEquals("Fbv4je", first.getString(0))
+        assertTrue(first.isNull(2))
+        assertEquals("g0", first.getString(3))
+        val inner = JSONArray(first.getString(1))
+        assertEquals("garturlreq", inner.getString(0))
+        assertEquals("GB:en", inner.getJSONArray(1).getJSONArray(0).getString(7))
+        assertEquals("CBMiAAA", inner.getString(2))
+        assertEquals(1798806508L, inner.getLong(3))
+        assertEquals("AcrgZTB1", inner.getString(4))
+        assertEquals("g1", entries.getJSONArray(1).getString(3))
+        val body = GoogleNewsLinks.batchBodyMany(listOf(e1, e2))
+        assertTrue(body.startsWith("f.req="))
+        assertEquals(GoogleNewsLinks.batchRequestMany(listOf(e1, e2)), URLDecoder.decode(body.removePrefix("f.req="), "UTF-8"))
+    }
+
+    @Test
+    fun batchAnswersAreMatchedBySeqNotOrder() {
+        val response = ")]}
+
+    @Test
+    fun ceidComesFromTheEditionParams() {
+        assertEquals("GB:en", GoogleNewsLinks.ceidOf("hl=en-GB&gl=GB&ceid=GB:en"))
+        assertEquals("BR:pt-419", GoogleNewsLinks.ceidOf("hl=pt-BR&gl=BR&ceid=BR%3Apt-419"))
+        assertEquals("US:en", GoogleNewsLinks.ceidOf("hl=en"))
     }
 }

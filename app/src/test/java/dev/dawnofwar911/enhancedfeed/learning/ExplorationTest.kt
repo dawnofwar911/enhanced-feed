@@ -16,12 +16,11 @@
 package dev.dawnofwar911.enhancedfeed.learning
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ExplorationAndWhyTest {
+class ExplorationTest {
     private val now = 1_767_225_600_000L
 
     @Test fun slotsAreSpreadOutAndNeverAdjacent() {
@@ -72,40 +71,5 @@ class ExplorationAndWhyTest {
         assertEquals("a1", Exploration.pick(cands, { it.topic }, setOf("arts", "health", "science"), 3)?.id)
         assertNull(Exploration.pick(emptyList<C>(), { it.topic }, emptySet(), 0))
         assertTrue(Exploration.rotation(now + InterestModel.DAY_MS) == Exploration.rotation(now) + 1)
-    }
-
-    private val mclaren = StoryKeys.Entity(setOf("mclaren"), "McLaren")
-    private val story = StoryKeys("Formula 1", "bbc-f1", "BBC Sport", listOf(mclaren), "BBC Sport · Formula 1")
-
-    @Test fun whyNamesTheStrongestReason() {
-        val m = InterestModel().apply(Signal.HEART, story, now)
-        assertEquals("Because you read about McLaren", WhyThis.text(story, m, now))
-        assertEquals("Because you read about McLaren · New for you · Exploring: Science", WhyThis.text(story, m, now, exploring = "Science"))
-        val pinned = m.pin(InterestKeys.entity("mclaren"), true, now)
-        assertEquals("Because you follow McLaren", WhyThis.text(story, pinned, now))
-    }
-
-    @Test fun whyFallsBackToTopicOutletAndSource() {
-        val plain = story.copy(entities = emptyList())
-        val topic = InterestModel().nudge(mapOf(plain.topicKey to 0.3), emptyMap(), now)
-        assertEquals("Because you read about Formula 1", WhyThis.text(plain, topic, now))
-        val outlet = InterestModel().nudge(mapOf(plain.publisherKey to 0.3), emptyMap(), now)
-        assertEquals("Because you often read BBC Sport", WhyThis.text(plain, outlet, now))
-        assertEquals("Latest from BBC Sport · Formula 1, one of your sources", WhyThis.text(plain, InterestModel(), now))
-        assertEquals("New for you · Exploring: Science", WhyThis.text(plain.copy(topic = "Science"), InterestModel(), now, "Science"))
-        // Faded interests are no longer a reason
-        assertFalse(WhyThis.text(plain, topic, now + 400L * InterestModel.DAY_MS).startsWith("Because"))
-    }
-
-    @Test fun whyNamesTheInterestAnAdjacentStoryIsRelatedTo() {
-        val piastri = StoryKeys("Oscar Piastri", "rel:oscar piastri", "The Example Times", emptyList())
-        assertEquals("Exploring: related to McLaren", WhyThis.text(piastri, InterestModel(), now, exploring = "Oscar Piastri", related = "McLaren"))
-        // A reason naming the same interest isn't repeated.
-        val m = InterestModel().apply(Signal.HEART, story, now)
-        assertEquals("Exploring: related to McLaren", WhyThis.text(story, m, now, exploring = "Formula 1", related = "McLaren"))
-        assertEquals(
-            listOf(WhyThis.Kind.RELATED),
-            WhyThis.reasons(piastri, InterestModel(), now, exploring = "Oscar Piastri", related = "McLaren").map { it.kind },
-        )
     }
 }

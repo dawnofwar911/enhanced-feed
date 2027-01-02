@@ -15,7 +15,6 @@
  */
 package dev.dawnofwar911.enhancedfeed.feed
 
-import dev.dawnofwar911.enhancedfeed.learning.Signal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -91,24 +90,5 @@ class SavedStoriesTest {
         val item = FeedItem("id1", "src", "Topic", " Headline ", "https://e.com/1", " Outlet ", null, 0L, "https://img/1.jpg", false)
         val s = SavedStory.of(item, 42L)
         assertEquals(SavedStory("id1", "Headline", "Outlet", "https://img/1.jpg", "https://e.com/1", 42L), s)
-    }
-
-    @Test
-    fun saveIsTheStrongestPositiveSignal() {
-        val save = Signal.SAVE
-        for (other in Signal.entries.filter { it != Signal.SAVE }) {
-            assertTrue("save topic > $other", save.topic > other.topic)
-            assertTrue("save entity > $other", save.entity > other.entity)
-            assertTrue("save outlet >= $other", save.publisher >= other.publisher)
-        }
-        assertFalse(save.shortOnly)
-    }
-
-    @Test
-    fun textSizeKeys() {
-        assertEquals(TextSize.DEFAULT, TextSize.fromKey(null))
-        assertEquals(TextSize.DEFAULT, TextSize.fromKey("huge"))
-        assertEquals(TextSize.LARGE, TextSize.fromKey("large"))
-        assertTrue(TextSize.SMALL.scale < TextSize.DEFAULT.scale && TextSize.DEFAULT.scale < TextSize.LARGE.scale)
     }
 }

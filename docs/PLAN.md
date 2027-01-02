@@ -5,6 +5,11 @@ Origami has since removed): a reader you can open on its own, and a feed
 provider that launchers which accept third-party feeds can show on their left-most page.
 Package `dev.dawnofwar911.enhancedfeed`, minSdk 31, target 37.
 
+Tests: shared with Origami and Enhanced Glance in origami-core's
+[TESTING.md](https://github.com/dawnofwar911/origami-core/blob/main/TESTING.md). **Tests: edit
+before you add**: extend the test file named after the class, a bug fix is a new table row, one place
+per rule, and each PR says tests added / changed / removed. Audit: [TESTS_AUDIT.md](TESTS_AUDIT.md).
+
 ## Architecture
 
 ```
@@ -248,7 +253,7 @@ parts were replaced:
   publications you keep reading (strength and 3+ days in 14; one of each a day, 10 automatic, then
   suggestions; Undo, Not now 30 days, Never, removed 90 days), outlets' feeds found by
   `FeedDiscovery` after a refresh on Wi-Fi. docs/LEARNING.md. Tested in `FeedDefaultsTest`,
-  `ReadingAddsTest`, `FeedDiscoveryTest`, `TopStoriesTest`, `ExplorationAndWhyTest`.
+  `ReadingAddsTest`, `FeedDiscoveryTest`, `TopStoriesTest`, `ExplorationTest`, `WhyThisTest`.
 - [x] **Less generic news as the feed learns, smattered exploring, related topics** (January 2027):
   `LearningMaturity` (strong long-term interests + days of history, 0–1; mature at 0.7) scales the
   generic share: the Top stories card has a choice (`top_stories_card_choice`: automatic / always /
@@ -263,8 +268,8 @@ parts were replaced:
   refresh, a new plan every 6 h, answers cached 6 h, none with Lighter feed, half on a metered
   network. Why this story says "Exploring: related to X" / "New for you"; the card chip "Because
   you read about X"; diagnostics show maturity, generic share, exploring counts and searches run.
-  Tested in `LearningMaturityTest`, `RelatedTopicsTest`, `FeedRankerMaturityTest`,
-  `ExplorationAndWhyTest`, `TopStoriesTest`.
+  Tested in `LearningMaturityTest`, `RelatedTopicsTest`, `FeedRankerTest`,
+  `ExplorationTest`, `WhyThisTest`, `TopStoriesTest`.
 - [x] **Top stories kept, no duplicates, a feed that doesn't move** (January 2027, after user
   feedback): Automatic never hides the Top stories card (compact 3 at position 6 once mature, no
   migration needed); with Top stories in your feed, at least one top story in every 10 cards,
@@ -277,7 +282,7 @@ parts were replaced:
   overlapping triggers merged, new rankings held behind the New stories pill, the next view built
   out of sight after 10 minutes closed. Diagnostics: duplicates by reason; open calls / refreshes
   coalesced, rebuilds deferred. Tested in `StoryDedupeTest`, `TopStoriesTest`, `FeedViewLockTest`,
-  `FeedRankerMaturityTest`.
+  `FeedRankerTest`.
 - [x] **Your feed vs Interests & learning** (January 2027, approved design review): Your feed is
   what you chose, Interests & learning what the feed worked out. "Don't show stories from X" always
   mutes the outlet by name and website (`w:` keys, Google News included) and switches off a
@@ -335,6 +340,11 @@ parts were replaced:
   languages (Auto / Always / Off on Top stories, whose two switch lines are now one short sentence
   each), and `SegmentedPreference` falls back to the list-choice row when a label wouldn't fit
   (`SegmentedFit`).
+- [x] **Tests: edit before you add** (`tests/edit-before-you-add`, 2 Jan 2027): Origami added
+  shared testing rules for all three apps (origami-core `TESTING.md`). Enhanced Feed points to them
+  (README, this plan, `app/src/test/README.md`) and was audited against them
+  ([TESTS_AUDIT.md](TESTS_AUDIT.md)): 580 tests in 76 files became 553 in 75, nothing a test
+  asserted left unchecked. No app code changed.
 
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.

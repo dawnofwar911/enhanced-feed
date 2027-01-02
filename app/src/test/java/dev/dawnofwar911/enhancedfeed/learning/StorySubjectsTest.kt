@@ -69,14 +69,4 @@ class StorySubjectsTest {
         val none = StoryKeys("Science", "s", "P")
         assertEquals(listOf(StorySubjects.Kind.TOPIC), StorySubjects.of(none, InterestModel(), now).map { it.kind })
     }
-
-    @Test fun whyReasonsAreStructuredForTranslation() {
-        assertEquals(listOf(WhyThis.Reason(WhyThis.Kind.LATEST_FROM, "BBC Sport · Formula 1")), WhyThis.reasons(story, InterestModel(), now))
-        assertEquals(listOf(WhyThis.Reason(WhyThis.Kind.TOP_STORIES, "")), WhyThis.reasons(story, InterestModel(), now, topStories = true))
-        assertEquals(
-            listOf(WhyThis.Reason(WhyThis.Kind.NEW_FOR_YOU, ""), WhyThis.Reason(WhyThis.Kind.EXPLORING, "Science")),
-            WhyThis.reasons(story, InterestModel(), now, exploring = "Science", topStories = true),
-        )
-        assertEquals("From Top stories, headlines beyond your sources", WhyThis.text(story, InterestModel(), now, topStories = true))
-    }
 }
