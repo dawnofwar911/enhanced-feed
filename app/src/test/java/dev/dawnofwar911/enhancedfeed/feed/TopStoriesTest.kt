@@ -99,11 +99,12 @@ class TopStoriesTest {
         val card = ranked[TopStories.CARD_POSITION]
         assertTrue(card.topStories)
         assertEquals((0 until TopStories.CARD_MAX).map { "top$it" }, card.items.map { it.id })
-        // The rest rank as ordinary cards, not marked as exploring, and nothing shows twice.
+        // The next headline is the card's spare; the rest rank as ordinary cards, not marked as exploring, and nothing shows twice.
+        assertEquals(listOf("top5"), card.spares.map { it.id })
         val ordinary = ranked.filter { !it.topStories && TopStories.isPool(it.lead.sourceId) }
-        assertEquals(listOf("top5", "top6", "top7"), ordinary.map { it.lead.id }.sorted())
+        assertEquals(listOf("top6", "top7"), ordinary.map { it.lead.id }.sorted())
         assertTrue(ordinary.all { it.exploring == null })
-        assertEquals(16 + 3 + 1, ranked.size)
+        assertEquals(16 + 2 + 1, ranked.size)
     }
 
     @Test fun explorationComesMoreOftenWhileTheLearningIsNew() {
@@ -171,5 +172,65 @@ class TopStoriesTest {
         // Nothing new: at the top.
         assertEquals(0, TopStories.place(FeedFreshness.Result(cards, cards.map { it.id }.toSet()), card).items.indexOf(card))
         assertEquals(cards, TopStories.place(FeedFreshness.Result(cards, emptySet()), null).items)
+    }
+
+    // ---- January 2027: the card stays, top stories in the feed too, never a repeat ----
+
+    /** Your own stories from two topics, so the no-three-in-a-row rule needn't borrow a top story. */
+    private fun mixed(n: Int) = (0 until n).map { item("own$it", distinct(it), 1.0 + it * 0.1, if (it % 2 == 0) "Sport" else "Local") }
+
+    @Test fun theCardAndTheFeedNeverShareAStoryOrAnEvent() {
+        // Each headline also arrives through a section (the same Google News story, another id),
+        // and one headline is the same event as one of your own stories.
+        val heads = (0 until 7).map {
+            item("h$it", distinct(400 + it), 2.0, TopStories.TOPIC, source = TopStories.HEADLINES_ID, image = false, google = true)
+                .copy(link = "https://news.google.com/rss/articles/CBMiHeadline000$it")
+        }
+        val sections = heads.map { it.copy(id = "s" + it.id, sourceId = "top:world", topic = "World news") }
+        val mine = item("mine", "Norris wins Abu Dhabi Grand Prix to clinch world title", 1.0, "Formula 1")
+        val theirs = item("theirs", "Norris clinches world title in Abu Dhabi Grand Prix", 1.5, TopStories.TOPIC, source = TopStories.HEADLINES_ID, google = true)
+        for (inFeed in listOf(true, false)) {
+            val plan = TopStories.cardPlan(TopStories.CardChoice.AUTO, 1.0)
+            val ranked = FeedRanker.rank(
+                mixed(20) + listOf(theirs) + heads + sections + mine, model().scorer(now, maturityProgress = 1.0), emptySet(), now,
+                topStoriesCard = plan.show, topStoriesInFeed = inFeed, cardHeadlines = plan.headlines, cardPosition = plan.position,
+                genericWeight = TopStories.genericWeight(1.0),
+            )
+            val out = StoryDedupe.dedupe(ranked, TopStories.CARD_MIN).cards
+            val card = out.single { it.topStories }
+            // Automatic keeps the card once the feed is mature: compact.
+            assertEquals(TopStories.CARD_MIN, card.items.size)
+            val feed = out.filter { !it.topStories }
+            val feedIds = feed.flatMap { c -> c.items.map { it.id } }.toSet()
+            val feedKeys = feed.flatMap { c -> c.items.flatMap { StoryDedupe.keys(it) } }.toSet()
+            card.items.forEach { headline ->
+                assertFalse("$inFeed: ${headline.id} also a feed story", headline.id in feedIds)
+                assertFalse("$inFeed: ${headline.id} same story as a feed card", StoryDedupe.keys(headline).any { it in feedKeys })
+                // Nor its section copy (the same event) anywhere in the feed.
+                assertFalse("$inFeed: section copy of ${headline.id} in the feed", "s" + headline.id in feedIds)
+            }
+            // The headline about your own story joins your card, never the Top stories card.
+            assertFalse(card.items.any { it.id == "theirs" })
+            // No story shows twice anywhere.
+            val all = out.flatMap { c -> c.items.map { it.id } }
+            assertEquals(all.size, all.toSet().size)
+        }
+    }
+
+    @Test fun topStoriesKeepASmallSpreadPresenceInAMatureFeed() {
+        val tops = top(6)
+        val ranked = FeedRanker.rank(
+            mixed(30) + tops, model().scorer(now, explore = false, maturityProgress = 1.0), emptySet(), now,
+            topStoriesInFeed = true, genericWeight = TopStories.genericWeight(1.0),
+        )
+        val at = ranked.withIndex().filter { TopStories.isPool(it.value.lead.sourceId) }.map { it.index }
+        // At least one in every ten cards, however little they match what you read...
+        assertTrue("top stories at $at", at.isNotEmpty() && at.first() < TopStories.FEED_EVERY)
+        (listOf(-1) + at).zipWithNext().filter { it.second < 30 }.forEach { (a, b) -> assertTrue("gap $a..$b", b - a <= TopStories.FEED_EVERY) }
+        // ...spread, never two in a row while your own stories are left.
+        at.zipWithNext().filter { it.second < 30 }.forEach { (a, b) -> assertTrue("adjacent $a, $b", b - a > 1) }
+        // Off, they only explore.
+        val off = FeedRanker.rank(mixed(30) + tops, model().scorer(now, explore = false, maturityProgress = 1.0), emptySet(), now)
+        assertTrue(off.none { TopStories.isPool(it.lead.sourceId) })
     }
 }

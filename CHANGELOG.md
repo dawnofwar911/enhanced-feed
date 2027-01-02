@@ -8,14 +8,24 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### New
+- **Top stories stay, in the card and in the feed, and never twice.** On Automatic the Top stories
+  card no longer hides once the feed knows you: it stays as a compact card of 3 headlines a little
+  further down (installs set to Automatic get it back; Always show and Off, including Off from the
+  card's menu with Undo, work as before). With Top stories in your feed on, a few top stories are
+  spread through the feed, weighted by what you read, and at least one card in about ten is one, so
+  the feed is never purely personal.
+- **No duplicates.** A story in the Top stories card never also shows as a feed card, and the same
+  story from two outlets, two Google News feeds, a related search and your own source, or with a
+  near-identical headline shows once; your own sources keep their copy. A story you saw in the card
+  doesn't come back as a feed card later in the session. Copy feed diagnostics counts duplicates
+  removed by reason.
 - **The feed gets more personal as it learns you, like Discover.** How well the feed knows you
   (strong long-term interests and days of reading) now decides how much generic news it carries.
-  The **Top stories card** is full while the feed is new, then shorter and further down, and hides
-  by itself once the feed knows what you read; Settings › Your feed › Topics › **Top stories card**
+  The **Top stories card** is full while the feed is new, then shorter and further down (it no
+  longer hides by itself, see above); Settings › Your feed › Topics › **Top stories card**
   is now Automatic (the default), Always show or Off, and your own choice always wins. Top stories
   in the feed that match nothing you read count for less as it learns, while ones about your
-  interests rank as usual. An existing install that already knows you hides the card straight away
-  unless you choose Always show.
+  interests rank as usual.
 - **Exploring, smattered through the feed and related to what you read.** Instead of every 8th
   card, about one card in five (new feed) to one in six or seven (once it knows you) explores, at
   varying positions and never two together. Two in three are **related** to what you read (a name
@@ -51,6 +61,15 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   feed › Topics › **Add from your reading** off, they are suggested instead (a card in the feed and
   under "From your reading" in Settings: Add, Not now for 30 days, Never). Removing one keeps it
   from coming back for 90 days.
+
+### Fixed
+- **The feed no longer swaps its stories under you.** Opening the feed showed one set of cards, then
+  a rebuild a second later and a background refresh a few seconds after that each swapped in another.
+  Now the last built feed shows at once and stays put while you look: repeated open calls change
+  nothing, at most one background refresh runs per open (open, timer and pull merged into one), and
+  what it brings waits behind the **New stories** pill at the top until you tap it. What you have
+  seen only reorders the next view, built while the feed is closed. Copy feed diagnostics counts
+  open calls and refreshes coalesced and rebuilds deferred.
 
 ## 1.1.4 (1 January 2027)
 

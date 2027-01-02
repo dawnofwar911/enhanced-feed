@@ -4,7 +4,7 @@
     <string name="settings_top_stories">Top-Meldungen</string>
     <string name="settings_top_stories_description">Schlagzeilen von Google News in deiner Ausgabe, um über deine eigenen Quellen hinaus zu entdecken (etwa jede fünfte bis siebte Karte, gekennzeichnet)</string>
     <string name="settings_top_stories_card">Karte mit Top-Meldungen</string>
-    <string name="settings_top_stories_card_description">Die wichtigsten Schlagzeilen gerade in einer Karte. Automatisch wird sie kürzer, rutscht nach unten und verschwindet, sobald der Feed weiß, was du liest</string>
+    <string name="settings_top_stories_card_description">Die wichtigsten Schlagzeilen gerade in einer Karte. Automatisch wird sie kürzer und rutscht nach unten, je mehr der Feed weiß, was du liest, bleibt aber. Ihre Meldungen wiederholen sich nie im Feed</string>
     <string name="feed_top_stories_title">Top-Meldungen</string>
     <string name="feed_top_stories_exploring">Top-Meldungen · %1$s</string>
     <string name="feed_top_stories_hide">Diese Schlagzeilen ausblenden</string>
@@ -12,13 +12,12 @@
     <string name="feed_top_stories_hidden">Schlagzeilen ausgeblendet</string>
     <string name="feed_top_stories_off">Karte mit Top-Meldungen ausgeschaltet</string>
     <string name="feed_top_stories_options">Weitere Optionen für Top-Meldungen</string>
-    <!-- Generic news gives way as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
+    <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
     <string name="settings_top_stories_card_auto">Automatisch</string>
-    <string name="settings_top_stories_card_auto_description">Voll, solange der Feed dich kennenlernt, dann kürzer und weiter unten, ausgeblendet, sobald er weiß, was du liest</string>
+    <string name="settings_top_stories_card_auto_description">Voll, solange der Feed dich kennenlernt, dann kürzer und weiter unten, und als kompakte Karte behalten, sobald er weiß, was du liest</string>
     <string name="settings_top_stories_card_on">Immer zeigen</string>
     <string name="settings_top_stories_card_off">Aus</string>
-    <string name="settings_top_stories_card_auto_showing">Automatisch · vorerst %1$d Schlagzeilen</string>
-    <string name="settings_top_stories_card_auto_hidden">Automatisch · jetzt ausgeblendet: der Feed weiß, was du liest</string>
+    <string name="settings_top_stories_card_auto_showing">Automatisch · %1$d Schlagzeilen</string>
     <string name="feed_related_because">Weil du über %1$s liest</string>
     <string name="why_related">Entdecken: verwandt mit %1$s</string>
     <string name="why_new_for_you">Neu für dich</string>

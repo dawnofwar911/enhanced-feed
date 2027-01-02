@@ -415,10 +415,12 @@ object MatchReports {
             if (card.topStories) {
                 val kept = card.items.filterNot { hides(it, follows) }
                 hiddenStories += card.items.size - kept.size
+                // Its spare headlines (FeedCluster.spares) never bring a hidden match report back.
+                val spares = card.spares.filterNot { hides(it, follows) }
                 if (kept.size == card.items.size) {
-                    out += card
+                    out += if (spares.size == card.spares.size) card else card.copy(spares = spares)
                 } else if (kept.size >= topStoriesMin) {
-                    out += card.copy(lead = kept.first(), others = kept.drop(1))
+                    out += card.copy(lead = kept.first(), others = kept.drop(1), spares = spares)
                 } else {
                     hiddenCards++
                 }

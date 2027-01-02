@@ -285,6 +285,8 @@ class FeedActivity : ComponentActivity(), FeedHost {
         }
         FeedDiagnostics.lastOpenedAt = System.currentTimeMillis()
         FeedViewMemory.closedAt = 0L
+        // Idempotent: resuming again in the same view keeps the same build and order (FeedViewLock).
+        repository.feedShown()
         repository.refreshIfStale()
         repository.refreshStripIfStale()
         startTimer()
@@ -299,6 +301,7 @@ class FeedActivity : ComponentActivity(), FeedHost {
     override fun onStop() {
         shownState.value = false
         FeedViewMemory.noteClosed()
+        repository.feedHidden()
         FeedImages.persist(this)
         super.onStop()
     }

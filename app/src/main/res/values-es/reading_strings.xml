@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories_feed">Noticias destacadas en tu feed</string>
-    <string name="settings_top_stories_feed_description">Los titulares y secciones de Google News se mezclan con tus temas como noticias normales, ordenadas según lo que lees. Desactivado: solo sirven para explorar y para la tarjeta de destacadas</string>
+    <string name="settings_top_stories_feed_description">Los titulares y secciones de Google News se mezclan con tus temas como noticias normales, ordenadas según lo que lees, al menos una de cada diez tarjetas, sin repetir la tarjeta de destacadas. Desactivado: solo sirven para explorar y para la tarjeta de destacadas</string>
     <string name="reading_auto_add">Añadir según lo que lees</string>
     <string name="reading_auto_add_description">Los temas y publicaciones que lees a menudo se añaden por ti, como mucho uno de cada al día, marcados como «Añadido según lo que lees». Después de 10, o con esto desactivado, se sugieren en su lugar</string>
     <string name="reading_added_topic">%1$s añadido a tus temas</string>
