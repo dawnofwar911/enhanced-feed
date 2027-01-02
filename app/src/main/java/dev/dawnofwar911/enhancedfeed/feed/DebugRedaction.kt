@@ -36,8 +36,12 @@ object DebugRedaction {
     const val LOCATION = "[location redacted]"
     const val EMAIL_MASK = "[email redacted]"
 
-    /** FeedStore's reading days and additions ([ReadingAdds]) and related topics ([dev.dawnofwar911.enhancedfeed.learning.RelatedGraph]): never shown. */
-    val READING_KEYS = setOf("reading_days", "reading_adds", "related_graph", "related_hunt")
+    /**
+     * FeedStore's reading days and additions ([ReadingAdds]), related topics
+     * ([dev.dawnofwar911.enhancedfeed.learning.RelatedGraph]) and follow kinds ([FollowKinds], they
+     * name your topics): never shown.
+     */
+    val READING_KEYS = setOf("reading_days", "reading_adds", "related_graph", "related_hunt", "follow_kinds", "follow_kind_overrides")
 
     /** Values longer than this show as their length only. */
     const val MAX_VALUE_CHARS = 160

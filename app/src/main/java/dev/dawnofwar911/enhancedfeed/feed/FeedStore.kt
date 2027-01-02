@@ -341,6 +341,7 @@ class FeedStore private constructor(private val context: Context) {
         _units.value = loadUnits()
         _mutedWords.value = MuteWords.pruned(MuteWords.decode(prefs.getString(KEY_MUTED_WORDS, null)), System.currentTimeMillis())
         _matchReportsFollowedOnly.value = prefs.getBoolean(KEY_MATCH_REPORTS, true)
+        _followKindOverrides.value = FollowKinds.decodeOverrides(prefs.getString(KEY_FOLLOW_KIND_OVERRIDES, null))
     }
 
     /** Adds a backup's saved stories to the current ones ([Backup.mergeSaved]). */
@@ -833,6 +834,8 @@ class FeedStore private constructor(private val context: Context) {
             val now = System.currentTimeMillis()
             learn { it.pin(topicKey(q), true, now, q) }
         }
+        // A person or team you followed before, or already looked up, is followed by name again.
+        syncFollowEntities()
     }
 
     /**
@@ -855,6 +858,69 @@ class FeedStore private constructor(private val context: Context) {
                 m.interests.filter { (key, i) ->
                     i.pinned && (key == topicKey(q) || (InterestKeys.kind(key) == InterestKeys.Kind.ENTITY && i.label.trim().equals(q, ignoreCase = true)))
                 }.keys.fold(m) { acc, k -> acc.pin(k, false, now) }
+            }
+        }
+    }
+
+    // ---- Follow kinds (FollowKinds): which topics are people or teams ----
+
+    private val _followKindCache = MutableStateFlow(FollowKinds.Cache.decode(prefs.getString(KEY_FOLLOW_KINDS, null)))
+
+    /** Wikidata's answers, kept for good: each followed name's kind and each class's ([FollowKinds.Cache]). */
+    val followKindCache: StateFlow<FollowKinds.Cache> = _followKindCache.asStateFlow()
+
+    private val _followKindOverrides = MutableStateFlow(FollowKinds.decodeOverrides(prefs.getString(KEY_FOLLOW_KIND_OVERRIDES, null)))
+
+    /** Your corrections ("Move to Topics" / "Move to People & teams"), by [FollowKinds.key]; they always win. */
+    val followKindOverrides: StateFlow<Map<String, FollowKinds.Group>> = _followKindOverrides.asStateFlow()
+
+    /** Each topic you follow, with what kind it is and where that came from. */
+    fun topicKinds(): List<FollowKinds.Classification> =
+        FollowsAndMutes.topicKinds(_interests.value, _sources.value, _followKindCache.value, _followKindOverrides.value)
+
+    /** Keeps what a lookup found: [verdicts] by [FollowKinds.key], and the classes worked out on the way. */
+    fun recordFollowKinds(verdicts: Map<String, FollowKinds.Verdict>, classes: Map<String, FollowKinds.Kind>) {
+        synchronized(this) {
+            val old = _followKindCache.value
+            val next = FollowKinds.Cache(old.names + verdicts, old.classes + classes)
+            if (next != old) {
+                prefs.edit { putString(KEY_FOLLOW_KINDS, next.encode()) }
+                _followKindCache.value = next
+            }
+        }
+        if (verdicts.isNotEmpty()) syncFollowEntities()
+    }
+
+    /** "Move to Topics" / "Move to People & teams" on a chip: your choice, kept and always first. */
+    fun setFollowKindOverride(name: String, group: FollowKinds.Group) {
+        val key = FollowKinds.key(name)
+        if (key.isEmpty()) return
+        synchronized(this) {
+            val next = _followKindOverrides.value + (key to group)
+            prefs.edit { putString(KEY_FOLLOW_KIND_OVERRIDES, FollowKinds.encodeOverrides(next)) }
+            _followKindOverrides.value = next
+        }
+        syncFollowEntities()
+    }
+
+    /**
+     * Follows each person, team (and company) among your topics as an entity too, so the learning
+     * and the match-report filter know them by name ([FollowKinds.Classification.followsEntity]);
+     * one you moved to Topics stops being followed as an entity. What is fetched never changes.
+     */
+    fun syncFollowEntities() {
+        val now = System.currentTimeMillis()
+        val kinds = topicKinds()
+        learn { m ->
+            kinds.fold(m) { acc, c ->
+                val keys = FollowKinds.entityKeys(c.name)
+                when {
+                    keys.isEmpty() -> acc
+                    c.followsEntity -> keys.fold(acc) { a, k -> if (a[k]?.pinned == true) a else a.pin(k, true, now, c.name) }
+                    c.source == FollowKinds.Source.OVERRIDE ->
+                        keys.fold(acc) { a, k -> if (a[k]?.pinned == true && a[k]?.label?.trim().equals(c.name.trim(), ignoreCase = true)) a.pin(k, false, now) else a }
+                    else -> acc
+                }
             }
         }
     }
@@ -1171,6 +1237,8 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_TOP_STORIES_FEED = "top_stories_feed"
         private const val KEY_READING_DAYS = "reading_days"
         private const val KEY_READING_ADDS = "reading_adds"
+        const val KEY_FOLLOW_KINDS = "follow_kinds"
+        const val KEY_FOLLOW_KIND_OVERRIDES = "follow_kind_overrides"
         private const val KEY_READING_AUTO_ADD = "reading_auto_add"
         private const val KEY_TOP_STORIES_CARD_CHOICE = "top_stories_card_choice"
         private const val KEY_RELATED_GRAPH = "related_graph"

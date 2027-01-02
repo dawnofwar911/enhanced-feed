@@ -25,8 +25,6 @@
     <string name="settings_muted_none">Nichts stummgeschaltet. Blende eine Publikation, ein Thema, einen Namen oder ein Wort aus</string>
     <string name="settings_your_feed_chose_note">Alles hier hast du selbst gewählt. Was der Feed von selbst gelernt hat, steht unter Interessen &amp; Lernen.</string>
     <string name="settings_followed_people">Personen, Teams &amp; Orte</string>
-    <string name="settings_followed_people_none">Folge einer Person, einem Team oder Ort über das ⋮-Menü einer Meldung oder über Deine Interessen.</string>
-    <string name="settings_followed_people_note">Personen, Teams und Orte, denen du folgst. Tippe auf einen Eintrag, um nicht mehr zu folgen</string>
     <string name="settings_followed_outlets">Medien, denen du folgst</string>
     <string name="settings_followed_outlets_note">Ihre Meldungen kommen zuerst, wenn Google News sie bringt. Folge einem Medium über Deine Interessen.</string>
     <string name="settings_publications_muted_note">Schalte eine Publikation über jede Meldung stumm: ⋮ › Keine Meldungen von … anzeigen. Dieselbe Liste steht unter Dein Feed › Stummgeschaltet.</string>
@@ -54,4 +52,13 @@
         <item quantity="other">%d stummgeschaltete Publikationen, Themen und Namen</item>
     </plurals>
     <string name="backup_preview_choices_added">Was du folgst und stummschaltest, wird zu deinem hinzugefügt.</string>
+    <string name="settings_topics_section">Themen</string>
+    <string name="settings_people_teams">Personen &amp; Teams</string>
+    <string name="settings_people_teams_none">Folge einer Person oder einem Team über das ⋮-Menü einer Meldung. Personen und Teams unter deinen Themen erscheinen auch hier.</string>
+    <string name="settings_people_teams_note">Personen und Sportteams, denen du folgst. Tippe darauf, um nicht mehr zu folgen.</string>
+    <string name="settings_move_to_people_teams">Zu Personen &amp; Teams</string>
+    <string name="settings_move_to_topics">Zu Themen</string>
+    <string name="follow_kinds_heading">Art der Themen</string>
+    <string name="follow_kinds_title">So werden deine Themen sortiert</string>
+    <string name="follow_kinds_copied">Themenarten kopiert</string>
 </resources>

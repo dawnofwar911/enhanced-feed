@@ -25,8 +25,6 @@
     <string name="settings_muted_none">Niets gedempt. Verberg een publicatie, onderwerp, naam of woord</string>
     <string name="settings_your_feed_chose_note">Alles hier heb je zelf gekozen. Wat de feed zelf heeft geleerd, staat bij Interesses en leren.</string>
     <string name="settings_followed_people">Mensen, teams &amp; plaatsen</string>
-    <string name="settings_followed_people_none">Volg een persoon, team of plaats via het ⋮-menu van een verhaal of via Je interesses.</string>
-    <string name="settings_followed_people_note">Mensen, teams en plaatsen die je volgt. Tik op een om niet meer te volgen</string>
     <string name="settings_followed_outlets">Media die je volgt</string>
     <string name="settings_followed_outlets_note">Hun verhalen komen eerst als Google News ze brengt. Volg er een via Je interesses.</string>
     <string name="settings_publications_muted_note">Demp een publicatie vanuit elk verhaal: ⋮ › Geen verhalen van … tonen. Dezelfde lijst staat in Je feed › Gedempt.</string>
@@ -54,4 +52,13 @@
         <item quantity="other">%d gedempte publicaties, onderwerpen en namen</item>
     </plurals>
     <string name="backup_preview_choices_added">Wat je volgt en dempt, wordt aan het jouwe toegevoegd.</string>
+    <string name="settings_topics_section">Onderwerpen</string>
+    <string name="settings_people_teams">Mensen &amp; teams</string>
+    <string name="settings_people_teams_none">Volg een persoon of team via het ⋮-menu van een verhaal. Mensen en teams tussen je onderwerpen staan hier ook.</string>
+    <string name="settings_people_teams_note">Mensen en sportteams die je volgt. Tik erop om te ontvolgen.</string>
+    <string name="settings_move_to_people_teams">Naar Mensen &amp; teams</string>
+    <string name="settings_move_to_topics">Naar Onderwerpen</string>
+    <string name="follow_kinds_heading">Soorten volgen</string>
+    <string name="follow_kinds_title">Zo worden je onderwerpen ingedeeld</string>
+    <string name="follow_kinds_copied">Soorten gekopieerd</string>
 </resources>

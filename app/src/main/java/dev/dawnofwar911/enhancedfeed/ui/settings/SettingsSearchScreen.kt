@@ -154,7 +154,7 @@ private fun settingsIndex(): List<SettingsSearch.Entry> {
 /** The title and summary string of an option. */
 private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.TOPICS -> R.string.fold_feed_topics_heading to R.string.fold_feed_topics_description
-    SettingsOption.FOLLOWED_PEOPLE -> R.string.settings_followed_people to R.string.settings_followed_people_note
+    SettingsOption.FOLLOWED_PEOPLE -> R.string.settings_people_teams to R.string.settings_people_teams_note
     SettingsOption.PUBLICATIONS_MUTED -> R.string.settings_muted to R.string.settings_publications_muted_note
     SettingsOption.FOLLOWED_OUTLETS -> R.string.settings_followed_outlets to R.string.settings_followed_outlets_note
     SettingsOption.MUTED -> R.string.settings_muted to R.string.settings_muted_intro

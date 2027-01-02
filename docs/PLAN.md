@@ -296,6 +296,15 @@ parts were replaced:
   only that outlet's section and name, and switches off only its feeds; single-outlet websites are
   still muted whole. No "whole website" option. 1.1.x whole-website mutes become their outlet where
   known, else stay as they were. `Outlets`; tested in `OutletsTest`. See docs/SETTINGS.md.
+- [x] **Follow kinds** (January 2027, Alex): Topics, people & teams splits into **Topics** and
+  **People & teams** (people and sports teams only; companies, products and places stay topics).
+  Each followed topic's kind comes from your "Move to …" choice, then Wikidata (free, keyless,
+  cached for good, Wi-Fi or one name a run on mobile data), then the learning's "it's a name";
+  queries are topics. People, teams and companies are pinned as entities too. Long-press a chip to
+  move it. Developer options › Follow kinds shows the source per chip. `FollowKinds`,
+  `FollowKindsRunner`; tested in `FollowKindsTest` (recorded Wikidata answers: club, national team,
+  F1 team vs the car, person, company, the Jaguar marque, place, league, query, override),
+  `FollowsAndMutesTest`, `SettingsCatalogTest`. See docs/SETTINGS.md.
 - [x] **Design language** (January 2027): the shared
   [DESIGN.md](https://github.com/dawnofwar911/origami-core/blob/main/DESIGN.md) in origami-core is
   the rulebook for all UI (pointer in docs/DESIGN.md; read it before any UI work). Drift fixed where

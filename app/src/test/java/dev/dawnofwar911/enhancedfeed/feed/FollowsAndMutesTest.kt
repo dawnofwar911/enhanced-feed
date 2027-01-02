@@ -86,6 +86,30 @@ class FollowsAndMutesTest {
     }
 
     @Test
+    fun peopleAndTeamsAmongTopicsAreCountedThere() {
+        val club = FeedSource.googleNews("Example Rovers")
+        val maker = FeedSource.googleNews("Example Motors")
+        val sources = listOf(football, club, maker, FeedSource.googleNews("Switched Off", enabled = false))
+        val cache = FollowKinds.Cache(
+            names = mapOf(
+                FollowKinds.key("Example Rovers") to FollowKinds.Verdict(FollowKinds.Kind.TEAM, "Q1"),
+                FollowKinds.key("Example Motors") to FollowKinds.Verdict(FollowKinds.Kind.COMPANY, "Q2"),
+            ),
+        )
+        val kinds = FollowsAndMutes.topicKinds(InterestModel(), sources, cache, emptyMap())
+        // Only topics that are on, each once.
+        assertEquals(listOf(football.query, "Example Rovers", "Example Motors"), kinds.map { it.name })
+        val people = FollowsAndMutes.peopleTopics(kinds)
+        assertEquals(setOf("example rovers"), people)
+        // The company stays a topic; the club counts with People & teams.
+        assertEquals(2, FollowsAndMutes.topicCount(InterestModel(), sources, people))
+        assertEquals(1, FollowsAndMutes.peopleCount(InterestModel(), sources, people))
+        // Your choice moves it back.
+        val moved = FollowsAndMutes.topicKinds(InterestModel(), sources, cache, mapOf(FollowKinds.key("Example Rovers") to FollowKinds.Group.TOPICS))
+        assertTrue(FollowsAndMutes.peopleTopics(moved).isEmpty())
+    }
+
+    @Test
     fun yourInterestsListsOnlyWhatWasLearned() {
         val rows = FollowsAndMutes.learned(legacy, listOf(football, techDaily), now)
         val labels = rows.map { it.label }

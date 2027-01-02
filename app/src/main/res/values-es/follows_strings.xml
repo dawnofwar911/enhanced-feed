@@ -29,8 +29,6 @@
     <string name="settings_muted_none">Nada silenciado. Oculta una publicación, un tema, un nombre o una palabra</string>
     <string name="settings_your_feed_chose_note">Todo lo de aquí lo has elegido tú. Lo que el feed ha aprendido por sí solo está en Intereses y aprendizaje.</string>
     <string name="settings_followed_people">Personas, equipos y lugares</string>
-    <string name="settings_followed_people_none">Sigue a una persona, un equipo o un lugar desde el menú ⋮ de cualquier noticia o desde Tus intereses.</string>
-    <string name="settings_followed_people_note">Personas, equipos y lugares que sigues. Toca uno para dejar de seguirlo</string>
     <string name="settings_followed_outlets">Medios que sigues</string>
     <string name="settings_followed_outlets_note">Sus noticias van primero cuando Google News las trae. Sigue uno desde Tus intereses.</string>
     <string name="settings_publications_muted_note">Silencia una publicación desde cualquier noticia: ⋮ › No mostrar noticias de… La misma lista está en Tu feed › Silenciado.</string>
@@ -60,4 +58,13 @@
         <item quantity="other">%d publicaciones, temas y nombres silenciados</item>
     </plurals>
     <string name="backup_preview_choices_added">Lo que sigues y silencias se añade a lo tuyo.</string>
+    <string name="settings_topics_section">Temas</string>
+    <string name="settings_people_teams">Personas y equipos</string>
+    <string name="settings_people_teams_none">Sigue a una persona o un equipo desde el menú ⋮ de cualquier noticia. Las personas y equipos de tus temas también aparecen aquí.</string>
+    <string name="settings_people_teams_note">Personas y equipos deportivos que sigues. Toca uno para dejar de seguirlo.</string>
+    <string name="settings_move_to_people_teams">Mover a Personas y equipos</string>
+    <string name="settings_move_to_topics">Mover a Temas</string>
+    <string name="follow_kinds_heading">Tipos de seguimiento</string>
+    <string name="follow_kinds_title">Cómo se ordenan tus temas</string>
+    <string name="follow_kinds_copied">Tipos copiados</string>
 </resources>

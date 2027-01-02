@@ -25,8 +25,6 @@
     <string name="settings_muted_none">Nothing muted. Hide a publication, topic, name or word</string>
     <string name="settings_your_feed_chose_note">Everything here is something you chose. What the feed learned by itself is in Interests &amp; learning.</string>
     <string name="settings_followed_people">People, teams &amp; places</string>
-    <string name="settings_followed_people_none">Follow a person, team or place from any story\'s ⋮ menu, or from Your interests.</string>
-    <string name="settings_followed_people_note">People, teams and places you follow. Tap one to stop following it</string>
     <string name="settings_followed_outlets">Outlets you follow</string>
     <string name="settings_followed_outlets_note">Their stories come first when Google News brings them. Follow one from Your interests.</string>
     <string name="settings_publications_muted_note">Mute a publication from any story: ⋮ › Don\'t show stories from… The same list is in Your feed › Muted.</string>
@@ -54,4 +52,13 @@
         <item quantity="other">%d muted publications, topics and names</item>
     </plurals>
     <string name="backup_preview_choices_added">Follows and mutes are added to yours.</string>
+    <string name="settings_topics_section">Topics</string>
+    <string name="settings_people_teams">People &amp; teams</string>
+    <string name="settings_people_teams_none">Follow a person or team from any story\'s ⋮ menu. People and teams among your topics show here too.</string>
+    <string name="settings_people_teams_note">People and sports teams you follow. Tap one to stop following it.</string>
+    <string name="settings_move_to_people_teams">Move to People &amp; teams</string>
+    <string name="settings_move_to_topics">Move to Topics</string>
+    <string name="follow_kinds_heading">Follow kinds</string>
+    <string name="follow_kinds_title">How your topics are sorted</string>
+    <string name="follow_kinds_copied">Follow kinds copied</string>
 </resources>

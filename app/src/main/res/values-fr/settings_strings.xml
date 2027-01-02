@@ -191,7 +191,7 @@
     <string name="settings_search_results">Résultats</string>
     <string name="settings_your_feed_following">Ce que vous suivez</string>
     <string name="settings_your_feed_saved">Enregistrés</string>
-    <string name="settings_topics_note">Touchez un sujet pour ne plus le suivre. Les sujets intégrés retournent dans Suggestions ; un sujet que vous avez saisi est supprimé.</string>
+    <string name="settings_topics_note">Touchez un sujet pour ne plus le suivre. Les sujets intégrés retournent dans Suggestions ; un sujet que vous avez saisi est supprimé. Appuyez longuement sur un sujet pour le déplacer entre Sujets et Personnes et équipes.</string>
     <string name="settings_new_badge">Nouveau</string>
     <string name="settings_new_count">%1$d nouveautés</string>
     <plurals name="settings_publications_new_note">

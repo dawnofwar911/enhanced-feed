@@ -29,8 +29,6 @@
     <string name="settings_muted_none">Niente di silenziato. Nascondi una pubblicazione, un argomento, un nome o una parola</string>
     <string name="settings_your_feed_chose_note">Tutto ciò che è qui l’hai scelto tu. Quello che il feed ha imparato da solo è in Interessi e apprendimento.</string>
     <string name="settings_followed_people">Persone, squadre e luoghi</string>
-    <string name="settings_followed_people_none">Segui una persona, una squadra o un luogo dal menu ⋮ di qualsiasi notizia o da I tuoi interessi.</string>
-    <string name="settings_followed_people_note">Persone, squadre e luoghi che segui. Tocca per smettere di seguire</string>
     <string name="settings_followed_outlets">Testate che segui</string>
     <string name="settings_followed_outlets_note">Le loro notizie vengono prima quando Google News le porta. Seguine una da I tuoi interessi.</string>
     <string name="settings_publications_muted_note">Silenzia una pubblicazione da qualsiasi notizia: ⋮ › Non mostrare notizie da… Lo stesso elenco è in Il tuo feed › Silenziati.</string>
@@ -60,4 +58,13 @@
         <item quantity="other">%d pubblicazioni, argomenti e nomi silenziati</item>
     </plurals>
     <string name="backup_preview_choices_added">Cosa segui e silenzi viene aggiunto ai tuoi.</string>
+    <string name="settings_topics_section">Argomenti</string>
+    <string name="settings_people_teams">Persone e squadre</string>
+    <string name="settings_people_teams_none">Segui una persona o una squadra dal menu ⋮ di qualsiasi notizia. Anche le persone e le squadre tra i tuoi argomenti compaiono qui.</string>
+    <string name="settings_people_teams_note">Persone e squadre sportive che segui. Toccane una per non seguirla più.</string>
+    <string name="settings_move_to_people_teams">Sposta in Persone e squadre</string>
+    <string name="settings_move_to_topics">Sposta in Argomenti</string>
+    <string name="follow_kinds_heading">Tipi di argomento</string>
+    <string name="follow_kinds_title">Come vengono ordinati i tuoi argomenti</string>
+    <string name="follow_kinds_copied">Tipi copiati</string>
 </resources>

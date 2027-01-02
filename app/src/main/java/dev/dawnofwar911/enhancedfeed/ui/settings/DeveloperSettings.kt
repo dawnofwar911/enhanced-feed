@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.AlertDialog
@@ -48,6 +49,9 @@ import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
 import dev.dawnofwar911.enhancedfeed.feed.FeedImages
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
+import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.feed.FollowKinds
+import dev.dawnofwar911.enhancedfeed.feed.FollowKindsRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -161,6 +165,7 @@ fun DeveloperSettings(navigator: SettingsNavigator) {
             )
         }
         TroubleshootingGroup()
+        FollowKindsGroup()
         PictureSourcesGroup()
     }
 }
@@ -195,6 +200,59 @@ private fun TroubleshootingGroup() {
                     }
                 },
             )
+    }
+}
+
+/**
+ * Developer options › Follow kinds: each topic you follow, what kind it is (person, team, company,
+ * product, place, name or topic) and where that came from (your choice, a search query, Wikidata and
+ * its item, the learning, or not looked up yet), in a dialog with Copy. Only here, on the phone: the
+ * diagnostics and debug logs carry counts, never the names ([FollowKinds.summary]).
+ */
+@Composable
+private fun FollowKindsGroup() {
+    val context = LocalContext.current
+    val store = remember { FeedStore.get(context.applicationContext) }
+    val model by store.interests.collectAsState()
+    val sources by store.sources.collectAsState()
+    val cache by store.followKindCache.collectAsState()
+    val overrides by store.followKindOverrides.collectAsState()
+    val kinds = remember(model, sources, cache, overrides) { store.topicKinds() }
+    var show by remember { mutableStateOf(false) }
+    PreferenceGroup(heading = stringResource(R.string.follow_kinds_heading)) {
+        ClickablePreference(
+            label = stringResource(R.string.follow_kinds_title),
+            subtitle = FollowKinds.summary(kinds).removePrefix("follow kinds: "),
+            icon = Icons.Rounded.Category,
+            onClick = {
+                FollowKindsRunner.kick(context)
+                show = true
+            },
+        )
+    }
+    if (show) {
+        val text = if (kinds.isEmpty()) "-" else kinds.joinToString("\n") { "${it.name} — ${it.describe()}" }
+        AlertDialog(
+            onDismissRequest = { show = false },
+            title = { Text(stringResource(R.string.follow_kinds_title)) },
+            text = {
+                Text(
+                    text = text,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    context.getSystemService(ClipboardManager::class.java)
+                        ?.setPrimaryClip(ClipData.newPlainText("Enhanced Feed follow kinds", text))
+                    Toast.makeText(context, R.string.follow_kinds_copied, Toast.LENGTH_SHORT).show()
+                }) { Text(stringResource(R.string.picture_sources_copy)) }
+            },
+            dismissButton = { TextButton(onClick = { show = false }) { Text(stringResource(R.string.picture_sources_close)) } },
+        )
     }
 }
 

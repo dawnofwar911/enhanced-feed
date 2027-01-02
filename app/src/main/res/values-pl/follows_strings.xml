@@ -33,8 +33,6 @@
     <string name="settings_muted_none">Nic nie jest wyciszone. Ukryj publikację, temat, nazwę lub słowo</string>
     <string name="settings_your_feed_chose_note">Wszystko tutaj to Twój wybór. To, czego kanał nauczył się sam, jest w Zainteresowania i nauka.</string>
     <string name="settings_followed_people">Osoby, drużyny i miejsca</string>
-    <string name="settings_followed_people_none">Obserwuj osobę, drużynę lub miejsce z menu ⋮ dowolnego artykułu albo z Twoich zainteresowań.</string>
-    <string name="settings_followed_people_note">Osoby, drużyny i miejsca, które obserwujesz. Dotknij, aby przestać obserwować</string>
     <string name="settings_followed_outlets">Obserwowane media</string>
     <string name="settings_followed_outlets_note">Ich artykuły są pierwsze, gdy Google News je przynosi. Obserwuj z Twoich zainteresowań.</string>
     <string name="settings_publications_muted_note">Wycisz publikację z dowolnego artykułu: ⋮ › Nie pokazuj artykułów z… Ta sama lista jest w Twój kanał › Wyciszone.</string>
@@ -66,4 +64,13 @@
         <item quantity="other">%d wyciszonych publikacji, tematów i nazw</item>
     </plurals>
     <string name="backup_preview_choices_added">Obserwowane i wyciszone zostaną dodane do Twoich.</string>
+    <string name="settings_topics_section">Tematy</string>
+    <string name="settings_people_teams">Osoby i drużyny</string>
+    <string name="settings_people_teams_none">Obserwuj osobę lub drużynę z menu ⋮ dowolnego artykułu. Osoby i drużyny z Twoich tematów też pojawiają się tutaj.</string>
+    <string name="settings_people_teams_note">Osoby i drużyny sportowe, które obserwujesz. Kliknij, aby przestać obserwować.</string>
+    <string name="settings_move_to_people_teams">Przenieś do Osoby i drużyny</string>
+    <string name="settings_move_to_topics">Przenieś do Tematów</string>
+    <string name="follow_kinds_heading">Rodzaje obserwowanych</string>
+    <string name="follow_kinds_title">Jak sortowane są Twoje tematy</string>
+    <string name="follow_kinds_copied">Skopiowano rodzaje</string>
 </resources>
