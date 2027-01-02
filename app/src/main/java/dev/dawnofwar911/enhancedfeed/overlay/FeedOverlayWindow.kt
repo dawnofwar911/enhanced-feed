@@ -567,7 +567,7 @@ internal class FeedOverlayWindow(
         // Shown (but still at its current position) before the first frame of the drag.
         root?.visibility = View.VISIBLE
         updatePanelClock()
-        repository.refreshIfStale()
+        repository.fetchIfNoView()
         repository.refreshStripIfStale()
     }
 
@@ -755,7 +755,8 @@ internal class FeedOverlayWindow(
         Log.i(FEED_TAG, "overlay: opened (${root?.width}x${root?.height})")
         // Idempotent: a second "opened" in the same view keeps the same build and order (FeedViewLock).
         repository.feedShown()
-        repository.refreshIfStale()
+        // Shows the stored view; fetches only when nothing is stored at all (FeedPrefetch).
+        repository.fetchIfNoView()
         repository.refreshStripIfStale()
         startTimer()
         updateSystemBars()
@@ -1038,7 +1039,7 @@ internal class FeedOverlayWindow(
             }
             if (progress >= 1f) {
                 repository.feedShown()
-                repository.refreshIfStale()
+                repository.fetchIfNoView()
                 repository.refreshStripIfStale()
                 startTimer()
                 updateSystemBars()
@@ -1068,7 +1069,7 @@ internal class FeedOverlayWindow(
         if (hold) StoryTabs.acquire(service) else StoryTabs.release(service)
     }
 
-    /** While the feed is showing and the launcher resumed: the strip every 2 minutes (25 s during a live match), stories hourly. */
+    /** While the feed is showing and the launcher resumed: the strip every 2 minutes (25 s during a live match). Stories only on a pull (FeedPrefetch). */
     private fun startTimer() {
         if (timerJob?.isActive == true || !resumed || progress < 1f) return
         timerJob = scope.launch {
@@ -1077,7 +1078,6 @@ internal class FeedOverlayWindow(
                 delay(repository.stripRefreshDelayMs(STRIP_REFRESH_MS))
                 if (!resumed || progress < 1f) break
                 repository.refreshStrip()
-                repository.refreshIfStale()
             }
         }
     }

@@ -285,13 +285,15 @@ and a background refresh a few seconds later swapped in a third. Now (`FeedViewL
   story) keeps the cards in their order; only hidden, muted or switched-off cards go (Undo brings one
   back). Stories new to the feed wait behind the **New stories** pill at the top, which loads them on
   a tap (it no longer drops them in by itself at the top). A pull to refresh is yours and shows at once.
-- **One refresh per view**: the open, the background timer, a resume and a pull that overlap are
-  merged (a pull joining a running refresh shows its result). Topics or publications changing still
-  fetch, and their stories wait behind the pill.
+- **Only a pull fetches while it shows** (January 2027): opening the feed shows the view the
+  background refresh stored (`FeedPrefetch`) and fetches nothing, unless nothing is stored at all;
+  no timer refreshes stories. The background refresh (about every 2 hours, after an unlock, when
+  topics or publications change) never runs while the feed shows, and a pull during one joins it
+  and shows its result. Prefetched cards don't count as seen until they are on screen.
 - **The next view is built out of sight**: 10 minutes after the feed closes, what you saw goes below
   Seen earlier and held-back stories come in, so opening it later shows the new view at once, not a
-  swap a second later. Left open underneath (a story tab, the launcher stopped), you come back to
-  the same list, and one more refresh may run.
+  swap a second later. This uses what is stored, no network. Left open underneath (a story tab, the
+  launcher stopped), you come back to the same list.
 - **Diagnostics**: "feed view: … open calls coalesced, refreshes coalesced, rebuilds deferred".
 
 ### Related topics

@@ -287,7 +287,8 @@ class FeedActivity : ComponentActivity(), FeedHost {
         FeedViewMemory.closedAt = 0L
         // Idempotent: resuming again in the same view keeps the same build and order (FeedViewLock).
         repository.feedShown()
-        repository.refreshIfStale()
+        // Shows the stored view; fetches only when nothing is stored at all (FeedPrefetch).
+        repository.fetchIfNoView()
         repository.refreshStripIfStale()
         startTimer()
     }
@@ -315,7 +316,7 @@ class FeedActivity : ComponentActivity(), FeedHost {
         super.onDestroy()
     }
 
-    /** While the feed is showing: the strip every 2 minutes (25 s during a live match), stories when an hour old. */
+    /** While the feed is showing: the strip every 2 minutes (25 s during a live match). Stories only on a pull (FeedPrefetch). */
     private fun startTimer() {
         if (timerJob?.isActive == true) return
         timerJob = scope.launch {
@@ -323,7 +324,6 @@ class FeedActivity : ComponentActivity(), FeedHost {
                 // Live match: every 25 s (Enhanced Glance's live poll), else every 2 minutes.
                 delay(repository.stripRefreshDelayMs(STRIP_REFRESH_MS))
                 repository.refreshStrip()
-                repository.refreshIfStale()
             }
         }
     }

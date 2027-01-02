@@ -51,6 +51,11 @@ import kotlinx.coroutines.withContext
  * Fold Launcher: loads the feed. Fetches every enabled source in parallel (four at a time), keeps
  * the raw stories in an offline cache, and re-ranks on the spot when a weight changes (a tap on
  * "More like this" reorders without a network call).
+ *
+ * Stories are fetched in the background ([prefetch], [FeedPrefetch]) or by a pull to refresh,
+ * never because the feed opened: opening shows the stored view ([FeedPrefetch.encodeView]) at once.
+ * Only with nothing stored at all (the first run, the cache cleared) does opening fetch
+ * ([fetchIfNoView]).
  */
 class FeedRepository private constructor(private val context: Context) {
 
@@ -86,7 +91,12 @@ class FeedRepository private constructor(private val context: Context) {
 
     @Volatile private var raw: List<FeedItem> = emptyList()
     private var refreshJob: Job? = null
-    private var sourcesChanged = false
+
+    /** The offline cache (and the stored view) has been read, so [fetchIfNoView] can tell there is nothing. */
+    @Volatile private var cacheChecked = false
+
+    /** The feed opened before the cache was read: fetch then if there turns out to be nothing. */
+    private var fetchWhenChecked = false
 
     /** The ranking held back while the list is held, applied by [applyPending]. */
     private var pending: FeedFreshness.Result? = null
@@ -139,11 +149,12 @@ class FeedRepository private constructor(private val context: Context) {
         viewLock.hidden(SystemClock.elapsedRealtime())
         FeedDiagnostics.viewLock = viewLock.diagnostics()
         newViewJob?.cancel()
+        newViewJob = null
+        // Left open underneath (a story tab, the launcher stopped): you come back to the same list.
+        if (!panelClosed) return
         newViewJob = scope.launch {
             delay(FeedViewMemory.KEEP_MS + 1_000L)
-            val now = SystemClock.elapsedRealtime()
-            // Left open underneath (a story tab, the launcher stopped): you come back to the same list.
-            if (!panelClosed) viewLock.awayLong(now) else if (viewLock.newViewDue(now)) prepareNewView()
+            if (viewLock.newViewDue(SystemClock.elapsedRealtime())) prepareNewView()
         }
     }
 
@@ -177,8 +188,22 @@ class FeedRepository private constructor(private val context: Context) {
             return
         }
         val ranked = withContext(Dispatchers.Default) { rerank(items) }
-        if (!viewLock.onScreen) _state.value = publish(ranked, force = true)
+        if (!viewLock.onScreen) {
+            _state.value = publish(ranked, force = true)
+            saveView()
+        }
         FeedDiagnostics.viewLock = viewLock.diagnostics()
+    }
+
+    /**
+     * Stores what the feed shows next ([FeedPrefetch.encodeView]) so a process started fresh shows
+     * it at once. Only a view free to show (nothing held back behind the pill).
+     */
+    private suspend fun saveView() {
+        val s = _state.value
+        if (pending != null || s.items.isEmpty()) return
+        val json = FeedPrefetch.encodeView(s.items, s.seenIds, System.currentTimeMillis())
+        withContext(Dispatchers.IO) { store.writeView(json) }
     }
 
     /** When a story was last opened from the feed ([SystemClock.elapsedRealtime]), or 0. */
@@ -429,9 +454,25 @@ class FeedRepository private constructor(private val context: Context) {
                 raw = cached
                 Outlets.noteStories(cached)
                 FeedDiagnostics.storiesCount = cached.size
+                // The view the background refresh stored, as it was ranked: on screen at once, no
+                // clustering first. Ranked again out of sight just after (what you saw since), which
+                // keeps the cards in place if the feed is already showing (FeedViewLock).
+                val stored = withContext(Dispatchers.IO) {
+                    FeedPrefetch.decodeView(store.readView(), cached.associateBy { it.id })
+                }
+                if (stored != null && _state.value.items.isEmpty()) {
+                    FeedDiagnostics.cardsCount = stored.items.size
+                    _state.value = publish(FeedFreshness.Result(stored.items, stored.seenIds)).copy(updatedAt = time, loaded = true)
+                }
                 val ranked = withContext(Dispatchers.Default) { rerank(cached) }
                 FeedDiagnostics.cardsCount = ranked.items.size
                 _state.value = publish(ranked).copy(updatedAt = time, loaded = true)
+            }
+            cacheChecked = true
+            // Opened before the cache was read, and there was nothing: the one fetch on open.
+            if (fetchWhenChecked) {
+                fetchWhenChecked = false
+                fetchIfNoView()
             }
         }
         // Google refusing a Google News feed shows in the diagnostics header's pictures lines.
@@ -472,12 +513,13 @@ class FeedRepository private constructor(private val context: Context) {
         store.topStoriesFeed.drop(1).onEach {
             _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
         }.launchIn(scope)
-        // Sources changed in settings: refresh next time the feed shows.
-        store.sources.drop(1).onEach { sourcesChanged = true }.launchIn(scope)
-        // Top stories switched on fetches them next time; switched off, their stories go at once.
+        // Sources changed in settings (or added from your reading): fetched in the background, not
+        // when the feed next opens; while it shows, that waits until it doesn't (FeedPrefetch).
+        store.sources.drop(1).onEach { FeedPrefetchJob.soon(context) }.launchIn(scope)
+        // Top stories switched on fetches them in the background; switched off, their stories go at once.
         store.topStories.drop(1).onEach { on ->
             if (on) {
-                sourcesChanged = true
+                FeedPrefetchJob.soon(context)
             } else {
                 _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
             }
@@ -600,25 +642,49 @@ class FeedRepository private constructor(private val context: Context) {
     }
 
     /**
-     * A background refresh, when the feed is older than [maxAgeMs] or sources changed. While the
-     * list is held its result waits behind the "New stories" pill.
+     * The feed opened. It shows what is stored and fetches nothing, unless nothing is stored at all
+     * (the first run, the cache cleared, every fetch so far failed): then it fetches once, shown as
+     * it lands. Stories otherwise come from the background refresh ([prefetch]) or a pull.
      */
-    fun refreshIfStale(maxAgeMs: Long = STALE_MS) {
-        val s = _state.value
-        val inFlight = s.refreshing || refreshJob?.isActive == true
-        // Topics or publications changed (settings, or added from your reading): fetched whatever the
-        // one-refresh-per-view limit; on screen, what it brings waits behind the "New stories" pill.
-        if (sourcesChanged && !inFlight) {
-            startRefresh(userInitiated = false, showNow = !viewLock.locked)
+    fun fetchIfNoView() {
+        if (!cacheChecked) {
+            fetchWhenChecked = true
             return
         }
-        val stale = System.currentTimeMillis() - s.updatedAt > maxAgeMs
-        // The open, the background timer and a resume often ask at once: one refresh per view (FeedViewLock).
-        val decision = viewLock.refresh(user = false, inFlight = inFlight, stale = stale && s.items.isNotEmpty())
-        FeedDiagnostics.viewLock = viewLock.diagnostics()
-        if (decision == FeedViewLock.Refresh.START || (stale && s.items.isEmpty() && !inFlight)) {
-            startRefresh(userInitiated = false)
-        }
+        if (raw.isNotEmpty() || refreshJob?.isActive == true) return
+        startRefresh(userInitiated = false, showNow = true)
+    }
+
+    /**
+     * The background refresh ([FeedPrefetchJob]): fetches, ranks and stores the next view, and gets
+     * the top cards' pictures ready. Never while the feed is on screen; one landing after it opened
+     * waits behind the "New stories" pill. Returns one line for the diagnostics.
+     */
+    suspend fun prefetch(): String {
+        val job = withContext(Dispatchers.Main) {
+            // The cache first, so what is new to the feed is counted against it.
+            var waited = 0
+            while (!cacheChecked && waited < 50) {
+                delay(100)
+                waited++
+            }
+            if (viewLock.onScreen) return@withContext null
+            // Closed long enough for a new view: build it first, so the fetch lands in it unheld.
+            if (viewLock.newViewDue(SystemClock.elapsedRealtime())) prepareNewView()
+            val decision = viewLock.refresh(user = false, inFlight = refreshJob?.isActive == true)
+            FeedDiagnostics.viewLock = viewLock.diagnostics()
+            if (decision == FeedViewLock.Refresh.START) startRefresh(userInitiated = false, silent = true)
+            refreshJob
+        } ?: return SKIPPED_ON_SCREEN
+        job.join()
+        val result = FeedDiagnostics.lastRefreshResult.removePrefix("(background) ").removePrefix("(pull) ")
+        if (store.lighterFeed.value) return result
+        // The top cards' pictures, so they show at once (Coil's caches). Google lookups keep their lanes' limits.
+        val s = _state.value
+        val leads = s.items.filter { !it.topStories }.take(FeedPrefetch.WARM_CARDS).map { it.lead }
+        val ready = FeedImages.warm(context, leads)
+        FeedImages.persist(context)
+        return "$result; pictures ready ${ready}/${leads.size}"
     }
 
     /**
@@ -626,19 +692,25 @@ class FeedRepository private constructor(private val context: Context) {
      * already running is joined, and shows its result when it lands).
      */
     fun refresh(userInitiated: Boolean = true) {
-        val decision = viewLock.refresh(user = userInitiated, inFlight = refreshJob?.isActive == true, stale = !userInitiated)
+        val decision = viewLock.refresh(user = userInitiated, inFlight = refreshJob?.isActive == true)
         FeedDiagnostics.viewLock = viewLock.diagnostics()
+        // A pull joining the background refresh (which shows no progress): the pull's spinner stays until it lands.
+        if (userInitiated && decision == FeedViewLock.Refresh.COALESCE) _state.value = _state.value.copy(refreshing = true)
         if (decision != FeedViewLock.Refresh.START) return
         startRefresh(userInitiated)
     }
 
-    private fun startRefresh(userInitiated: Boolean, showNow: Boolean = false) {
+    /**
+     * [showNow]: the result shows as it lands (the first fetch, nothing on screen to keep); [silent]:
+     * the background refresh, which shows no progress (a feed opened meanwhile doesn't spin) and,
+     * out of sight in a new view, puts the result straight in.
+     */
+    private fun startRefresh(userInitiated: Boolean, showNow: Boolean = false, silent: Boolean = false) {
         if (refreshJob?.isActive == true) return
         viewLock.userWaiting = false
-        sourcesChanged = false
         // Pulled to refresh: cards laid out as text whose pictures have since arrived take them now.
         if (userInitiated) FeedImages.reapplyPictures()
-        _state.value = _state.value.copy(refreshing = true)
+        if (!silent) _state.value = _state.value.copy(refreshing = true)
         refreshJob = scope.launch {
             val stripLoad = async { runCatching { FeedStrip.load(context, store.strip.value, previousWeather = shownWeather()) }.getOrNull() }
             val enabledSources = fetchSources()
@@ -659,6 +731,7 @@ class FeedRepository private constructor(private val context: Context) {
             store.noteFetch(enabledSources.map { it.id }.filter(::tracked), failedIds.filter(::tracked))
             val strip = stripLoad.await()?.let { acceptStrip(it) }
             noteRefresh(enabledSources.size, fetched.size, failures, userInitiated)
+            if (fetched.isNotEmpty()) FeedPrefetchJob.noteFetched(context)
             val newIds = if (fetched.isNotEmpty()) PendingStories.newStories(raw, fetched) else emptySet()
             // A refresh is a new view: what you have seen and opened so far goes down or out.
             seenAtView = store.seen.value
@@ -672,8 +745,9 @@ class FeedRepository private constructor(private val context: Context) {
             val ranked = withContext(Dispatchers.Default) { rerank(raw) }
             FeedDiagnostics.cardsCount = ranked.items.size
             Log.i(FEED_TAG, "refresh: ${newIds.size} stories new to the feed, ${ranked.freshCount} cards not seen yet, ${ranked.seenIds.size} seen")
-            // A pull made while this refresh ran joined it: it shows the result like its own.
-            val shownNow = userInitiated || showNow || viewLock.userWaiting
+            // A pull made while this refresh ran joined it: it shows the result like its own. Out of
+            // sight with no view in progress (the background refresh), the result is the next view.
+            val shownNow = userInitiated || showNow || viewLock.userWaiting || (silent && !viewLock.locked && !viewLock.onScreen)
             viewLock.userWaiting = false
             _state.value = publish(ranked, force = shownNow, newIds = newIds).copy(
                 strip = strip ?: _state.value.strip,
@@ -682,6 +756,7 @@ class FeedRepository private constructor(private val context: Context) {
                 updatedAt = if (fetched.isNotEmpty()) System.currentTimeMillis() else _state.value.updatedAt,
                 loaded = true,
             )
+            if (fetched.isNotEmpty() && !viewLock.onScreen) saveView()
             // From your reading (ReadingAdds): only after a refresh, never on its own.
             if (fetched.isNotEmpty()) scope.launch(Dispatchers.IO) { ReadingAddsRunner.afterRefresh(context, store) }
             // What kind each followed topic is (FollowKinds): any name not looked up yet, once, then kept.
@@ -900,7 +975,9 @@ class FeedRepository private constructor(private val context: Context) {
 
         /** A cached strip older than this isn't shown at all (scores and weather would mislead). */
         const val STRIP_CACHE_MAX_MS = 12 * 60 * 60_000L
-        const val STALE_MS = 60 * 60_000L
+
+        /** [prefetch]'s answer when the feed turned out to be on screen. */
+        const val SKIPPED_ON_SCREEN = "skipped: feed on screen"
 
         /** At most this many story keys remembered per kind as shown this session. */
         private const val SHOWN_MAX = 3_000

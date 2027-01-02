@@ -168,6 +168,7 @@ object FeedDiagnostics {
             appendLine("panel built: $panelBuilt, progress: $progress")
             appendLine("last open attempt: ${time(lastOpenAt)}, last fully opened: ${time(lastOpenedAt)}")
             appendLine("last refresh: ${time(lastRefreshAt)} $lastRefreshResult")
+            appendLine("last background refresh: ${safe { FeedPrefetchJob.lastRun(context)?.let { (at, result) -> "${time(at)} $result" } ?: "never" }}")
             appendLine("stories: $storiesCount, cards: $cardsCount, strip items: $stripCount")
             appendLine(maturity)
             appendLine(genericShare)

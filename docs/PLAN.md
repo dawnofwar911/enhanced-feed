@@ -67,9 +67,11 @@ Some launchers only accept a Google-signed overlay in release builds; those can'
   or Home (the launcher's `closeOverlay`).
 - **While closed** the window is invisible, untouchable and unfocusable, so the launcher keeps every
   touch and key; fully open, it takes touches and focus.
-- **Refresh**: when the feed starts opening and when it is fully open (stories when an hour old, strip
-  when stale), then the strip every 2 minutes while it stays open and the launcher is resumed. Nothing
-  runs while the launcher is paused or the feed is closed.
+- **Refresh**: stories are fetched in the background (`FeedPrefetch`, `FeedPrefetchJob`, January
+  2027) or by a pull to refresh, never because the feed opened; opening shows the stored view at once
+  (only with nothing stored at all, the first run or the cache cleared, does opening fetch). The
+  strip (scores, weather) still loads when stale on opening and every 2 minutes while the feed stays
+  open and the launcher is resumed.
 - **Fold/unfold**: the window follows the launcher's; the panel is rebuilt for the new size (one lane
   on the cover screen, two inside), keeping the story you were on.
 - **Glass** (M3): with glass on, the panel draws the feed's own blurred copy of the wallpaper
@@ -278,11 +280,29 @@ parts were replaced:
   headlines one per event and never an event with your own story), `StoryDedupe` by article link,
   Google News article id, headline and near-identical headline, candidates after your sources,
   the card last with a spare; stories shown in the card never come back as feed cards in a session
-  (and the reverse). `FeedViewLock`: repeated opens idempotent, one background refresh per view,
-  overlapping triggers merged, new rankings held behind the New stories pill, the next view built
+  (and the reverse). `FeedViewLock`: repeated opens idempotent, a pull joining a running refresh
+  shows its result (the one-background-refresh-per-view rule went with the background refresh, below), new rankings held behind the New stories pill, the next view built
   out of sight after 10 minutes closed. Diagnostics: duplicates by reason; open calls / refreshes
   coalesced, rebuilds deferred. Tested in `StoryDedupeTest`, `TopStoriesTest`, `FeedViewLockTest`,
   `FeedRankerTest`.
+- [x] **Background refresh, like Discover** (January 2027, Alex: "while the feed is open it must only
+  fetch on a pull-down refresh"). `FeedPrefetchJob` (JobScheduler, like the update check; no
+  WorkManager dependency): periodic about every 2 h (30 min flex), any network, battery not low, not
+  with Battery saver on or under Data Saver on a metered network, skipped when a fetch ran in the
+  last 30 min; a one-off after the screen turns on / unlock when the last fetch is over 30 min old
+  (at most one per 30 min; a receiver registered while the process runs, no service of its own, so
+  it only works while the launcher keeps the overlay bound: the periodic job covers the rest); a
+  one-off when topics or publications change (no longer fetched on the next open). **Never while
+  the feed is on screen**: it skips (a sources change waits and tries again). It fetches with the
+  usual rate limits (10-minute source reuse, Google News lanes, the related hunt's 6 h plan, source
+  health), ranks, stores the next view as story ids (`feed_view_v1.json`, `FeedPrefetch.encodeView`)
+  so even a fresh process shows it without ranking first, and gets the top 8 cards' pictures ready
+  at the sizes the feed last used (`FeedImages.warm`, Coil's caches). Prefetched cards are not seen.
+  Opening the feed fetches nothing (only with nothing stored at all); the on-screen timer only loads
+  the strip; after 10 minutes away the next view is still built from stored data, with no network.
+  One landing while the feed shows waits behind the New stories pill. No new setting. Developer
+  options › Troubleshooting › Background refresh (last run and result, tap for one now) and a
+  diagnostics line. Tested in `FeedPrefetchTest`, `FeedViewLockTest`.
 - [x] **Your feed vs Interests & learning** (January 2027, approved design review): Your feed is
   what you chose, Interests & learning what the feed worked out. "Don't show stories from X" always
   mutes the outlet by name and website (`w:` keys, Google News included) and switches off a

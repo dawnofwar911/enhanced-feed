@@ -24,8 +24,9 @@ package dev.dawnofwar911.enhancedfeed.feed
  * closes (the time [FeedViewMemory] keeps your place). Within a view ([locked]):
  * - opening the feed again (the launcher can report "opened" twice, a story tab closing) changes
  *   nothing: the same build, the same order, no re-rank ([shown] returns false);
- * - at most one background refresh runs, and triggers that overlap one in flight (the open, the
- *   background timer, a pull) are merged into it ([refresh]);
+ * - nothing fetches except a pull to refresh: opening the feed shows the view the background refresh
+ *   stored ([FeedPrefetch]) and no timer refreshes it; a background refresh never starts while it
+ *   shows, and a pull made while one runs is merged into it and shows its result ([refresh]);
  * - a new ranking (a refresh, the learning, a hidden story) never replaces or reorders the list:
  *   the cards on screen keep their order, only hidden or switched-off ones go, and stories new to
  *   the feed wait behind the "New stories" pill at the top, which loads them on a tap ([hold]);
@@ -42,10 +43,6 @@ class FeedViewLock(private val keepMs: Long = FeedViewMemory.KEEP_MS) {
 
     /** A view is in progress: the list on screen must keep its order. */
     var locked = false
-        private set
-
-    /** A refresh already ran in this view (or since the last view was built). */
-    var refreshedThisView = false
         private set
 
     /** When the feed last closed (the caller's clock), or 0 while it shows or a new view is due. */
@@ -88,42 +85,25 @@ class FeedViewLock(private val keepMs: Long = FeedViewMemory.KEEP_MS) {
     fun startNewView() {
         if (onScreen) return
         locked = false
-        refreshedThisView = false
         hiddenAt = 0L
-    }
-
-    /**
-     * Away for [keepMs] with the feed left open underneath (the launcher stopped, a story tab): the
-     * list stays as it was, so you come back to your place, but the next open may refresh once more
-     * (its stories wait behind the pill).
-     */
-    fun awayLong(now: Long) {
-        if (!onScreen && hiddenAt > 0L && now - hiddenAt >= keepMs) refreshedThisView = false
     }
 
     enum class Refresh { START, COALESCE, SKIP }
 
     /**
-     * Whether a refresh asked for now runs: [user] a pull or the Refresh item, [inFlight] one is
-     * already running, [stale] the stories are old enough for a background refresh.
+     * Whether a refresh asked for now runs: [user] a pull (or Retry), [inFlight] one is already
+     * running. A pull always runs (or joins the one running, whose result it then shows); the
+     * background refresh never starts while the feed is on screen. (The one fetch on open, when
+     * nothing is stored at all, doesn't ask: it has nothing to keep in place.)
      */
-    fun refresh(user: Boolean, inFlight: Boolean, stale: Boolean): Refresh {
+    fun refresh(user: Boolean, inFlight: Boolean): Refresh {
         if (inFlight) {
             if (user) userWaiting = true
-            if (user || stale) refreshesCoalesced++
+            refreshesCoalesced++
             return Refresh.COALESCE
         }
-        if (user) {
-            refreshedThisView = true
-            return Refresh.START
-        }
-        if (!stale) return Refresh.SKIP
-        if (refreshedThisView) {
-            refreshesCoalesced++
-            return Refresh.SKIP
-        }
-        refreshedThisView = true
-        return Refresh.START
+        if (user) return Refresh.START
+        return if (onScreen) Refresh.SKIP else Refresh.START
     }
 
     /** What [hold] puts on screen. */

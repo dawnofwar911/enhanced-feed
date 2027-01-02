@@ -8,6 +8,14 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### New
+- **The feed refreshes in the background, like Google Discover.** About every 2 hours, and when you
+  unlock your phone after half an hour or more, Enhanced Feed fetches new stories, ranks them and
+  gets the top pictures ready, so opening the feed shows fresh stories straight away, with nothing
+  loading and nothing reshuffling. While the feed is open it only fetches when you pull down to
+  refresh; stories that arrive while it's open wait behind "New stories". It doesn't run while the
+  feed is on screen, with Battery saver on, on a low battery, or under Data Saver on mobile data.
+  Changing your topics or publications fetches their stories in the background too. Developer
+  options shows when it last ran.
 - **Your feed is what you chose; Interests & learning is what the feed worked out.** Every follow
   and mute now lives in Settings › Your feed, and Interests & learning links to them ("Your follows
   and mutes"). Nothing you followed or muted is lost: it shows in the new places.
