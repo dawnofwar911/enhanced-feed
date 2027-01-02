@@ -20,9 +20,4 @@
     <string name="mute_remove">Dempen opheffen voor %1$s</string>
     <string name="mute_story_menu">Woorden dempen…</string>
     <string name="mute_search">Artikelen met een woord of zin verbergen, voor een dag, een week of voorgoed</string>
-    <plurals name="mute_summary">
-        <item quantity="one">%d woord of zin gedempt</item>
-        <item quantity="other">%d woorden of zinnen gedempt</item>
-    </plurals>
-    <string name="mute_summary_none">Artikelen verbergen op woord, ook tegen spoilers</string>
 </resources>

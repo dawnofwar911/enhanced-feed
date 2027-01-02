@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/follows_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_your_feed_hide">Wat je verbergt</string>
+    <string name="settings_topics_people_teams">Onderwerpen, mensen &amp; teams</string>
+    <plurals name="settings_count_topics">
+        <item quantity="one">%d onderwerp</item>
+        <item quantity="other">%d onderwerpen</item>
+    </plurals>
+    <plurals name="settings_count_people">
+        <item quantity="one">%d persoon of team</item>
+        <item quantity="other">%d mensen &amp; teams</item>
+    </plurals>
+    <plurals name="settings_count_publications">
+        <item quantity="one">%d publicatie</item>
+        <item quantity="other">%d publicaties</item>
+    </plurals>
+    <plurals name="settings_count_words">
+        <item quantity="one">%d woord</item>
+        <item quantity="other">%d woorden</item>
+    </plurals>
+    <string name="settings_publications_on_muted">%1$d aan · %2$d gedempt</string>
+    <string name="settings_top_stories_summary_on">Aan · kaart: %1$s</string>
+    <string name="settings_muted">Gedempt</string>
+    <string name="settings_muted_none">Niets gedempt. Verberg een publicatie, onderwerp, naam of woord</string>
+    <string name="settings_your_feed_chose_note">Alles hier heb je zelf gekozen. Wat de feed zelf heeft geleerd, staat bij Interesses en leren.</string>
+    <string name="settings_followed_people">Mensen, teams &amp; plaatsen</string>
+    <string name="settings_followed_people_none">Volg een persoon, team of plaats via het ⋮-menu van een verhaal of via Je interesses.</string>
+    <string name="settings_followed_people_note">Mensen, teams en plaatsen die je volgt. Tik op een om niet meer te volgen</string>
+    <string name="settings_followed_outlets">Media die je volgt</string>
+    <string name="settings_followed_outlets_note">Hun verhalen komen eerst als Google News ze brengt. Volg er een via Je interesses.</string>
+    <string name="settings_publications_muted_note">Demp een publicatie vanuit elk verhaal: ⋮ › Geen verhalen van … tonen. Dezelfde lijst staat in Je feed › Gedempt.</string>
+    <string name="settings_publications_muted_none">Geen gedempte publicaties</string>
+    <string name="settings_muted_intro">Verborgen in je feed tot je het dempen opheft. Demp via het ⋮-menu van een verhaal, of voeg hieronder een woord toe.</string>
+    <string name="settings_muted_words_heading">Woorden en zinnen</string>
+    <string name="settings_muted_from_story">Gedempt vanuit een verhaal</string>
+    <string name="settings_muted_everywhere">Overal verborgen, ook in Google News</string>
+    <string name="settings_mute_word_add">Een woord of zin dempen</string>
+    <string name="settings_mute_word_add_summary">Voor een dag, een week of voorgoed</string>
+    <string name="settings_follows_and_mutes">Wat je volgt en dempt</string>
+    <string name="settings_follows_and_mutes_summary">%1$d gevolgd · %2$d gedempt · in Je feed</string>
+    <string name="settings_follows_and_mutes_search">Wat je volgt en dempt staat in Je feed</string>
+    <string name="settings_learned_strongest">sterkst: %1$s</string>
+    <string name="feed_interests_intro_learned">Wat de feed uit je leesgedrag heeft afgeleid, alleen op deze telefoon. Volgen zet het in Je feed; Minder zwakt het af; Dempen verbergt het. Een interesse die je niet meer leest, vervaagt in een paar weken.</string>
+    <string name="feed_interest_less_action">Minder</string>
+    <string name="settings_reset_keeps_description">Alles wat is geleerd vergeten en verborgen verhalen weer tonen. Wat je volgt en dempt blijft.</string>
+    <string name="feed_reset_learning_keeps_confirm">Alles vergeten wat de feed heeft geleerd en verborgen verhalen weer tonen? Wat je volgt en dempt blijft.</string>
+    <plurals name="backup_preview_follows">
+        <item quantity="one">%d gevolgd item</item>
+        <item quantity="other">%d gevolgde items</item>
+    </plurals>
+    <plurals name="backup_preview_mutes">
+        <item quantity="one">%d gedempte publicatie, onderwerp of naam</item>
+        <item quantity="other">%d gedempte publicaties, onderwerpen en namen</item>
+    </plurals>
+    <string name="backup_preview_choices_added">Wat je volgt en dempt, wordt aan het jouwe toegevoegd.</string>
+</resources>

@@ -20,10 +20,4 @@
     <string name="mute_remove">Réafficher %1$s</string>
     <string name="mute_story_menu">Masquer des mots…</string>
     <string name="mute_search">Masquer les articles contenant un mot ou une expression, pour un jour, une semaine ou définitivement</string>
-    <plurals name="mute_summary">
-        <item quantity="one">%d mot ou expression masqué</item>
-        <item quantity="many">%d mots ou expressions masqués</item>
-        <item quantity="other">%d mots ou expressions masqués</item>
-    </plurals>
-    <string name="mute_summary_none">Masquer des articles par mot, y compris les spoilers</string>
 </resources>

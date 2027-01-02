@@ -49,7 +49,7 @@ object BackupIo {
             prefs.smartspaceFootballLeague.get(),
         )
         val saved = store.saved.value
-        val content = Backup.Content(Backup.filterSettings(raw), store.sources.value, teams, saved, linksOnly)
+        val content = Backup.Content(Backup.filterSettings(raw), store.sources.value, teams, saved, linksOnly, store.choices())
         val meta = Backup.Meta(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, System.currentTimeMillis())
         val text = Backup.encode(content, meta)
         val out = app.contentResolver.openOutputStream(uri, "wt") ?: error("can't write the file")
@@ -79,7 +79,7 @@ object BackupIo {
 
     /**
      * Applies a backup: settings, topics and publications and football teams replace the current
-     * ones (when the file has them); its saved stories are added to the current ones.
+     * ones (when the file has them); its saved stories, follows and mutes are added to the current ones.
      */
     suspend fun apply(context: Context, parsed: Backup.Parsed.Ok) {
         val app = context.applicationContext
@@ -100,6 +100,8 @@ object BackupIo {
             c.sources?.let { store.saveSources(Backup.mergeSources(it, FeedDefaults.sources(store.edition.value), FeedDefaults::forExistingInstall)) }
             c.footballTeams?.let { prefs.smartspaceFootballTeams.set(GlanceFootballTeams.encode(it)) }
             store.importSaved(c.saved)
+            // Follows and mutes are added to the current ones (the learned scores stay as they are).
+            c.choices?.let { store.importChoices(it) }
         }
     }
 

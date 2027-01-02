@@ -20,14 +20,6 @@
         <item quantity="one">%1$d interesse geleerd</item>
         <item quantity="other">%1$d interesses geleerd</item>
     </plurals>
-    <plurals name="settings_following_count">
-        <item quantity="one">%1$d gevolgd</item>
-        <item quantity="other">%1$d gevolgd</item>
-    </plurals>
-    <plurals name="settings_muted_count">
-        <item quantity="one">%1$d gedempt</item>
-        <item quantity="other">%1$d gedempt</item>
-    </plurals>
     <string name="settings_interests_summary_empty">Nog niets geleerd</string>
     <string name="settings_off">Uit</string>
     <string name="settings_look_summary_host">Glas volgt je launcher</string>
@@ -45,7 +37,6 @@
     <string name="settings_publications_note">Nieuwssites en blogs via hun RSS- of Atom-feed. Zet er een uit om hem voor later te bewaren; verwijder de feeds die je zelf hebt toegevoegd.</string>
     <string name="settings_learned_heading">Wat de feed heeft geleerd</string>
     <string name="settings_why_this_story_description">Bij elk artikel laat ⋮ › Waarom dit artikel? zien waarop het aansloot: een onderwerp, team, persoon of medium dat je leest, of iets nieuws dat de feed uitprobeert.</string>
-    <string name="settings_reset_all_description">Alle interesses, gevolgde en gedempte items vergeten en verborgen artikelen weer tonen.</string>
     <string name="settings_strip_pills">Indicatoren</string>
     <string name="settings_strip_pills_note">De balk boven de feed toont alleen wat hier aan staat.</string>
     <string name="settings_strip_football">Voetbal</string>
@@ -196,10 +187,7 @@
     <string name="settings_search_results">Resultaten</string>
     <string name="settings_your_feed_following">Wat je volgt</string>
     <string name="settings_your_feed_saved">Opgeslagen</string>
-    <string name="settings_your_feed_note">\'Aanpassen\' in de feed en \'Feed aanpassen\' onderaan openen deze pagina.</string>
-    <string name="settings_topics_summary">%1$d gevolgd · %2$d voorgesteld</string>
     <string name="settings_topics_note">Tik op een onderwerp om het te ontvolgen. Ingebouwde onderwerpen gaan terug naar Suggesties; een onderwerp dat je zelf hebt getypt, wordt verwijderd.</string>
-    <string name="settings_publications_summary">%1$d aan · voeg elke RSS- of Atom-feed toe</string>
     <string name="settings_new_badge">Nieuw</string>
     <string name="settings_new_count">%1$d nieuw</string>
     <plurals name="settings_publications_new_note">

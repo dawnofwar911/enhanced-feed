@@ -29,10 +29,15 @@ all three in a personal feed.
 
 1. **On the phone only.** Nothing about what you read leaves the device; no account. The whole
    model is a few thousand numbers in the feed's own preferences file.
-2. **You can see and edit it.** *Settings → Your interests* lists the people, teams, companies,
-   places, topics and outlets the feed has learned, strongest first, with a strength bar and
-   "Growing this week" / "Long-term interest" / "Showing less". Each one: Follow (pin), Mute, Reset.
-   Plus **Fresh start** (keep only the last 7 days) and **Reset all learning**.
+2. **You can see and edit it.** *Settings → Interests & learning → Your interests* lists the
+   people, teams, companies, places, topics and outlets the feed has learned by itself, strongest
+   first, with a strength bar and "Growing this week" / "Long-term interest" / "Showing less". Each
+   one: **Follow** (promotes it into Your feed), and in its menu **Less**, **Mute** (it moves to
+   Your feed › Muted) and **Reset**. What you chose (follows and mutes) isn't listed there: it lives
+   in *Settings → Your feed* (Topics, people & teams; Publications; Muted), linked from the top of
+   Interests & learning ("Your follows and mutes"; docs/SETTINGS.md, "Your feed vs Interests &
+   learning"). Plus **Fresh start** (keep only the last 7 days) and **Reset all learning**, which
+   forgets everything learned but keeps your follows and mutes.
 3. **It tells you why.** Every card's menu has **Why this story?**: "Because you read about
    NASA", "Because you follow Climate", "Because you often read The Example Times", or
    "Exploring: Science". Exploration cards say so on the card.
@@ -81,13 +86,20 @@ neutral, plus a timestamp, a label, pin and mute flags:
 | Save (card menu or story tab; once per story) | +0.40 | +0.30 | +0.12 | +0.04 | both |
 | Less like this | −0.36 | −0.25 | | | both |
 | Hide | −0.05 | −0.08 | | | both |
-| Not interested in *source* ("Don't show stories from *site*") | −0.15 (and the outlet muted / feed switched off, as v1) | | | | both |
-| Follow / Not interested in *entity* or *topic* (card menu, `StorySubjects`) | pin / mute, as Your interests | | | | flags |
+| Not interested in *source* ("Don't show stories from *site*") | −0.15 (and the outlet muted by name and website, Google News included, and a matching feed switched off; "Muted from a story") | | | | both |
+| Follow / Not interested in *entity* or *topic* (card menu, `StorySubjects`) | pin / mute ("Muted from a story"); following a topic also adds its Google News topic | | | | flags |
+| Less (Your interests' menu) | −0.36 (topic, outlet) | −0.25 shared | | | both |
 | Scrolled past, repeated | −0.02 | −0.015 | | | short |
 
 **From the card.** A card's menu offers its strongest entity (followed first, then the one you
 read about most, else the first its headline names) and its topic: Follow pins every token of the
 entity (or the topic key) with its label, Following ✓ unpins, Not interested mutes, each with Undo.
+A topic is one kind of follow: "Follow <topic>" also adds (or switches back on) its Google News
+topic, and Following ✓ switches it off or removes it, as Topics' chips do; a topic that is one of
+your Google News topics shows as Following ✓. A mute made from a card carries the flag `s` ("Muted
+from a story"). **Don't show stories from X** mutes `p:<outlet>` and `w:<host>` (the outlet's
+website, from the story's `publisherSite`; `StoryKeys.siteKey`, checked only for a mute and never
+learned) and switches off any feed of it that is on.
 "Why this story?" returns `WhyThis.Reason`s (a kind and a name) that the feed words from string
 resources, so it reads in the app's language.
 
@@ -156,7 +168,7 @@ other feed keys stored) keeps exactly what it had: a saved list is never changed
 saved its list has the old starter set saved once (`FeedDefaults.legacySources`), strip pills stay
 on unless switched off, and Top stories in your feed stays off. **Reset all learning** starts the
 maturity again from zero and forgets reading days and related topics (below); it doesn't change
-sources.
+sources, and keeps your follows and mutes.
 
 **From your reading (January 2027).** What you keep reading becomes part of what you follow,
 instead of staying a hidden weight. `ReadingDays` (`reading_days`) notes, per topic, per name
@@ -217,7 +229,7 @@ Cold below 0.3, growing below 0.7, **mature** from 0.7. *Progress* (score ÷ 0.7
 
 A top story *matches* when Why this story would give it a learned reason (its log score ≥ 0.12, or
 its topic or a name followed); it then ranks like any of your own stories. The card's choice
-(`top_stories_card_choice`, Settings › Your feed › Topics › Top stories card): **Automatic** (the
+(`top_stories_card_choice`, Settings › Your feed › Top stories › Top stories card): **Automatic** (the
 default) as above; **Always show** (5 headlines after the 2nd card) and **Off** are your own choice
 and always win. Turning the card off from its menu is Off, with Undo back to what it was (and it goes
 from the feed on screen at once). An install from before the choice: the old switch on becomes
@@ -321,9 +333,12 @@ many went to the network) with the graph's size. Counts only, never the topics.
 
 ### Storage and migration
 
-**Storage.** `learning_v2` in FeedStore's `fold_feed` file, one line per interest; at most 2,000
-interests (over that, the ones closest to neutral go down to 1,800; pins and mutes never), faded
-ones pruned on load; at most 400 story impression counts.
+**Storage.** `learning_v2` in FeedStore's `fold_feed` file, one line per interest (flags `p`
+pinned, `m` muted, `s` muted from a story; an older build ignores `s`); at most 2,000 interests (over
+that, the ones closest to neutral go down to 1,800; pins and mutes never), faded ones pruned on
+load; at most 400 story impression counts. Pins and mutes are your choices: **Reset all learning**
+keeps them, at neutral, with their labels (`InterestModel.keepChoices`), and a backup carries them
+(`choices`, docs/SETTINGS.md) while the learned scores stay on the phone.
 
 **Migration.** On first run, every v1 weight `w` becomes `long = ln w` (so ×w today, fading from
 now on), 0 stays a mute, 1.0 is dropped. v1's `weights` key is left untouched (rollback-safe).

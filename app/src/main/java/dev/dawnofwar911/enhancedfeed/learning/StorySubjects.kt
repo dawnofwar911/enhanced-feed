@@ -58,7 +58,7 @@ object StorySubjects {
     fun follow(model: InterestModel, subject: Subject, on: Boolean, now: Long): InterestModel =
         subject.keys.fold(model) { m, key -> m.pin(key, on, now, subject.label) }
 
-    /** Not interested: mutes every key behind [subject], so its stories stop showing. */
+    /** Not interested: mutes every key behind [subject], so its stories stop showing (muted from a story). */
     fun mute(model: InterestModel, subject: Subject, now: Long): InterestModel =
-        subject.keys.fold(model) { m, key -> m.mute(key, true, now, subject.label) }
+        subject.keys.fold(model) { m, key -> m.mute(key, true, now, subject.label, fromStory = true) }
 }

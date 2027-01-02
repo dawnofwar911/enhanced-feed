@@ -21,14 +21,6 @@
         <item quantity="one">%1$d interest learned</item>
         <item quantity="other">%1$d interests learned</item>
     </plurals>
-    <plurals name="settings_following_count">
-        <item quantity="one">%1$d followed</item>
-        <item quantity="other">%1$d followed</item>
-    </plurals>
-    <plurals name="settings_muted_count">
-        <item quantity="one">%1$d muted</item>
-        <item quantity="other">%1$d muted</item>
-    </plurals>
     <string name="settings_interests_summary_empty">Nothing learned yet</string>
     <string name="settings_off">Off</string>
     <string name="settings_look_summary_host">Glass follows your launcher</string>
@@ -50,7 +42,6 @@
     <!-- Interests & learning -->
     <string name="settings_learned_heading">What the feed has learned</string>
     <string name="settings_why_this_story_description">On any story, ⋮ › Why this story? shows what it matched: a topic, team, person or outlet you read, or something new the feed is trying.</string>
-    <string name="settings_reset_all_description">Forget every interest, follow and mute, and show hidden stories again.</string>
 
     <!-- Top strip -->
     <string name="settings_strip_pills">Pills</string>
@@ -217,10 +208,7 @@
     <string name="settings_search_results">Results</string>
     <string name="settings_your_feed_following">What you follow</string>
     <string name="settings_your_feed_saved">Saved</string>
-    <string name="settings_your_feed_note">Customise in the feed and the footer\'s \"Customise feed\" open this page.</string>
-    <string name="settings_topics_summary">%1$d following · %2$d suggested</string>
     <string name="settings_topics_note">Tap a topic to stop following it. Built-in topics go back to Suggested; a topic you typed is removed.</string>
-    <string name="settings_publications_summary">%1$d on · add any RSS or Atom feed</string>
     <!-- A small label beside a topic or publication an update added -->
     <string name="settings_new_badge">New</string>
     <!-- Appended to the Topics / Publications summary: how many an update added -->

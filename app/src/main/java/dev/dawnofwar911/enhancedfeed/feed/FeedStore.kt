@@ -402,6 +402,8 @@ class FeedStore private constructor(private val context: Context) {
         saveInterests(snapshot.interests)
         saveHidden(snapshot.hidden)
         saveSources(snapshot.sources)
+        // Undo on "Don't show stories from X": the feeds it switched off are on again.
+        pruneStoryOff()
     }
 
     // ---- Sources ----
@@ -500,6 +502,9 @@ class FeedStore private constructor(private val context: Context) {
         // Switching off a source added from your reading counts as removing it ([readingRemoved]).
         if (!enabled) _sources.value.firstOrNull { it.id == id && it.enabled }?.fromReading?.let(::readingRemoved)
         saveSources(_sources.value.map { if (it.id == id) it.copy(enabled = enabled) else it })
+        // A publication muted from a story switched back on: the site is unmuted too, so its
+        // stories show again and Publications never shows it both on and muted.
+        if (enabled) storyOff()[id]?.let { keys -> unmute(keys) }
     }
 
     /** Adds a source, or switches it back on when it is already there. Returns false if it was already on. */
@@ -540,7 +545,7 @@ class FeedStore private constructor(private val context: Context) {
 
     private val _autoAdd = MutableStateFlow(prefs.getBoolean(KEY_READING_AUTO_ADD, true))
 
-    /** Settings › Your feed › Topics › Add from your reading: on adds for you, off suggests. */
+    /** Settings › Interests & learning › Add from your reading: on adds for you, off suggests. */
     val autoAdd: StateFlow<Boolean> = _autoAdd.asStateFlow()
 
     fun setAutoAdd(on: Boolean) {
@@ -735,7 +740,151 @@ class FeedStore private constructor(private val context: Context) {
 
     fun unmute(key: String) = learn { it.mute(key, false, System.currentTimeMillis()) }
 
-    /** "Reset all learning": every interest, pin and mute, plus hidden, liked and seen stories. */
+    // ---- Follows and mutes ([FollowsAndMutes], docs/SETTINGS.md) ----
+
+    /**
+     * "Don't show stories from X" on a story: the outlet is muted everywhere, by name and by website,
+     * so its Google News stories go too, and any publication of it that is on is switched off
+     * (remembered, so switching it back on or Unmute undo both). Marked "Muted from a story".
+     */
+    fun muteFromStory(item: FeedItem) {
+        val now = System.currentTimeMillis()
+        val source = _sources.value.firstOrNull { it.id == item.sourceId }
+        val name = item.publisher.trim().ifBlank { source?.title?.substringBefore(" · ")?.trim().orEmpty() }
+        val site = ReadingAdds.host(item.publisherSite) ?: ReadingAdds.host(source?.siteUrl)
+        val keys = FollowsAndMutes.storyMuteKeys(name, site)
+        synchronized(this) {
+            if (keys.isNotEmpty()) learn { m -> keys.fold(m) { acc, k -> acc.mute(k, true, now, name, fromStory = true) } }
+            val feeds = FollowsAndMutes.matchingFeeds(_sources.value, item.sourceId.takeIf { !item.fromGoogleNews }, name, site)
+            if (feeds.isNotEmpty()) {
+                saveStoryOff(storyOff() + feeds.associate { it.id to keys })
+                feeds.forEach { setEnabled(it.id, false) }
+            }
+        }
+    }
+
+    /** Unmutes every key of one muted thing; publications its mute switched off are switched on again. */
+    fun unmute(keys: List<String>) {
+        if (keys.isEmpty()) return
+        val now = System.currentTimeMillis()
+        synchronized(this) {
+            learn { m -> keys.fold(m) { acc, k -> if (acc.isMuted(k)) acc.mute(k, false, now) else acc } }
+            val off = storyOff()
+            val back = off.filterValues { v -> v.any { it in keys } }.keys
+            if (back.isNotEmpty()) {
+                saveStoryOff(off - back)
+                saveSources(_sources.value.map { if (it.id in back) it.copy(enabled = true) else it })
+            }
+        }
+    }
+
+    /** Mutes one thing from Your interests' menu. */
+    fun muteKeys(keys: List<String>, label: String) {
+        val now = System.currentTimeMillis()
+        learn { m -> keys.fold(m) { acc, k -> acc.mute(k, true, now, label) } }
+    }
+
+    /** Follows (or stops following) a person, team, place or outlet: pins every key behind it. */
+    fun followKeys(keys: List<String>, label: String, on: Boolean) {
+        val now = System.currentTimeMillis()
+        learn { m -> keys.fold(m) { acc, k -> if (on || acc[k]?.pinned == true) acc.pin(k, on, now, label) else acc } }
+    }
+
+    /**
+     * Follows a topic, one kind of follow wherever it's done (Topics, a card's menu, Your
+     * interests): the Google News topic is added (or switched back on) and the topic is followed in
+     * the learning too.
+     */
+    fun followTopic(name: String) {
+        val q = name.trim()
+        if (q.isEmpty()) return
+        synchronized(this) {
+            val existing = TopicChips.find(_sources.value, q)
+            if (existing != null) {
+                if (!existing.enabled) setEnabled(existing.id, true)
+            } else {
+                addSource(FeedSource.googleNews(q, edition = _edition.value))
+            }
+            val now = System.currentTimeMillis()
+            learn { it.pin(topicKey(q), true, now, q) }
+        }
+    }
+
+    /**
+     * Stops following a topic wherever it's done: its Google News topic is switched off (a built-in
+     * or preset, so it stays a suggestion) or removed (one you typed), and it is unfollowed in the
+     * learning, with a name followed under the same label.
+     */
+    fun unfollowTopic(name: String) {
+        val q = name.trim()
+        if (q.isEmpty()) return
+        synchronized(this) {
+            TopicChips.find(_sources.value, q)?.takeIf { it.enabled }?.let { source ->
+                when (TopicChips.unfollow(source, FeedDefaults.PRESET_TOPICS)) {
+                    TopicChips.Unfollow.SWITCH_OFF -> setEnabled(source.id, false)
+                    TopicChips.Unfollow.REMOVE -> removeSource(source.id)
+                }
+            }
+            val now = System.currentTimeMillis()
+            learn { m ->
+                m.interests.filter { (key, i) ->
+                    i.pinned && (key == topicKey(q) || (InterestKeys.kind(key) == InterestKeys.Kind.ENTITY && i.label.trim().equals(q, ignoreCase = true)))
+                }.keys.fold(m) { acc, k -> acc.pin(k, false, now) }
+            }
+        }
+    }
+
+    /** Whether [name] is a topic you follow: its Google News topic is on, or it's followed in the learning. */
+    fun followsTopic(name: String): Boolean =
+        TopicChips.find(_sources.value, name)?.enabled == true || _interests.value[topicKey(name)]?.pinned == true
+
+    /** Publications a story's mute switched off: source id to the mute's keys. */
+    private fun storyOff(): Map<String, List<String>> = runCatching {
+        val o = JSONObject(prefs.getString(KEY_STORY_OFF, null) ?: return emptyMap())
+        o.keys().asSequence().associateWith { k -> o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty() }
+    }.getOrDefault(emptyMap())
+
+    private fun saveStoryOff(map: Map<String, List<String>>) {
+        if (map.isEmpty()) {
+            prefs.edit { remove(KEY_STORY_OFF) }
+        } else {
+            prefs.edit { putString(KEY_STORY_OFF, JSONObject().apply { map.forEach { (k, v) -> put(k, JSONArray(v)) } }.toString()) }
+        }
+    }
+
+    /** Forgets switched-off publications that are on again or gone (after Undo, or removed). */
+    private fun pruneStoryOff() {
+        val off = storyOff()
+        if (off.isEmpty()) return
+        val kept = off.filterKeys { id -> _sources.value.any { it.id == id && !it.enabled } }
+        if (kept.size != off.size) saveStoryOff(kept)
+    }
+
+    /** Your follows and mutes as a backup carries them ([Backup.Choice]); learned scores stay out. */
+    fun choices(): List<Backup.Choice> =
+        _interests.value.interests.mapNotNull { (key, i) ->
+            when {
+                i.muted -> Backup.Choice(key, i.label, follow = false, fromStory = i.fromStory)
+                i.pinned -> Backup.Choice(key, i.label, follow = true)
+                else -> null
+            }
+        }
+
+    /** Restores a backup's follows and mutes on top of what the feed has learned (nothing is lost). */
+    fun importChoices(choices: List<Backup.Choice>) {
+        if (choices.isEmpty()) return
+        val now = System.currentTimeMillis()
+        learn { m ->
+            choices.fold(m) { acc, c ->
+                if (c.follow) acc.pin(c.key, true, now, c.label) else acc.mute(c.key, true, now, c.label, c.fromStory)
+            }
+        }
+    }
+
+    /**
+     * "Reset all learning": every learned interest, plus hidden, liked and seen stories. Your follows
+     * and mutes are choices, so they stay ([InterestModel.keepChoices]).
+     */
     fun resetLearning() {
         // The learning starts again (its maturity from zero, LearningMaturity), and what you read is forgotten
         // (what was added from it stays; the count of automatic additions too).
@@ -751,7 +900,7 @@ class FeedStore private constructor(private val context: Context) {
             }
         }
         changeReadingAdds { ReadingAdds.State(added = it.added) }
-        saveInterests(InterestModel())
+        synchronized(this) { saveInterests(_interests.value.keepChoices(System.currentTimeMillis())) }
         saveHidden(emptySet())
         clearSeen()
         prefs.edit().remove(KEY_LIKED).apply()
@@ -1001,6 +1150,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_TOP_STORIES_CARD_CHOICE = "top_stories_card_choice"
         private const val KEY_RELATED_GRAPH = "related_graph"
         private const val KEY_RELATED_HUNT = "related_hunt"
+        private const val KEY_STORY_OFF = "story_muted_sources"
 
         /** Additions you accepted yourself kept in the log (automatic ones are all kept, for the cap). */
         private const val MAX_READING_LOG = 20

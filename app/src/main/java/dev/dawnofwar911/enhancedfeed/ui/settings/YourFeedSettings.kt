@@ -53,6 +53,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -79,6 +80,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedParser
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedSource
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.feed.FollowsAndMutes
 import dev.dawnofwar911.enhancedfeed.feed.MuteWords
 import dev.dawnofwar911.enhancedfeed.feed.NewBuiltIns
 import dev.dawnofwar911.enhancedfeed.feed.ReadingAdds
@@ -89,8 +91,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * Settings > Your feed ("What you follow"; Customise in the feed opens it, so back returns to the
- * feed): Topics, Publications and Saved stories, each on its own page with its current values here.
+ * Settings > Your feed: everything you chose (Customise in the feed opens it, so back returns to the
+ * feed). What you follow (Topics, people & teams; Publications; Top stories), what you hide (Muted;
+ * Match reports), the edition and Saved stories. What the feed worked out by itself is in Interests
+ * & learning, which links here ([FollowsAndMutes]).
  */
 @Composable
 fun YourFeedSettings(navigator: SettingsNavigator) {
@@ -98,36 +102,57 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
     val store = remember { FeedStore.get(context.applicationContext) }
     val sources by store.sources.collectAsState()
     val saved by store.saved.collectAsState()
-    val muted by store.mutedWords.collectAsState()
+    val words by store.mutedWords.collectAsState()
+    val model by store.interests.collectAsState()
     val matchReports by store.matchReportsFollowedOnly.collectAsState()
-    val mutedNow = remember(muted) { MuteWords.active(muted, System.currentTimeMillis()).size }
-    val chips = remember(sources) { TopicChips.split(sources, FeedDefaults.PRESET_TOPICS) }
+    val topStories by store.topStories.collectAsState()
+    val topStoriesCard by store.topStoriesCard.collectAsState()
+    val wordsNow = remember(words) { MuteWords.active(words, System.currentTimeMillis()).size }
+    val muted = remember(model) { FollowsAndMutes.muted(model) }
+    val topicCount = remember(model, sources) { FollowsAndMutes.topicCount(model, sources) }
+    val people = remember(model, sources) { FollowsAndMutes.followedPeople(model, sources).size }
     val feedsOn = sources.count { it.kind == FeedSource.Kind.RSS && it.enabled }
+    val mutedPublications = muted.count { it.kind == FollowsAndMutes.MuteKind.PUBLICATION }
     val newIds by store.newBuiltIns.collectAsState()
     val newTopics = NewBuiltIns.count(sources, newIds, FeedSource.Kind.GOOGLE_NEWS)
     val newFeeds = NewBuiltIns.count(sources, newIds, FeedSource.Kind.RSS)
     val topicsNew = if (newTopics > 0) " · " + stringResource(R.string.settings_new_count, newTopics) else ""
     val feedsNew = if (newFeeds > 0) " · " + stringResource(R.string.settings_new_count, newFeeds) else ""
+    val mutedSummary = mutedSummary(muted, wordsNow)
+    val cardLabel = when (topStoriesCard) {
+        TopStories.CardChoice.AUTO -> stringResource(R.string.settings_top_stories_card_auto)
+        TopStories.CardChoice.ON -> stringResource(R.string.settings_top_stories_card_on)
+        TopStories.CardChoice.OFF -> stringResource(R.string.settings_top_stories_card_off)
+    }
 
     PreferenceLayout(label = stringResource(R.string.settings_your_feed), onBack = navigator.back) {
         PreferenceGroup(heading = stringResource(R.string.settings_your_feed_following)) {
             PagePreference(
-                label = stringResource(R.string.fold_feed_topics_heading),
-                summary = stringResource(R.string.settings_topics_summary, chips.following.size, chips.suggested.size) + topicsNew,
+                label = stringResource(R.string.settings_topics_people_teams),
+                summary = pluralStringResource(R.plurals.settings_count_topics, topicCount, topicCount) + " · " +
+                    pluralStringResource(R.plurals.settings_count_people, people, people) + topicsNew,
                 icon = Icons.Rounded.Sell,
                 onClick = { navigator.open(SettingsRoute.TOPICS) },
             )
             PagePreference(
                 label = stringResource(R.string.settings_publications),
-                summary = stringResource(R.string.settings_publications_summary, feedsOn) + feedsNew,
+                summary = stringResource(R.string.settings_publications_on_muted, feedsOn, mutedPublications) + feedsNew,
                 icon = Icons.Rounded.RssFeed,
                 onClick = { navigator.open(SettingsRoute.PUBLICATIONS) },
             )
             PagePreference(
-                label = stringResource(R.string.mute_heading),
-                summary = if (mutedNow == 0) stringResource(R.string.mute_summary_none) else pluralStringResource(R.plurals.mute_summary, mutedNow, mutedNow),
+                label = stringResource(R.string.settings_top_stories),
+                summary = if (topStories) stringResource(R.string.settings_top_stories_summary_on, cardLabel) else stringResource(R.string.settings_off),
+                icon = Icons.Rounded.Newspaper,
+                onClick = { navigator.open(SettingsRoute.TOP_STORIES) },
+            )
+        }
+        PreferenceGroup(heading = stringResource(R.string.settings_your_feed_hide)) {
+            PagePreference(
+                label = stringResource(R.string.settings_muted),
+                summary = mutedSummary,
                 icon = Icons.Rounded.VisibilityOff,
-                onClick = { navigator.open(SettingsRoute.MUTED_WORDS) },
+                onClick = { navigator.open(SettingsRoute.MUTED) },
             )
             SwitchPreference(
                 checked = matchReports,
@@ -141,7 +166,7 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
         EditionGroup(store)
         PreferenceGroup(
             heading = stringResource(R.string.settings_your_feed_saved),
-            description = stringResource(R.string.settings_your_feed_note),
+            description = stringResource(R.string.settings_your_feed_chose_note),
         ) {
             PagePreference(
                 label = stringResource(R.string.feed_saved_title),
@@ -158,10 +183,26 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
     }
 }
 
+/** "1 publication · 1 topic · 1 team · 3 words", or "Nothing muted". */
+@Composable
+internal fun mutedSummary(muted: List<FollowsAndMutes.Muted>, words: Int): String {
+    val publications = muted.count { it.kind == FollowsAndMutes.MuteKind.PUBLICATION }
+    val topics = muted.count { it.kind == FollowsAndMutes.MuteKind.TOPIC }
+    val people = muted.count { it.kind == FollowsAndMutes.MuteKind.PERSON }
+    val parts = listOfNotNull(
+        publications.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_publications, it, it) },
+        topics.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_topics, it, it) },
+        people.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_people, it, it) },
+        words.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_words, it, it) },
+    )
+    return if (parts.isEmpty()) stringResource(R.string.settings_muted_none) else parts.joinToString(" · ")
+}
+
 /**
- * Your feed › Topics: Top stories and its card ([dev.dawnofwar911.enhancedfeed.feed.TopStories]),
- * the topics you follow as chips (tap to stop), suggestions (presets and topics you switched off;
- * tap to follow) and a field to add any topic (a Google News search).
+ * Your feed › Topics, people & teams: the topics you follow as chips (tap to stop; a topic followed
+ * from a card is one too, since a topic is one kind of follow), the people, teams and places you
+ * follow, suggestions (presets and topics you switched off; tap to follow) and a field to add any
+ * topic (a Google News search). Top stories has its own page now ([TopStoriesSettings]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -170,11 +211,81 @@ fun TopicsSettings(navigator: SettingsNavigator) {
     MarkNewSeenOnLeave(FeedSource.Kind.GOOGLE_NEWS)
     val context = LocalContext.current
     val store = remember { FeedStore.get(context.applicationContext) }
+    val model by store.interests.collectAsState()
+    val sources by store.sources.collectAsState()
+    val people = remember(model, sources) { FollowsAndMutes.followedPeople(model, sources) }
+    val haptics = rememberFeedHaptics()
+    PreferenceLayout(label = stringResource(R.string.settings_topics_people_teams), onBack = navigator.back) {
+        PreferenceGroup(heading = stringResource(R.string.settings_topics_following)) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.TOPICS)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    FollowingChips(topics)
+                    FromReadingNote(topics)
+                }
+            }
+        }
+        PreferenceGroup(heading = stringResource(R.string.settings_followed_people)) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.FOLLOWED_PEOPLE)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    if (people.isEmpty()) {
+                        Text(
+                            stringResource(R.string.settings_followed_people_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    FlowRow(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        people.forEach { person ->
+                            InputChip(
+                                selected = true,
+                                onClick = {
+                                    haptics.tap()
+                                    store.followKeys(person.keys, person.label, on = false)
+                                },
+                                label = { Text(person.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                trailingIcon = {
+                                    Icon(
+                                        Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.settings_topic_unfollow, person.label),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        ReadingSuggestionsGroup(ReadingAdds.Kind.TOPIC, Modifier.searchTarget(SettingsOption.READING_SUGGESTIONS))
+        if (topics.chips.suggested.isNotEmpty()) {
+            PreferenceGroup(heading = stringResource(R.string.settings_topics_suggested)) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) { SuggestedChips(topics) }
+                }
+            }
+        }
+        PreferenceGroup(description = stringResource(R.string.settings_topics_note)) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.ADD_TOPIC)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp, top = 4.dp)) { AddTopicField(topics) }
+            }
+        }
+    }
+}
+
+/**
+ * Your feed › Top stories (moved out of Topics: it's a source, not a topic): Top stories itself,
+ * its card ([dev.dawnofwar911.enhancedfeed.feed.TopStories]: Automatic, Always show or Off) and
+ * Top stories in your feed.
+ */
+@Composable
+fun TopStoriesSettings(navigator: SettingsNavigator) {
+    val context = LocalContext.current
+    val store = remember { FeedStore.get(context.applicationContext) }
     val topStories by store.topStories.collectAsState()
     val topStoriesCard by store.topStoriesCard.collectAsState()
     val topStoriesFeed by store.topStoriesFeed.collectAsState()
-    val autoAdd by store.autoAdd.collectAsState()
-    PreferenceLayout(label = stringResource(R.string.fold_feed_topics_heading), onBack = navigator.back) {
+    PreferenceLayout(label = stringResource(R.string.settings_top_stories), onBack = navigator.back) {
         PreferenceGroup {
             SwitchPreference(
                 checked = topStories,
@@ -220,43 +331,15 @@ fun TopicsSettings(navigator: SettingsNavigator) {
                 icon = Icons.Rounded.DynamicFeed,
                 modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_FEED),
             )
-            SwitchPreference(
-                checked = autoAdd,
-                onCheckedChange = { store.setAutoAdd(it) },
-                label = stringResource(R.string.reading_auto_add),
-                description = stringResource(R.string.reading_auto_add_description),
-                icon = Icons.Rounded.AutoAwesome,
-                modifier = Modifier.searchTarget(SettingsOption.READING_AUTO_ADD),
-            )
-        }
-        PreferenceGroup(heading = stringResource(R.string.settings_topics_following)) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.TOPICS)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    FollowingChips(topics)
-                    FromReadingNote(topics)
-                }
-            }
-        }
-        ReadingSuggestionsGroup(ReadingAdds.Kind.TOPIC, Modifier.searchTarget(SettingsOption.READING_SUGGESTIONS))
-        if (topics.chips.suggested.isNotEmpty()) {
-            PreferenceGroup(heading = stringResource(R.string.settings_topics_suggested)) {
-                Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) { SuggestedChips(topics) }
-                }
-            }
-        }
-        PreferenceGroup(description = stringResource(R.string.settings_topics_note)) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.ADD_TOPIC)) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp, top = 4.dp)) { AddTopicField(topics) }
-            }
         }
     }
 }
 
 /**
  * Your feed › Publications (RSS/Atom feeds): add any feed by link at the top (fetched and parsed
- * first, so only a real feed is added), then the ones you added (switch, remove) and the built-in
- * ones (switch).
+ * first, so only a real feed is added), then the ones you added (switch, remove), the built-in
+ * ones (switch), outlets you follow, and the muted ones: the same list as Your feed › Muted's
+ * Publications, read from the same store, so the two never disagree.
  */
 @Composable
 fun PublicationsSettings(navigator: SettingsNavigator) {
@@ -269,6 +352,9 @@ fun PublicationsSettings(navigator: SettingsNavigator) {
     val newIds = MarkNewSeenOnLeave(FeedSource.Kind.RSS)
     val builtIn = NewBuiltIns.order(feeds.filter { it.builtIn }, newIds)
     val newCount = builtIn.count { it.id in newIds }
+    val model by store.interests.collectAsState()
+    val muted = remember(model) { FollowsAndMutes.mutedPublications(model) }
+    val outlets = remember(model) { FollowsAndMutes.followedOutlets(model) }
 
     PreferenceLayout(label = stringResource(R.string.settings_publications), onBack = navigator.back) {
         PreferenceGroup {
@@ -305,6 +391,35 @@ fun PublicationsSettings(navigator: SettingsNavigator) {
                     modifier = if (index == 0 && added.isEmpty()) Modifier.searchTarget(SettingsOption.PUBLICATIONS) else Modifier,
                 )
             }
+        }
+        if (outlets.isNotEmpty()) {
+            PreferenceGroup(
+                heading = stringResource(R.string.settings_followed_outlets),
+                description = stringResource(R.string.settings_followed_outlets_note),
+                modifier = Modifier.searchTarget(SettingsOption.FOLLOWED_OUTLETS),
+            ) {
+                outlets.forEach { outlet ->
+                    PreferenceTemplate(
+                        title = { Text(outlet.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        startWidget = { PreferenceIcon(Icons.Rounded.Newspaper) },
+                        endWidget = {
+                            TextButton(onClick = { store.followKeys(outlet.keys, outlet.label, on = false) }) {
+                                Text(stringResource(R.string.feed_interest_unfollow))
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        PreferenceGroup(
+            heading = stringResource(R.string.settings_muted),
+            description = stringResource(R.string.settings_publications_muted_note),
+            modifier = Modifier.searchTarget(SettingsOption.PUBLICATIONS_MUTED),
+        ) {
+            if (muted.isEmpty()) {
+                PreferenceTemplate(title = { Text(stringResource(R.string.settings_publications_muted_none)) })
+            }
+            muted.forEach { m -> MutedRow(m, onUnmute = { store.unmute(m.keys) }, everywhere = true) }
         }
         OpmlGroup()
     }
@@ -391,6 +506,9 @@ internal class TopicActions(
     val newIds: Set<String>,
     val follow: (String) -> Unit,
     val unfollow: (FeedSource) -> Unit,
+    /** Topics followed in the learning with no Google News topic on (before follows became one kind). */
+    val pinnedOnly: List<FollowsAndMutes.Followed> = emptyList(),
+    val unfollowPinned: (FollowsAndMutes.Followed) -> Unit = {},
 )
 
 @Composable
@@ -400,22 +518,17 @@ internal fun rememberTopicActions(): TopicActions {
     val sources by store.sources.collectAsState()
     val chips = remember(sources) { TopicChips.split(sources, FeedDefaults.PRESET_TOPICS) }
     val newIds by store.newBuiltIns.collectAsState()
+    val model by store.interests.collectAsState()
+    val pinnedOnly = remember(model, sources) { FollowsAndMutes.followedTopicsWithoutSource(model, sources) }
+    // One kind of follow: a topic followed here is followed in the learning too, and unfollowing
+    // it here also unfollows it there (a card's "Follow <topic>" does the same the other way).
     return TopicActions(
         chips = chips,
         newIds = newIds,
-        follow = { text ->
-            val q = text.trim()
-            if (q.isNotEmpty()) {
-                val existing = TopicChips.find(store.sources.value, q)
-                if (existing != null) store.setEnabled(existing.id, true) else store.addSource(FeedSource.googleNews(q, edition = store.edition.value))
-            }
-        },
-        unfollow = { source ->
-            when (TopicChips.unfollow(source, FeedDefaults.PRESET_TOPICS)) {
-                TopicChips.Unfollow.SWITCH_OFF -> store.setEnabled(source.id, false)
-                TopicChips.Unfollow.REMOVE -> store.removeSource(source.id)
-            }
-        },
+        follow = { text -> store.followTopic(text) },
+        unfollow = { source -> store.unfollowTopic(source.query ?: source.title) },
+        pinnedOnly = pinnedOnly,
+        unfollowPinned = { topic -> store.followKeys(topic.keys, topic.label, on = false) },
     )
 }
 
@@ -424,7 +537,7 @@ internal fun rememberTopicActions(): TopicActions {
 @Composable
 internal fun FollowingChips(topics: TopicActions) {
     val haptics = rememberFeedHaptics()
-    if (topics.chips.following.isEmpty()) {
+    if (topics.chips.following.isEmpty() && topics.pinnedOnly.isEmpty()) {
         Text(
             stringResource(R.string.settings_topics_following_none),
             style = MaterialTheme.typography.bodyMedium,
@@ -456,6 +569,23 @@ internal fun FollowingChips(topics: TopicActions) {
                     Icon(
                         Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.settings_topic_unfollow, name),
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+            )
+        }
+        topics.pinnedOnly.forEach { topic ->
+            InputChip(
+                selected = true,
+                onClick = {
+                    haptics.tap()
+                    topics.unfollowPinned(topic)
+                },
+                label = { Text(topic.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                trailingIcon = {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.settings_topic_unfollow, topic.label),
                         modifier = Modifier.size(18.dp),
                     )
                 },

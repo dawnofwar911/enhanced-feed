@@ -26,18 +26,6 @@
         <item quantity="many">%1$d poznanych zainteresowań</item>
         <item quantity="other">%1$d poznanego zainteresowania</item>
     </plurals>
-    <plurals name="settings_following_count">
-        <item quantity="one">Obserwowane: %1$d</item>
-        <item quantity="few">Obserwowane: %1$d</item>
-        <item quantity="many">Obserwowane: %1$d</item>
-        <item quantity="other">Obserwowane: %1$d</item>
-    </plurals>
-    <plurals name="settings_muted_count">
-        <item quantity="one">Wyciszone: %1$d</item>
-        <item quantity="few">Wyciszone: %1$d</item>
-        <item quantity="many">Wyciszone: %1$d</item>
-        <item quantity="other">Wyciszone: %1$d</item>
-    </plurals>
     <string name="settings_interests_summary_empty">Jeszcze niczego się nie nauczył</string>
     <string name="settings_off">Wyłączone</string>
     <string name="settings_look_summary_host">Szkło dostosowuje się do launchera</string>
@@ -55,7 +43,6 @@
     <string name="settings_publications_note">Serwisy informacyjne i blogi przez ich kanał RSS lub Atom. Wyłącz któryś, aby zachować go na później; usuń te, które dodano samodzielnie.</string>
     <string name="settings_learned_heading">Czego nauczył się kanał</string>
     <string name="settings_why_this_story_description">W każdym artykule ⋮ › Dlaczego ten artykuł? pokazuje, do czego pasuje: temat, drużyna, osoba lub medium, które czytasz, albo coś nowego, co kanał testuje.</string>
-    <string name="settings_reset_all_description">Zapomnij wszystkie zainteresowania, obserwowane i wyciszone oraz znów pokazuj ukryte artykuły.</string>
     <string name="settings_strip_pills">Wskaźniki</string>
     <string name="settings_strip_pills_note">Pasek nad kanałem pokazuje tylko to, co jest tu włączone.</string>
     <string name="settings_strip_football">Piłka nożna</string>
@@ -208,10 +195,7 @@
     <string name="settings_search_results">Wyniki</string>
     <string name="settings_your_feed_following">Co obserwujesz</string>
     <string name="settings_your_feed_saved">Zapisane</string>
-    <string name="settings_your_feed_note">„Dostosuj” w kanale i „Dostosuj kanał” w stopce otwierają tę stronę.</string>
-    <string name="settings_topics_summary">Obserwowane: %1$d · proponowane: %2$d</string>
     <string name="settings_topics_note">Kliknij temat, aby przestać go obserwować. Wbudowane tematy wracają do Proponowanych; wpisany przez Ciebie temat zostaje usunięty.</string>
-    <string name="settings_publications_summary">Włączone: %1$d · dodaj dowolny kanał RSS lub Atom</string>
     <string name="settings_new_badge">Nowe</string>
     <string name="settings_new_count">nowe: %1$d</string>
     <plurals name="settings_publications_new_note">

@@ -25,12 +25,14 @@ import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.HOME
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.INTERESTS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.LAUNCHER
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.LOOK
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.MUTED
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.MUTED_WORDS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.OTHER_LAUNCHERS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.PUBLICATIONS
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.SAVED
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.SEARCH
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.TOPICS
+import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.TOP_STORIES
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.TOP_STRIP
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.UPDATES
 import dev.dawnofwar911.enhancedfeed.ui.settings.SettingsRoute.YOUR_FEED
@@ -50,7 +52,8 @@ class SettingsCatalogTest {
     fun navigationTreeIsTheApprovedOne() {
         val tree = mapOf(
             HOME to listOf(YOUR_FEED, INTERESTS, TOP_STRIP, LOOK, LAUNCHER, ABOUT),
-            YOUR_FEED to listOf(TOPICS, PUBLICATIONS, SAVED, MUTED_WORDS),
+            YOUR_FEED to listOf(TOPICS, PUBLICATIONS, TOP_STORIES, MUTED, SAVED),
+            MUTED to listOf(MUTED_WORDS),
             INTERESTS to listOf(YOUR_INTERESTS),
             TOP_STRIP to listOf(FOOTBALL),
             FOOTBALL to listOf(ADD_TEAM),
@@ -85,6 +88,26 @@ class SettingsCatalogTest {
         assertEquals(TOP_STRIP, ADD_TEAM.category)
         assertEquals(ABOUT, UPDATES.category)
         assertEquals(listOf(ABOUT, DEVELOPER), DEVELOPER.trail)
+        assertEquals(listOf(YOUR_FEED, MUTED, MUTED_WORDS), MUTED_WORDS.trail)
+        assertEquals(listOf(YOUR_FEED, TOP_STORIES), TOP_STORIES.trail)
+        assertEquals(YOUR_FEED, MUTED_WORDS.category)
+    }
+
+    @Test
+    fun followsAndMutesHaveOneHomeInYourFeed() {
+        // Your feed = what you chose; Interests & learning = what the feed worked out.
+        assertEquals(TOP_STORIES, SettingsOption.TOP_STORIES.route)
+        assertEquals(TOP_STORIES, SettingsOption.TOP_STORIES_CARD.route)
+        assertEquals(TOP_STORIES, SettingsOption.TOP_STORIES_FEED.route)
+        assertEquals(INTERESTS, SettingsOption.READING_AUTO_ADD.route)
+        assertEquals(MUTED, SettingsOption.MUTED.route)
+        assertEquals(PUBLICATIONS, SettingsOption.PUBLICATIONS_MUTED.route)
+        assertEquals(TOPICS, SettingsOption.FOLLOWED_PEOPLE.route)
+        assertEquals(INTERESTS, SettingsOption.FOLLOWS_AND_MUTES.route)
+        val entries = SettingsOption.entries.map { SettingsSearch.Entry(it.name, "", it.route, it.keywords, it) }
+        assertTrue(SettingsOption.MUTED in SettingsSearch.filter(entries, "muted").mapNotNull { it.option })
+        assertTrue(SettingsOption.PUBLICATIONS_MUTED in SettingsSearch.filter(entries, "muted publications").mapNotNull { it.option })
+        assertTrue(SettingsOption.READING_AUTO_ADD in SettingsSearch.filter(entries, "from your reading").mapNotNull { it.option })
     }
 
     @Test
@@ -138,6 +161,12 @@ class SettingsCatalogTest {
         assertEquals(YOUR_INTERESTS, SettingsDeepLinks.WHY_THIS_STORY)
         assertEquals(SAVED, SettingsDeepLinks.SAVED_PILL)
         assertEquals(UPDATES, SettingsDeepLinks.UPDATE_NOTIFICATION)
+        // A story's "Mute words…" still opens Muted words on its own (back returns to the feed).
+        assertEquals(MUTED_WORDS, SettingsDeepLinks.MUTE_WORDS)
+        assertEquals(listOf(MUTED_WORDS), SettingsStack.opening(SettingsDeepLinks.MUTE_WORDS))
+        assertNull(SettingsStack.pop(SettingsStack.opening(SettingsDeepLinks.MUTE_WORDS), twoPane = false))
+        // From the Muted page it stacks on Muted, so back returns there.
+        assertEquals(listOf(HOME, YOUR_FEED, MUTED, MUTED_WORDS), SettingsStack.push(listOf(HOME, YOUR_FEED, MUTED), MUTED_WORDS))
         // Back from a deep-linked page returns straight to the feed (one pane and two).
         for (start in listOf(SettingsDeepLinks.CUSTOMISE, SettingsDeepLinks.WHY_THIS_STORY, SettingsDeepLinks.SAVED_PILL, SettingsDeepLinks.UPDATE_NOTIFICATION)) {
             val stack = SettingsStack.opening(start)

@@ -20,10 +20,4 @@
     <string name="mute_remove">Reativar %1$s</string>
     <string name="mute_story_menu">Silenciar palavras…</string>
     <string name="mute_search">Oculte notícias com uma palavra ou frase por um dia, uma semana ou para sempre</string>
-    <plurals name="mute_summary">
-        <item quantity="one">%d palavra ou frase silenciada</item>
-        <item quantity="many">%d palavras ou frases silenciadas</item>
-        <item quantity="other">%d palavras ou frases silenciadas</item>
-    </plurals>
-    <string name="mute_summary_none">Oculte notícias por palavra, inclusive para evitar spoilers</string>
 </resources>

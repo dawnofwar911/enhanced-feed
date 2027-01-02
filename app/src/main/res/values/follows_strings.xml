@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Follows and mutes: Settings › Your feed (Topics, people & teams; Publications; Top stories; Muted) and Interests & learning. -->
+<resources>
+    <string name="settings_your_feed_hide">What you hide</string>
+    <string name="settings_topics_people_teams">Topics, people &amp; teams</string>
+    <plurals name="settings_count_topics">
+        <item quantity="one">%d topic</item>
+        <item quantity="other">%d topics</item>
+    </plurals>
+    <plurals name="settings_count_people">
+        <item quantity="one">%d person or team</item>
+        <item quantity="other">%d people &amp; teams</item>
+    </plurals>
+    <plurals name="settings_count_publications">
+        <item quantity="one">%d publication</item>
+        <item quantity="other">%d publications</item>
+    </plurals>
+    <plurals name="settings_count_words">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
+    <string name="settings_publications_on_muted">%1$d on · %2$d muted</string>
+    <string name="settings_top_stories_summary_on">On · card: %1$s</string>
+    <string name="settings_muted">Muted</string>
+    <string name="settings_muted_none">Nothing muted. Hide a publication, topic, name or word</string>
+    <string name="settings_your_feed_chose_note">Everything here is something you chose. What the feed learned by itself is in Interests &amp; learning.</string>
+    <string name="settings_followed_people">People, teams &amp; places</string>
+    <string name="settings_followed_people_none">Follow a person, team or place from any story\'s ⋮ menu, or from Your interests.</string>
+    <string name="settings_followed_people_note">People, teams and places you follow. Tap one to stop following it</string>
+    <string name="settings_followed_outlets">Outlets you follow</string>
+    <string name="settings_followed_outlets_note">Their stories come first when Google News brings them. Follow one from Your interests.</string>
+    <string name="settings_publications_muted_note">Mute a publication from any story: ⋮ › Don\'t show stories from… The same list is in Your feed › Muted.</string>
+    <string name="settings_publications_muted_none">No muted publications</string>
+    <string name="settings_muted_intro">Hidden from your feed until you unmute. Mute from any story\'s ⋮ menu, or add a word below.</string>
+    <string name="settings_muted_words_heading">Words and phrases</string>
+    <string name="settings_muted_from_story">Muted from a story</string>
+    <string name="settings_muted_everywhere">Hidden everywhere, Google News included</string>
+    <string name="settings_mute_word_add">Mute a word or phrase</string>
+    <string name="settings_mute_word_add_summary">For a day, a week or for good</string>
+    <string name="settings_follows_and_mutes">Your follows and mutes</string>
+    <string name="settings_follows_and_mutes_summary">%1$d followed · %2$d muted · in Your feed</string>
+    <string name="settings_follows_and_mutes_search">What you follow and mute is in Your feed</string>
+    <string name="settings_learned_strongest">strongest: %1$s</string>
+    <string name="feed_interests_intro_learned">What the feed worked out from your reading, on this phone only. Follow moves one into Your feed; Less turns it down; Mute hides it. An interest you stop reading fades back over a few weeks.</string>
+    <string name="feed_interest_less_action">Less</string>
+    <string name="settings_reset_keeps_description">Forget everything learned and show hidden stories again. Your follows and mutes stay.</string>
+    <string name="feed_reset_learning_keeps_confirm">Forget everything the feed has learned and show hidden stories again? Your follows and mutes stay.</string>
+    <plurals name="backup_preview_follows">
+        <item quantity="one">%d follow</item>
+        <item quantity="other">%d follows</item>
+    </plurals>
+    <plurals name="backup_preview_mutes">
+        <item quantity="one">%d muted publication, topic or name</item>
+        <item quantity="other">%d muted publications, topics and names</item>
+    </plurals>
+    <string name="backup_preview_choices_added">Follows and mutes are added to yours.</string>
+</resources>

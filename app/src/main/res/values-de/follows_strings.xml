@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/follows_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_your_feed_hide">Was du ausblendest</string>
+    <string name="settings_topics_people_teams">Themen, Personen &amp; Teams</string>
+    <plurals name="settings_count_topics">
+        <item quantity="one">%d Thema</item>
+        <item quantity="other">%d Themen</item>
+    </plurals>
+    <plurals name="settings_count_people">
+        <item quantity="one">%d Person oder Team</item>
+        <item quantity="other">%d Personen &amp; Teams</item>
+    </plurals>
+    <plurals name="settings_count_publications">
+        <item quantity="one">%d Publikation</item>
+        <item quantity="other">%d Publikationen</item>
+    </plurals>
+    <plurals name="settings_count_words">
+        <item quantity="one">%d Wort</item>
+        <item quantity="other">%d Wörter</item>
+    </plurals>
+    <string name="settings_publications_on_muted">%1$d an · %2$d stummgeschaltet</string>
+    <string name="settings_top_stories_summary_on">An · Karte: %1$s</string>
+    <string name="settings_muted">Stummgeschaltet</string>
+    <string name="settings_muted_none">Nichts stummgeschaltet. Blende eine Publikation, ein Thema, einen Namen oder ein Wort aus</string>
+    <string name="settings_your_feed_chose_note">Alles hier hast du selbst gewählt. Was der Feed von selbst gelernt hat, steht unter Interessen &amp; Lernen.</string>
+    <string name="settings_followed_people">Personen, Teams &amp; Orte</string>
+    <string name="settings_followed_people_none">Folge einer Person, einem Team oder Ort über das ⋮-Menü einer Meldung oder über Deine Interessen.</string>
+    <string name="settings_followed_people_note">Personen, Teams und Orte, denen du folgst. Tippe auf einen Eintrag, um nicht mehr zu folgen</string>
+    <string name="settings_followed_outlets">Medien, denen du folgst</string>
+    <string name="settings_followed_outlets_note">Ihre Meldungen kommen zuerst, wenn Google News sie bringt. Folge einem Medium über Deine Interessen.</string>
+    <string name="settings_publications_muted_note">Schalte eine Publikation über jede Meldung stumm: ⋮ › Keine Meldungen von … anzeigen. Dieselbe Liste steht unter Dein Feed › Stummgeschaltet.</string>
+    <string name="settings_publications_muted_none">Keine stummgeschalteten Publikationen</string>
+    <string name="settings_muted_intro">Aus deinem Feed ausgeblendet, bis du die Stummschaltung aufhebst. Schalte über das ⋮-Menü einer Meldung stumm oder füge unten ein Wort hinzu.</string>
+    <string name="settings_muted_words_heading">Wörter und Wendungen</string>
+    <string name="settings_muted_from_story">Über eine Meldung stummgeschaltet</string>
+    <string name="settings_muted_everywhere">Überall ausgeblendet, auch in Google News</string>
+    <string name="settings_mute_word_add">Wort oder Wendung stummschalten</string>
+    <string name="settings_mute_word_add_summary">Für einen Tag, eine Woche oder für immer</string>
+    <string name="settings_follows_and_mutes">Was du folgst und stummschaltest</string>
+    <string name="settings_follows_and_mutes_summary">%1$d gefolgt · %2$d stummgeschaltet · in Dein Feed</string>
+    <string name="settings_follows_and_mutes_search">Was du folgst und stummschaltest, steht in Dein Feed</string>
+    <string name="settings_learned_strongest">am stärksten: %1$s</string>
+    <string name="feed_interests_intro_learned">Was der Feed aus deinem Lesen herausgefunden hat, nur auf diesem Handy. Folgen übernimmt es in Dein Feed; Weniger schwächt es ab; Stummschalten blendet es aus. Ein Interesse, das du nicht mehr liest, verblasst über einige Wochen.</string>
+    <string name="feed_interest_less_action">Weniger</string>
+    <string name="settings_reset_keeps_description">Alles Gelernte vergessen und ausgeblendete Meldungen wieder anzeigen. Was du folgst und stummschaltest, bleibt.</string>
+    <string name="feed_reset_learning_keeps_confirm">Alles vergessen, was der Feed gelernt hat, und ausgeblendete Meldungen wieder anzeigen? Was du folgst und stummschaltest, bleibt.</string>
+    <plurals name="backup_preview_follows">
+        <item quantity="one">%d Eintrag, dem du folgst</item>
+        <item quantity="other">%d Einträge, denen du folgst</item>
+    </plurals>
+    <plurals name="backup_preview_mutes">
+        <item quantity="one">%d stummgeschaltete Publikation, Thema oder Name</item>
+        <item quantity="other">%d stummgeschaltete Publikationen, Themen und Namen</item>
+    </plurals>
+    <string name="backup_preview_choices_added">Was du folgst und stummschaltest, wird zu deinem hinzugefügt.</string>
+</resources>

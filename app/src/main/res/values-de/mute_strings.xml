@@ -20,9 +20,4 @@
     <string name="mute_remove">Stummschaltung für %1$s aufheben</string>
     <string name="mute_story_menu">Wörter stummschalten…</string>
     <string name="mute_search">Artikel mit einem Wort oder Ausdruck ausblenden, für einen Tag, eine Woche oder dauerhaft</string>
-    <plurals name="mute_summary">
-        <item quantity="one">%d Wort oder Ausdruck stummgeschaltet</item>
-        <item quantity="other">%d Wörter oder Ausdrücke stummgeschaltet</item>
-    </plurals>
-    <string name="mute_summary_none">Artikel nach Wörtern ausblenden, auch gegen Spoiler</string>
 </resources>

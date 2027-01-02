@@ -24,15 +24,18 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
  * page and every stored key is covered).
  */
 enum class SettingsOption(val route: SettingsRoute, val keywords: String, val prefKeys: List<String> = emptyList()) {
-    // Your feed › Topics / Publications / Saved stories / Muted words / Match reports
-    TOPICS(SettingsRoute.TOPICS, "follow following suggested chips google news", listOf("sources")),
+    // Your feed › Topics, people & teams / Publications / Top stories / Muted / Saved stories / Match reports
+    TOPICS(SettingsRoute.TOPICS, "follow following suggested chips google news topics", listOf("sources")),
+    FOLLOWED_PEOPLE(SettingsRoute.TOPICS, "people teams places players clubs names follow following unfollow", listOf("learning_v2")),
     ADD_TOPIC(SettingsRoute.TOPICS, "add topic search google news"),
-    TOP_STORIES(SettingsRoute.TOPICS, "headlines top stories google news explore exploration discover trending", listOf("top_stories")),
-    TOP_STORIES_CARD(SettingsRoute.TOPICS, "headlines card top stories biggest news automatic learning compact generic", listOf("top_stories_card")),
-    TOP_STORIES_FEED(SettingsRoute.TOPICS, "headlines sections top stories in your feed mix ordinary cold start", listOf("top_stories_feed")),
-    READING_AUTO_ADD(SettingsRoute.TOPICS, "automatic add from your reading learn topics publications auto", listOf("reading_auto_add")),
+    TOP_STORIES(SettingsRoute.TOP_STORIES, "headlines top stories google news explore exploration discover trending", listOf("top_stories")),
+    TOP_STORIES_CARD(SettingsRoute.TOP_STORIES, "headlines card top stories biggest news automatic learning compact generic", listOf("top_stories_card")),
+    TOP_STORIES_FEED(SettingsRoute.TOP_STORIES, "headlines sections top stories in your feed mix ordinary cold start", listOf("top_stories_feed")),
     READING_SUGGESTIONS(SettingsRoute.TOPICS, "suggested suggestions from your reading read a lot not now never"),
     PUBLICATIONS(SettingsRoute.PUBLICATIONS, "sources rss atom feed websites sites blogs built in", listOf("sources")),
+    PUBLICATIONS_MUTED(SettingsRoute.PUBLICATIONS, "muted publications sites outlets unmute don't show stories from block hide", listOf("learning_v2")),
+    FOLLOWED_OUTLETS(SettingsRoute.PUBLICATIONS, "outlets followed follow publishers google news unfollow"),
+    MUTED(SettingsRoute.MUTED, "mute muted hidden hide block publications sites outlets topics people teams places unmute", listOf("learning_v2")),
     ADD_PUBLICATION(SettingsRoute.PUBLICATIONS, "add link url rss atom source"),
     OPML_IMPORT(SettingsRoute.PUBLICATIONS, "opml import feeds reader feedly inoreader move file"),
     OPML_EXPORT(SettingsRoute.PUBLICATIONS, "opml export feeds file share reader"),
@@ -42,10 +45,12 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     MATCH_REPORTS(SettingsRoute.YOUR_FEED, "match reports football soccer scores results teams follow hide filter", listOf("match_reports_followed_only")),
 
     // Interests & learning
-    YOUR_INTERESTS(SettingsRoute.YOUR_INTERESTS, "learning learned mute muted publishers follow unmute", listOf("learning_v2")),
+    FOLLOWS_AND_MUTES(SettingsRoute.INTERESTS, "follows mutes followed muted your feed choices"),
+    YOUR_INTERESTS(SettingsRoute.YOUR_INTERESTS, "learning learned interests less follow mute reset outlets", listOf("learning_v2")),
+    READING_AUTO_ADD(SettingsRoute.INTERESTS, "automatic add from your reading learn topics publications auto", listOf("reading_auto_add")),
     WHY_THIS_STORY(SettingsRoute.INTERESTS, "explain explanation why"),
     FRESH_START(SettingsRoute.INTERESTS, "learning forget week start over"),
-    RESET_LEARNING(SettingsRoute.INTERESTS, "learning forget clear hidden stories start over"),
+    RESET_LEARNING(SettingsRoute.INTERESTS, "learning forget clear hidden stories start over keeps follows mutes"),
 
     // Top strip › Football › Add a team
     STRIP_FOOTBALL(SettingsRoute.TOP_STRIP, "soccer scores live pill football", listOf("strip_football")),
@@ -127,7 +132,10 @@ object SettingsDeepLinks {
     /** "Why this story? › Your interests". */
     val WHY_THIS_STORY = SettingsRoute.YOUR_INTERESTS
 
-    /** A story's "Mute words…" (the story's names offered as chips). */
+    /**
+     * A story's "Mute words…" (the story's names offered as chips): Muted words on their own, as
+     * before it moved under Your feed › Muted; back returns to the feed.
+     */
     val MUTE_WORDS = SettingsRoute.MUTED_WORDS
 
     /** The strip's Saved pill. */

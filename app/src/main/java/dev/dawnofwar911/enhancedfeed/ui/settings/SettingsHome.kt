@@ -42,6 +42,7 @@ import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
 import dev.dawnofwar911.enhancedfeed.feed.FeedSource
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.feed.FollowsAndMutes
 import dev.dawnofwar911.enhancedfeed.feed.StripKind
 import dev.dawnofwar911.enhancedfeed.feed.StripOrder
 import dev.dawnofwar911.enhancedfeed.overlay.HostGlass
@@ -74,14 +75,12 @@ fun SettingsHome(navigator: SettingsNavigator, selected: SettingsRoute?, twoPane
         pluralStringResource(R.plurals.settings_sources_count, feeds, feeds) +
         if (saved.isEmpty()) "" else " · " + stringResource(R.string.settings_saved_count, saved.size)
 
-    val rows = remember(model) { model.overview(System.currentTimeMillis()) }
-    val learned = rows.count { !it.muted }
-    val following = rows.count { it.pinned }
-    val interestsSummary = if (rows.isEmpty()) {
+    // Interests & learning lists what the feed worked out by itself; follows and mutes are in Your feed.
+    val learned = remember(model, sources) { FollowsAndMutes.learned(model, sources, System.currentTimeMillis()).size }
+    val interestsSummary = if (learned == 0) {
         stringResource(R.string.settings_interests_summary_empty)
     } else {
-        pluralStringResource(R.plurals.settings_learned_count, learned, learned) + " · " +
-            pluralStringResource(R.plurals.settings_following_count, following, following)
+        pluralStringResource(R.plurals.settings_learned_count, learned, learned)
     }
 
     val pills = (strip.order ?: StripOrder.DEFAULT).filter { strip.isOn(it) }.map { stripName(context, it) }

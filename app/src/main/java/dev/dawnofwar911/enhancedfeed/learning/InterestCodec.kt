@@ -24,7 +24,7 @@ import kotlin.math.ln
  * ```
  * v2
  * fresh <freshStartAt>
- * i <key> TAB <short> TAB <long> TAB <at> TAB <flags: p pinned, m muted> TAB <touches> TAB <label>
+ * i <key> TAB <short> TAB <long> TAB <at> TAB <flags: p pinned, m muted, s muted from a story> TAB <touches> TAB <label>
  * s <storyId> TAB <times seen>
  * ```
  * Unreadable lines are skipped, so a damaged file loses a line, not the learning.
@@ -39,7 +39,7 @@ object InterestCodec {
         append(HEADER).append('\n')
         append("fresh ").append(model.freshStartAt).append('\n')
         for ((key, i) in model.interests) {
-            val flags = (if (i.pinned) "p" else "") + (if (i.muted) "m" else "")
+            val flags = (if (i.pinned) "p" else "") + (if (i.muted) "m" else "") + (if (i.fromStory) "s" else "")
             append("i ").append(clean(key)).append('\t')
                 .append(i.short).append('\t')
                 .append(i.long).append('\t')
@@ -74,6 +74,7 @@ object InterestCodec {
                         label = f.getOrNull(6).orEmpty(),
                         pinned = 'p' in f[4],
                         muted = 'm' in f[4],
+                        fromStory = 's' in f[4],
                         touches = f[5].toIntOrNull() ?: 0,
                     )
                 }

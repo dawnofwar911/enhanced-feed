@@ -23,10 +23,14 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
 enum class SettingsRoute(val parent: SettingsRoute?) {
     HOME(null),
     YOUR_FEED(HOME),
+    /** Topics, people & teams. */
     TOPICS(YOUR_FEED),
     PUBLICATIONS(YOUR_FEED),
+    TOP_STORIES(YOUR_FEED),
+    /** Everything muted: publications, topics, people, teams and places, words. */
+    MUTED(YOUR_FEED),
+    MUTED_WORDS(MUTED),
     SAVED(YOUR_FEED),
-    MUTED_WORDS(YOUR_FEED),
     INTERESTS(HOME),
     YOUR_INTERESTS(INTERESTS),
     TOP_STRIP(HOME),

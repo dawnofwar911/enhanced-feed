@@ -113,17 +113,14 @@ object FeedLearning {
     fun lessLikeThis(store: FeedStore, item: FeedItem) = signal(store, item, Signal.LESS)
 
     /**
-     * "Not interested in <source>": for a feed you added (or a shipped one) the feed is switched
-     * off, visible in Sources; for a Google News story the outlet behind it is muted. Its topic
-     * gets a nudge down too.
+     * "Don't show stories from <source>": one behaviour wherever the story came from. The outlet is
+     * muted everywhere, by name and website, so its Google News stories go too; a publication of it
+     * that is on is switched off as well ([FeedStore.muteFromStory]). It is listed in Your feed ›
+     * Muted and Publications › Muted as "Muted from a story". Its topic gets a nudge down too.
      */
     fun notInterested(store: FeedStore, item: FeedItem) {
         signal(store, item, Signal.NOT_INTERESTED)
-        if (item.fromGoogleNews) {
-            store.mute(FeedStore.publisherKey(item.publisher), item.publisher.trim())
-        } else {
-            store.setEnabled(item.sourceId, false)
-        }
+        store.muteFromStory(item)
     }
 
     /** The name the "Not interested in …" menu item shows. */
@@ -145,12 +142,22 @@ object FeedLearning {
      */
     fun subjects(store: FeedStore, item: FeedItem): List<StorySubjects.Subject> =
         StorySubjects.of(keys(store, item), store.interests.value, now(), skipTopic = item.topic.trim().equals(TopStories.TOPIC, ignoreCase = true))
+            // One kind of follow: a topic that is one of your Google News topics is followed.
+            .map { if (it.kind == StorySubjects.Kind.TOPIC && !it.following && store.followsTopic(it.label)) it.copy(following = true) else it }
 
-    /** "Follow X" / "Following ✓" from a card's menu: pins (or unpins) it, as Your interests does. */
-    fun follow(store: FeedStore, subject: StorySubjects.Subject, on: Boolean) =
-        store.learn { StorySubjects.follow(it, subject, on, now()) }
+    /**
+     * "Follow X" / "Following ✓" from a card's menu: pins (or unpins) it, as Your interests does. A
+     * topic is one kind of follow: following it adds its Google News topic, unfollowing removes it.
+     */
+    fun follow(store: FeedStore, subject: StorySubjects.Subject, on: Boolean) {
+        if (subject.kind == StorySubjects.Kind.TOPIC) {
+            if (on) store.followTopic(subject.label) else store.unfollowTopic(subject.label)
+        } else {
+            store.learn { StorySubjects.follow(it, subject, on, now()) }
+        }
+    }
 
-    /** "Not interested in X" from a card's menu: mutes it, so its stories stop showing. */
+    /** "Not interested in X" from a card's menu: mutes it ("Muted from a story"), so its stories stop showing. */
     fun notInterested(store: FeedStore, subject: StorySubjects.Subject) =
         store.learn { StorySubjects.mute(it, subject, now()) }
 

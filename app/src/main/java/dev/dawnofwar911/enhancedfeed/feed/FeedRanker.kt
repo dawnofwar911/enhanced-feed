@@ -348,7 +348,8 @@ object FeedRanker {
             .take(StoryKeys.MAX_ENTITIES)
             .map { (p, label, _) -> StoryKeys.Entity(p, label) }
             .toList()
-        return StoryKeys(item.topic, item.sourceId, item.publisher, withSearchedName(item, entities), sourceLabel)
+        // The outlet's website, so a site muted from a story is hidden whichever feed brings it.
+        return StoryKeys(item.topic, item.sourceId, item.publisher, withSearchedName(item, entities), sourceLabel, ReadingAdds.host(item.publisherSite))
     }
 
     /**
