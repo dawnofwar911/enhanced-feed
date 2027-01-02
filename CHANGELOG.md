@@ -7,6 +7,8 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+## 1.2.0 (2 January 2027)
+
 ### New
 - **A sport topic gives that sport's general news, not every club's.** Following Football, F1,
   Cricket or another sport no longer fills the feed with stories about individual clubs you don't
