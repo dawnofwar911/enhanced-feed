@@ -97,6 +97,15 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   from coming back for 90 days.
 
 ### Fixed
+- **Topics no longer hop from Topics to People & teams.** The first time you opened Topics, people &
+  teams, chips showed under Topics and then moved to People & teams one by one as the app worked
+  out what each was. Topics are now sorted in the background ahead of time: once right after an
+  update or the first launch (on Wi-Fi, or on mobile data after a short wait for this small one-off
+  batch; Lighter feed keeps it to Wi-Fi), after each refresh for anything new, and straight away
+  when you follow a topic. Opening the page no longer looks anything up. A topic you add from the
+  field waits up to a second and a half for its answer, so it lands in the right section first
+  time. While a topic is still being looked up it waits in a small **Sorting…** group instead of
+  sitting in Topics, then fades into its section.
 - **Short choices look the same as in Origami.** Segmented buttons (Text size, Font, Line spacing,
   Time, Temperature, Glass style, Muted words › For, Backup's saved stories, Update channel) are now
   joined, filled buttons: the one you chose is filled with the accent colour and keeps its tick, the

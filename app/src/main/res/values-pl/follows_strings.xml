@@ -70,6 +70,8 @@
     <string name="settings_people_teams_note">Osoby i drużyny sportowe, które obserwujesz. Kliknij, aby przestać obserwować.</string>
     <string name="settings_move_to_people_teams">Przenieś do Osoby i drużyny</string>
     <string name="settings_move_to_topics">Przenieś do Tematów</string>
+    <string name="settings_topics_sorting">Sortowanie…</string>
+    <string name="settings_topics_sorting_note">Sprawdzamy, do której sekcji należą</string>
     <string name="follow_kinds_heading">Rodzaje obserwowanych</string>
     <string name="follow_kinds_title">Jak sortowane są Twoje tematy</string>
     <string name="follow_kinds_copied">Skopiowano rodzaje</string>

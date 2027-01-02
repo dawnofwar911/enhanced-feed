@@ -305,6 +305,14 @@ parts were replaced:
   `FollowKindsRunner`; tested in `FollowKindsTest` (recorded Wikidata answers: club, national team,
   F1 team vs the car, person, company, the Jaguar marque, place, league, query, override),
   `FollowsAndMutesTest`, `SettingsCatalogTest`. See docs/SETTINGS.md.
+- [x] **Follow kinds ahead of time** (January 2027, Alex: chips hopped from Topics to People &
+  teams on first open, nightly 243): sorting runs in the background, never on page open: a
+  one-off `FollowKindsJob` after an update or first launch (Wi-Fi, then any network after 15 min,
+  up to 40 names), after each refresh, and at once for a topic you follow (the Add field waits up
+  to 1.5 s). A name being looked up waits in **Sorting…**, never in Topics; arrivals fade in.
+  JobScheduler rather than WorkManager (the app's existing pattern, `UpdateCheckJob`; no new
+  dependency). Tested in `FollowKindsTest` (run limits, job plan, placement rule) and
+  `FollowsAndMutesTest` (placements wiring).
 - [x] **Design language** (January 2027): the shared
   [DESIGN.md](https://github.com/dawnofwar911/origami-core/blob/main/DESIGN.md) in origami-core is
   the rulebook for all UI (pointer in docs/DESIGN.md; read it before any UI work). Drift fixed where

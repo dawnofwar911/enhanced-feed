@@ -64,6 +64,8 @@
     <string name="settings_people_teams_note">Personas y equipos deportivos que sigues. Toca uno para dejar de seguirlo.</string>
     <string name="settings_move_to_people_teams">Mover a Personas y equipos</string>
     <string name="settings_move_to_topics">Mover a Temas</string>
+    <string name="settings_topics_sorting">Ordenando…</string>
+    <string name="settings_topics_sorting_note">Comprobando en qué sección van</string>
     <string name="follow_kinds_heading">Tipos de seguimiento</string>
     <string name="follow_kinds_title">Cómo se ordenan tus temas</string>
     <string name="follow_kinds_copied">Tipos copiados</string>

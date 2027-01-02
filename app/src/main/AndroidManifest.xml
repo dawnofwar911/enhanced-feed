@@ -190,5 +190,19 @@
             android:name=".update.UpdateCheckJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Topics, people & teams (FollowKinds): topics are sorted into Topics / People & teams ahead
+             of time, in a one-off job after an update or the first launch and for names a refresh
+             left waiting, never when the page opens. -->
+        <service
+            android:name=".feed.FollowKindsJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".feed.FollowKindsUpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

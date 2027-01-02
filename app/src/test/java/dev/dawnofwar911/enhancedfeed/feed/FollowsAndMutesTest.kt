@@ -110,6 +110,19 @@ class FollowsAndMutesTest {
     }
 
     @Test
+    fun placementsHoldNamesBeingLookedUp() {
+        // The wiring for Topics, people & teams (the rule is FollowKindsTest's): the lookingUp set
+        // and the cache reach FollowKinds.placement by each topic's search in lower case.
+        val club = FeedSource.googleNews("Example Rovers")
+        val pending = FeedSource.googleNews("Example Thing")
+        val cache = FollowKinds.Cache(names = mapOf(FollowKinds.key("Example Rovers") to FollowKinds.Verdict(FollowKinds.Kind.TEAM, "Q1")))
+        val placements = FollowsAndMutes.placements(InterestModel(), listOf(club, pending), cache, emptyMap(), setOf(FollowKinds.key("Example Thing")))
+        assertEquals(FollowKinds.Placement.PEOPLE_TEAMS, placements["example rovers"])
+        assertEquals(FollowKinds.Placement.SORTING, placements["example thing"])
+        assertEquals(FollowKinds.Placement.TOPICS, FollowsAndMutes.placements(InterestModel(), listOf(pending), cache, emptyMap(), emptySet())["example thing"])
+    }
+
+    @Test
     fun yourInterestsListsOnlyWhatWasLearned() {
         val rows = FollowsAndMutes.learned(legacy, listOf(football, techDaily), now)
         val labels = rows.map { it.label }

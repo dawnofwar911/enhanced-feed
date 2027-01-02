@@ -17,6 +17,9 @@
 
 package dev.dawnofwar911.enhancedfeed.ui.settings
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -62,8 +65,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -223,7 +229,9 @@ internal fun mutedSummary(muted: List<FollowsAndMutes.Muted>, words: Int): Strin
  * from a card is one too, since a topic is one kind of follow), in two sections: Topics, and People
  * & teams (people and sports teams only: a topic that is one, as [dev.dawnofwar911.enhancedfeed.feed.FollowKinds]
  * works out, plus the people and teams you follow from a card). Companies, products and places stay
- * under Topics. Long-press a chip to move it to the other section (your choice always wins). Then
+ * under Topics. A topic still being looked up waits in Sorting… ([SortingGroup]) instead of showing
+ * in Topics first; nothing is looked up because the page opened (topics are sorted ahead of time).
+ * Long-press a chip to move it to the other section (your choice always wins). Then
  * suggestions (presets and topics you switched off; tap to follow) and a field to add any topic (a
  * Google News search). Top stories has its own page now ([TopStoriesSettings]).
  */
@@ -238,21 +246,22 @@ fun TopicsSettings(navigator: SettingsNavigator) {
     val sources by store.sources.collectAsState()
     val people = remember(model, sources) { FollowsAndMutes.followedPeople(model, sources) }
     val haptics = rememberFeedHaptics()
-    // Looks up what kind any new topic is (Wikidata, once per name; FollowKindsRunner decides when it may).
-    LaunchedEffect(sources) { FollowKindsRunner.kick(context) }
-    val peopleChips = topics.chips.following.filter { topics.groupOf(it) == FollowKinds.Group.PEOPLE_TEAMS }
+    // Nothing is looked up because the page opened: topics are sorted ahead of time (FollowKindsRunner),
+    // and a name still being looked up waits in Sorting… rather than hopping between sections.
+    val peopleChips = topics.chips.following.filter { topics.placementOf(it) == FollowKinds.Placement.PEOPLE_TEAMS }
+    val sortingChips = topics.chips.following.filter { topics.placementOf(it) == FollowKinds.Placement.SORTING }
     PreferenceLayout(label = stringResource(R.string.settings_topics_people_teams), onBack = navigator.back) {
         PreferenceGroup(heading = stringResource(R.string.settings_topics_section)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.TOPICS)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().animateContentSize().padding(16.dp)) {
                     FollowingChips(topics, FollowKinds.Group.TOPICS)
-                    FromReadingNote(topics.chips.following.filter { topics.groupOf(it) == FollowKinds.Group.TOPICS })
+                    FromReadingNote(topics.chips.following.filter { topics.placementOf(it) == FollowKinds.Placement.TOPICS })
                 }
             }
         }
         PreferenceGroup(heading = stringResource(R.string.settings_people_teams)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.FOLLOWED_PEOPLE)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().animateContentSize().padding(16.dp)) {
                     if (people.isEmpty() && peopleChips.isEmpty()) {
                         Text(
                             stringResource(R.string.settings_people_teams_none),
@@ -262,7 +271,12 @@ fun TopicsSettings(navigator: SettingsNavigator) {
                         )
                     }
                     FlowRow(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        peopleChips.forEach { source -> TopicChip(topics, source, moveTo = FollowKinds.Group.TOPICS) }
+                        val arrivals = rememberArrivals()
+                        peopleChips.forEach { source ->
+                            val name = source.query ?: source.title
+                            key(name) { TopicChip(topics, source, moveTo = FollowKinds.Group.TOPICS, arriving = arrivals.isNew(name)) }
+                        }
+                        arrivals.retain(peopleChips.map { it.query ?: it.title })
                         people.forEach { person ->
                             InputChip(
                                 selected = true,
@@ -285,6 +299,7 @@ fun TopicsSettings(navigator: SettingsNavigator) {
                 }
             }
         }
+        SortingGroup(topics, sortingChips)
         ReadingSuggestionsGroup(ReadingAdds.Kind.TOPIC, Modifier.searchTarget(SettingsOption.READING_SUGGESTIONS))
         if (topics.chips.suggested.isNotEmpty()) {
             PreferenceGroup(heading = stringResource(R.string.settings_topics_suggested)) {
@@ -541,10 +556,14 @@ internal class TopicActions(
     val kinds: Map<String, FollowKinds.Classification> = emptyMap(),
     /** "Move to Topics / People & teams": your correction, kept and always first. */
     val move: (String, FollowKinds.Group) -> Unit = { _, _ -> },
+    /** Where each followed topic shows, by its search in lower case ([FollowsAndMutes.placements]). */
+    val placements: Map<String, FollowKinds.Placement> = emptyMap(),
+    /** Before a typed topic is followed: waits (briefly) for its lookup, so its chip lands in the right section. */
+    val prepare: suspend (String) -> Unit = {},
 ) {
-    /** The section [source] shows in (Topics when not known yet). */
-    fun groupOf(source: FeedSource): FollowKinds.Group =
-        kinds[(source.query ?: source.title).trim().lowercase()]?.group ?: FollowKinds.Group.TOPICS
+    /** Where [source]'s chip shows: Topics, People & teams, or Sorting… while it is looked up. */
+    fun placementOf(source: FeedSource): FollowKinds.Placement =
+        placements[(source.query ?: source.title).trim().lowercase()] ?: FollowKinds.Placement.TOPICS
 }
 
 @Composable
@@ -561,6 +580,10 @@ internal fun rememberTopicActions(): TopicActions {
     val kinds = remember(model, sources, kindCache, kindOverrides) {
         FollowsAndMutes.topicKinds(model, sources, kindCache, kindOverrides).associateBy { it.name.trim().lowercase() }
     }
+    val lookingUp by FollowKindsRunner.lookingUp.collectAsState()
+    val placements = remember(model, sources, kindCache, kindOverrides, lookingUp) {
+        FollowsAndMutes.placements(model, sources, kindCache, kindOverrides, lookingUp)
+    }
     // One kind of follow: a topic followed here is followed in the learning too, and unfollowing
     // it here also unfollows it there (a card's "Follow <topic>" does the same the other way).
     return TopicActions(
@@ -572,6 +595,8 @@ internal fun rememberTopicActions(): TopicActions {
         unfollowPinned = { topic -> store.followKeys(topic.keys, topic.label, on = false) },
         kinds = kinds,
         move = { name, group -> store.setFollowKindOverride(name, group) },
+        placements = placements,
+        prepare = { text -> FollowKindsRunner.awaitLookup(context, text) },
     )
 }
 
@@ -583,7 +608,13 @@ internal fun rememberTopicActions(): TopicActions {
 @Composable
 internal fun FollowingChips(topics: TopicActions, group: FollowKinds.Group? = null) {
     val haptics = rememberFeedHaptics()
-    val chips = if (group == null) topics.chips.following else topics.chips.following.filter { topics.groupOf(it) == group }
+    val placement = when (group) {
+        FollowKinds.Group.TOPICS -> FollowKinds.Placement.TOPICS
+        FollowKinds.Group.PEOPLE_TEAMS -> FollowKinds.Placement.PEOPLE_TEAMS
+        null -> null
+    }
+    val chips = if (placement == null) topics.chips.following else topics.chips.following.filter { topics.placementOf(it) == placement }
+    val arrivals = rememberArrivals()
     // Topics followed only in the learning are topics (their key is a topic's).
     val pinnedOnly = if (group == null || group == FollowKinds.Group.TOPICS) topics.pinnedOnly else emptyList()
     if (chips.isEmpty() && pinnedOnly.isEmpty()) {
@@ -599,8 +630,17 @@ internal fun FollowingChips(topics: TopicActions, group: FollowKinds.Group? = nu
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         chips.forEach { source ->
-            TopicChip(topics, source, moveTo = if (group == FollowKinds.Group.TOPICS) FollowKinds.Group.PEOPLE_TEAMS else null)
+            val name = source.query ?: source.title
+            key(name) {
+                TopicChip(
+                    topics,
+                    source,
+                    moveTo = if (group == FollowKinds.Group.TOPICS) FollowKinds.Group.PEOPLE_TEAMS else null,
+                    arriving = arrivals.isNew(name),
+                )
+            }
         }
+        arrivals.retain(chips.map { it.query ?: it.title })
         pinnedOnly.forEach { topic ->
             InputChip(
                 selected = true,
@@ -627,8 +667,11 @@ internal fun FollowingChips(topics: TopicActions, group: FollowKinds.Group? = nu
  * readers get the move as an action. The search behind it never changes.
  */
 @Composable
-internal fun TopicChip(topics: TopicActions, source: FeedSource, moveTo: FollowKinds.Group?) {
+internal fun TopicChip(topics: TopicActions, source: FeedSource, moveTo: FollowKinds.Group?, arriving: Boolean = false) {
     val haptics = rememberFeedHaptics()
+    // A chip that arrives while the page is open (from Sorting…, or just added) fades in rather than popping.
+    val alpha = remember { Animatable(if (arriving) 0f else 1f) }
+    LaunchedEffect(Unit) { if (alpha.value < 1f) alpha.animateTo(1f, tween(CHIP_ARRIVE_MS)) }
     val name = source.query ?: source.title
     val fromReading = stringResource(R.string.reading_added_from)
     var menu by remember { mutableStateOf(false) }
@@ -654,7 +697,7 @@ internal fun TopicChip(topics: TopicActions, source: FeedSource, moveTo: FollowK
         FollowKinds.Group.TOPICS -> stringResource(R.string.settings_move_to_topics)
         null -> null
     }
-    Box {
+    Box(Modifier.graphicsLayer { this.alpha = alpha.value }) {
         InputChip(
             selected = true,
             onClick = {
@@ -720,6 +763,85 @@ internal fun TopicChip(topics: TopicActions, source: FeedSource, moveTo: FollowK
     }
 }
 
+/** How long an arriving chip takes to fade in (the settings fade-through's "in", DESIGN.md 6). */
+private const val CHIP_ARRIVE_MS = 195
+
+/**
+ * The chips a section has shown, so one that arrives while the page is open fades in
+ * ([TopicChip]'s arriving) and the ones there when it opened don't.
+ */
+internal class Arrivals {
+    private val seen = HashSet<String>()
+    private var opened = false
+
+    /** Whether [name] is new to this section since the page opened (asked once per chip per frame). */
+    fun isNew(name: String): Boolean = seen.add(name) && opened
+
+    /** Forgets chips that left, so one that comes back fades in again. */
+    fun retain(names: Collection<String>) {
+        seen.retainAll(names.toSet())
+    }
+
+    fun markOpened() {
+        opened = true
+    }
+}
+
+@Composable
+internal fun rememberArrivals(): Arrivals {
+    val arrivals = remember { Arrivals() }
+    SideEffect { arrivals.markOpened() }
+    return arrivals
+}
+
+/**
+ * Sorting…: topics being looked up right now (usually one you just added, for a second or so), held
+ * here rather than shown in Topics and then hopping to People & teams. Slides in and away
+ * (expand/shrink + fade, like a row that doesn't apply, DESIGN.md 4.7); each chip then fades into
+ * its section. Tap a chip to stop following it, as anywhere.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SortingGroup(topics: TopicActions, chips: List<FeedSource>) {
+    // Kept while the group slides away, so it doesn't empty before it's gone.
+    val kept = remember { KeptChips() }
+    if (chips.isNotEmpty()) kept.chips = chips
+    ExpandAndShrink(visible = chips.isNotEmpty()) {
+        PreferenceGroup(heading = stringResource(R.string.settings_topics_sorting)) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(Modifier.fillMaxWidth().animateContentSize().padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(R.string.settings_topics_sorting_note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                    val arrivals = rememberArrivals()
+                    FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        kept.chips.forEach { source ->
+                            val name = source.query ?: source.title
+                            key(name) { TopicChip(topics, source, moveTo = null, arriving = arrivals.isNew(name)) }
+                        }
+                        arrivals.retain(kept.chips.map { it.query ?: it.title })
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Plain holder (not state): the last chips [SortingGroup] showed. */
+private class KeptChips {
+    var chips: List<FeedSource> = emptyList()
+}
+
 /** The key to the sparkle on topics added from your reading, shown while one is. */
 @Composable
 private fun FromReadingNote(chips: List<FeedSource>) {
@@ -766,9 +888,23 @@ internal fun SuggestedChips(topics: TopicActions) {
 @Composable
 internal fun AddTopicField(topics: TopicActions) {
     var topic by rememberSaveable { mutableStateOf("") }
+    var adding by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     fun add() {
-        topics.follow(topic)
-        if (topic.isNotBlank()) topic = ""
+        val q = topic.trim()
+        if (q.isEmpty() || adding) return
+        adding = true
+        scope.launch {
+            // Waits up to FollowKinds.ADD_WAIT_MS for the lookup, so the chip lands in the right
+            // section first time; past that it waits in Sorting… and moves when the answer comes.
+            try {
+                topics.prepare(q)
+            } finally {
+                topics.follow(q)
+                topic = ""
+                adding = false
+            }
+        }
     }
     OutlinedTextField(
         value = topic,
@@ -779,8 +915,12 @@ internal fun AddTopicField(topics: TopicActions) {
         placeholder = { Text(stringResource(R.string.fold_feed_add_topic_hint)) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = {
-            IconButton(onClick = { add() }, enabled = topic.isNotBlank()) {
-                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.fold_feed_add))
+            if (adding) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+            } else {
+                IconButton(onClick = { add() }, enabled = topic.isNotBlank()) {
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.fold_feed_add))
+                }
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

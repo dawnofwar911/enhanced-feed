@@ -58,6 +58,8 @@
     <string name="settings_people_teams_note">Mensen en sportteams die je volgt. Tik erop om te ontvolgen.</string>
     <string name="settings_move_to_people_teams">Naar Mensen &amp; teams</string>
     <string name="settings_move_to_topics">Naar Onderwerpen</string>
+    <string name="settings_topics_sorting">Sorteren…</string>
+    <string name="settings_topics_sorting_note">We kijken in welk onderdeel deze horen</string>
     <string name="follow_kinds_heading">Soorten volgen</string>
     <string name="follow_kinds_title">Zo worden je onderwerpen ingedeeld</string>
     <string name="follow_kinds_copied">Soorten gekopieerd</string>

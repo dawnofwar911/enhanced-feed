@@ -17,8 +17,12 @@
 package dev.dawnofwar911.enhancedfeed.feed
 
 import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Group
+import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.JobPlan
 import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Kind
+import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Network
+import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Placement
 import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Source
+import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Trigger
 import dev.dawnofwar911.enhancedfeed.learning.Interest
 import dev.dawnofwar911.enhancedfeed.learning.InterestModel
 import java.net.URLDecoder
@@ -27,6 +31,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -277,5 +282,79 @@ class FollowKindsTest {
         val overrides = mapOf("mazda" to Group.PEOPLE_TEAMS, "spurs" to Group.TOPICS)
         assertEquals(overrides, FollowKinds.decodeOverrides(FollowKinds.encodeOverrides(overrides)))
         assertEquals(FollowKinds.key("Tottenham  Hotspur!"), FollowKinds.key("tottenham hotspur"))
+    }
+
+    @Test
+    fun namesAllowedPerRun() {
+        // Sorted ahead of time, never on page open: the one-off job after an update may use mobile
+        // data for its small batch; a refresh on mobile data does one name; a topic you just
+        // followed is one lookup on any network; Lighter feed keeps batches to Wi-Fi.
+        data class Row(val trigger: Trigger, val network: Network, val lighter: Boolean, val names: Int)
+        listOf(
+            Row(Trigger.INSTALL, Network.UNMETERED, false, FollowKinds.BATCH_NAMES),
+            Row(Trigger.INSTALL, Network.METERED, false, FollowKinds.BATCH_NAMES),
+            Row(Trigger.INSTALL, Network.METERED, true, 0),
+            Row(Trigger.INSTALL, Network.NONE, false, 0),
+            Row(Trigger.REFRESH, Network.UNMETERED, true, FollowKinds.BATCH_NAMES),
+            Row(Trigger.REFRESH, Network.METERED, false, 1),
+            Row(Trigger.REFRESH, Network.METERED, true, 0),
+            Row(Trigger.ADDED, Network.METERED, true, 1),
+            Row(Trigger.ADDED, Network.UNMETERED, false, 1),
+            Row(Trigger.ADDED, Network.NONE, false, 0),
+        ).forEach { r -> assertEquals(r.toString(), r.names, FollowKinds.namesAllowed(r.trigger, r.network, r.lighter)) }
+    }
+
+    @Test
+    fun jobsScheduledAfterAnUpdateAndForLeftovers() {
+        // After an update or the first launch: Wi-Fi now, any network a little later (whichever
+        // runs first sorts everything). Names a refresh left waiting: Wi-Fi only.
+        listOf(
+            Trigger.INSTALL to listOf(JobPlan(true, 0L), JobPlan(false, FollowKinds.MOBILE_FALLBACK_DELAY_MS)),
+            Trigger.REFRESH to listOf(JobPlan(true, 0L)),
+        ).forEach { (trigger, jobs) -> assertEquals(trigger.toString(), jobs, FollowKinds.jobsFor(trigger)) }
+        assertTrue(FollowKinds.MOBILE_FALLBACK_DELAY_MS > 0)
+    }
+
+    @Test
+    fun placementNeverShowsANameBeingLookedUpInTopics() {
+        // Alex, 2 Jan 2027 (nightly 243): chips showed in Topics on first open, then hopped to People &
+        // teams when Wikidata answered. A name still being looked up waits in Sorting…; one waiting
+        // with no lookup running gets the local guess; an answer, a query or your choice decides.
+        val team = FollowKinds.Verdict(Kind.TEAM, "Q18741")
+        val company = FollowKinds.Verdict(Kind.COMPANY, "Q26777551")
+        data class Row(val name: String, val verdict: FollowKinds.Verdict?, val lookingUp: Boolean, val followed: Boolean, val expected: Placement, val override: Group? = null)
+        val rows = listOf(
+            Row("Tottenham Hotspur", null, lookingUp = true, followed = false, expected = Placement.SORTING),
+            Row("Electric cars", null, lookingUp = true, followed = false, expected = Placement.SORTING),
+            Row("Lando Norris", null, lookingUp = true, followed = true, expected = Placement.SORTING),
+            // Not being looked up (offline, Lighter feed): the local guess.
+            Row("McLaren F1", null, lookingUp = false, followed = false, expected = Placement.PEOPLE_TEAMS),
+            Row("Lando Norris", null, lookingUp = false, followed = true, expected = Placement.PEOPLE_TEAMS),
+            Row("Electric cars", null, lookingUp = false, followed = false, expected = Placement.TOPICS),
+            // Answered: where the answer says, even if a lookup is somehow marked running.
+            Row("Tottenham Hotspur", team, lookingUp = true, followed = false, expected = Placement.PEOPLE_TEAMS),
+            Row("JLR", company, lookingUp = false, followed = false, expected = Placement.TOPICS),
+            Row("Electric cars", FollowKinds.Verdict(Kind.TOPIC, null), lookingUp = false, followed = false, expected = Placement.TOPICS),
+            // Queries are never looked up; your choice always wins.
+            Row("Spurs OR Tottenham", null, lookingUp = true, followed = false, expected = Placement.TOPICS),
+            Row("Mazda", null, lookingUp = true, followed = false, expected = Placement.PEOPLE_TEAMS, override = Group.PEOPLE_TEAMS),
+        )
+        rows.forEach { r ->
+            val cache = FollowKinds.Cache(names = r.verdict?.let { mapOf(FollowKinds.key(r.name) to it) } ?: emptyMap())
+            val overrides = r.override?.let { mapOf(FollowKinds.key(r.name) to it) } ?: emptyMap()
+            val c = FollowKinds.classify(r.name, cache, overrides, learnedName = r.followed)
+            val got = FollowKinds.placement(c, FollowKinds.needsLookup(r.name, cache), r.lookingUp, r.followed)
+            assertEquals(r.toString(), r.expected, got)
+            // The rule itself: no unclassified chip being looked up is shown in Topics.
+            if (r.lookingUp && r.override == null && FollowKinds.needsLookup(r.name, cache)) assertNotEquals(r.toString(), Placement.TOPICS, got)
+        }
+    }
+
+    @Test
+    fun followedAsNameNeedsEveryWordPinned() {
+        val keys = FollowKinds.entityKeys("Ada Example")
+        assertTrue(FollowKinds.followedAsName("Ada Example", InterestModel(interests = keys.associateWith { Interest(pinned = true) })))
+        assertFalse(FollowKinds.followedAsName("Ada Example", InterestModel(interests = keys.associateWith { Interest(long = 0.5) })))
+        assertFalse(FollowKinds.followedAsName("Ada Example", InterestModel()))
     }
 }
