@@ -60,7 +60,7 @@
     <string name="settings_look_background">Fondo</string>
     <string name="settings_glass_style">Estilo de cristal</string>
     <string name="settings_glass_style_standard">Estándar</string>
-    <string name="settings_glass_style_liquid">Cristal líquido</string>
+    <string name="settings_glass_style_liquid">Líquido</string>
     <string name="settings_glass_style_liquid_description">Cristal esmerilado con bordes brillantes, como una lente</string>
     <string name="settings_opacity_host">Definido por tu launcher: %1$d %%</string>
     <string name="settings_theme">Claro y oscuro</string>
@@ -102,15 +102,15 @@
     <string name="settings_copy_diagnostics_description">Solo el estado del feed, como texto, para pegarlo rápido</string>
     <string name="settings_text_size">Tamaño del texto</string>
     <string name="settings_text_size_small">Pequeño</string>
-    <string name="settings_text_size_default">Predeterminado</string>
+    <string name="settings_text_size_default">Normal</string>
     <string name="settings_text_size_large">Grande</string>
     <string name="settings_text_size_search">Tamaño de los títulos y resúmenes de las noticias</string>
     <string name="settings_reading_font">Fuente</string>
-    <string name="settings_reading_font_default">Predeterminada</string>
+    <string name="settings_reading_font_default">Normal</string>
     <string name="settings_reading_font_atkinson">Hyperlegible</string>
     <string name="settings_reading_font_description">Atkinson Hyperlegible hace que letras y números parecidos sean más fáciles de distinguir</string>
     <string name="settings_line_spacing">Interlineado</string>
-    <string name="settings_line_spacing_default">Predeterminado</string>
+    <string name="settings_line_spacing_default">Normal</string>
     <string name="settings_line_spacing_relaxed">Holgado</string>
     <string name="settings_line_spacing_loose">Amplio</string>
     <string name="settings_line_spacing_search">Espacio entre las líneas de los títulos y resúmenes de las noticias</string>

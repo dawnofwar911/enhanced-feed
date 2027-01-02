@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories">Topverhalen</string>
-    <string name="settings_top_stories_description">Koppen van Google Nieuws in je editie, om verder te kijken dan je eigen bronnen (ongeveer één op de vijf tot zeven kaarten, gemarkeerd)</string>
+    <string name="settings_top_stories_description">Koppen van Google Nieuws, om verder te kijken dan je bronnen</string>
     <string name="settings_top_stories_card">Kaart met topverhalen</string>
     <string name="settings_top_stories_card_description">De grootste koppen van dit moment in één kaart. Op automatisch wordt hij korter en zakt hij naarmate de feed leert wat je leest, maar hij blijft. Zijn verhalen komen nooit dubbel in de feed</string>
     <string name="feed_top_stories_title">Topverhalen</string>
@@ -13,10 +13,10 @@
     <string name="feed_top_stories_off">Kaart met topverhalen uitgezet</string>
     <string name="feed_top_stories_options">Meer opties voor topverhalen</string>
     <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
-    <string name="settings_top_stories_card_auto">Automatisch</string>
-    <string name="settings_top_stories_card_on">Altijd tonen</string>
+    <string name="settings_top_stories_card_auto">Auto</string>
+    <string name="settings_top_stories_card_on">Altijd</string>
     <string name="settings_top_stories_card_off">Uit</string>
-    <string name="settings_top_stories_card_auto_showing">Automatisch · %1$d koppen</string>
+    <string name="settings_top_stories_card_auto_showing">%1$d koppen · krimpt naarmate de feed je kent</string>
     <string name="feed_related_because">Omdat je over %1$s leest</string>
     <string name="why_related">Ontdekken: gerelateerd aan %1$s</string>
     <string name="why_new_for_you">Nieuw voor jou</string>

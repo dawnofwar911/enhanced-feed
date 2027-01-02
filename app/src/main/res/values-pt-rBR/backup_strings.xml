@@ -5,8 +5,8 @@
     <string name="settings_units_phone">Celular</string>
     <string name="settings_units_phone_now">\"Celular\" segue a configuração do seu celular (agora %1$s)</string>
     <string name="settings_time_format">Hora</string>
-    <string name="settings_time_12">12 horas</string>
-    <string name="settings_time_24">24 horas</string>
+    <string name="settings_time_12">12 h</string>
+    <string name="settings_time_24">24 h</string>
     <string name="settings_time_format_search">Horários de início de jogos, sessões e chuva no formato de 12 ou 24 horas</string>
     <string name="settings_temperature">Temperatura</string>
     <string name="settings_temperature_c">°C</string>
@@ -17,7 +17,7 @@
     <string name="backup_export_heading">Fazer backup</string>
     <string name="backup_export_note">O arquivo inclui suas configurações, tópicos, publicações, times de futebol e notícias salvas. Nunca senhas, chaves, sua localização ou o que o feed aprendeu.</string>
     <string name="backup_saved_content">Notícias salvas no backup</string>
-    <string name="backup_saved_full">Todos os detalhes</string>
+    <string name="backup_saved_full">Completo</string>
     <string name="backup_saved_links">Só os links</string>
     <string name="backup_saved_full_description">Título, publicação, imagem e quando você salvou cada uma</string>
     <string name="backup_saved_links_description">Só o link de cada notícia e quando você a salvou</string>

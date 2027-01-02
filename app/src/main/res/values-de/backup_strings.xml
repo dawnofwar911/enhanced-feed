@@ -5,8 +5,8 @@
     <string name="settings_units_phone">Telefon</string>
     <string name="settings_units_phone_now">„Telefon“ folgt der Einstellung deines Telefons (aktuell %1$s)</string>
     <string name="settings_time_format">Uhrzeit</string>
-    <string name="settings_time_12">12 Stunden</string>
-    <string name="settings_time_24">24 Stunden</string>
+    <string name="settings_time_12">12 Std.</string>
+    <string name="settings_time_24">24 Std.</string>
     <string name="settings_time_format_search">Anstoß-, Session- und Regenzeiten im 12- oder 24-Stunden-Format</string>
     <string name="settings_temperature">Temperatur</string>
     <string name="settings_temperature_c">°C</string>

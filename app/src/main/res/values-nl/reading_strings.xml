@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories_feed">Topverhalen in je feed</string>
-    <string name="settings_top_stories_feed_description">Koppen en rubrieken van Google Nieuws komen tussen je onderwerpen als gewone artikelen, gesorteerd op wat je leest, minstens ongeveer één op de tien kaarten, nooit dubbel met de topverhalenkaart. Uit: ze worden alleen gebruikt om te ontdekken en voor de topverhalenkaart</string>
+    <string name="settings_top_stories_feed_description">Mengt topverhalen door je feed, ongeveer één op tien, nooit dubbel met de kaart</string>
     <string name="reading_auto_add">Toevoegen op basis van wat je leest</string>
     <string name="reading_auto_add_description">Onderwerpen en publicaties die je steeds leest, worden voor je toegevoegd, hooguit één van elk per dag, gemarkeerd met ‘Toegevoegd op basis van wat je leest’. Na 10, of als dit uit staat, worden ze in plaats daarvan voorgesteld</string>
     <string name="reading_added_topic">%1$s toegevoegd aan je onderwerpen</string>

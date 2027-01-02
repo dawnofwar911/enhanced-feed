@@ -117,6 +117,35 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
 }
 
 /**
+ * Rows that slide away while they don't apply (DESIGN.md 4.7: hidden, not greyed out, and never
+ * offered by search while hidden). Each depends on another setting on the same page; their stored
+ * values are kept. Pure Kotlin, unit tested on the JVM (SettingsCatalogTest).
+ */
+object SettingsShown {
+    /** What the conditions read: Top stories, the feed's own glass, the launcher's glass, the live capture. */
+    data class State(
+        val topStories: Boolean,
+        val glassOn: Boolean,
+        val launcherGlassOn: Boolean,
+        val captureOn: Boolean,
+    )
+
+    /** The options hidden in [state]. */
+    fun hidden(state: State): Set<SettingsOption> = buildSet {
+        // Your feed › Top stories: the card and Top stories in your feed need Top stories on.
+        if (!state.topStories) {
+            add(SettingsOption.TOP_STORIES_CARD)
+            add(SettingsOption.TOP_STORIES_FEED)
+        }
+        // Look › Glass & wallpaper: style is the feed's own glass; opacity any glass, the launcher's too.
+        if (!state.glassOn) add(SettingsOption.GLASS_STYLE)
+        if (!state.glassOn && !state.launcherGlassOn) add(SettingsOption.BACKGROUND_OPACITY)
+        // The frame rate applies only while the live wallpaper capture is on.
+        if (!state.captureOn) add(SettingsOption.LIVE_WALLPAPER_FPS)
+    }
+}
+
+/**
  * Where each way into the settings from outside lands (docs/SETTINGS.md, "Opening and back"). A
  * page other than [SettingsRoute.HOME] is a deep link: it is the root of the back stack, so back
  * returns to the feed. The health check's fixes open inside the settings with the pages above them

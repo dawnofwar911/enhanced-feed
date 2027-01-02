@@ -60,7 +60,7 @@
     <string name="settings_look_background">Fundo</string>
     <string name="settings_glass_style">Estilo do vidro</string>
     <string name="settings_glass_style_standard">Padrão</string>
-    <string name="settings_glass_style_liquid">Vidro líquido</string>
+    <string name="settings_glass_style_liquid">Líquido</string>
     <string name="settings_glass_style_liquid_description">Vidro fosco com bordas brilhantes, como uma lente</string>
     <string name="settings_opacity_host">Definida pelo seu launcher: %1$d%%</string>
     <string name="settings_theme">Claro e escuro</string>
@@ -111,7 +111,7 @@
     <string name="settings_reading_font_description">A Atkinson Hyperlegible deixa letras e números parecidos mais fáceis de distinguir</string>
     <string name="settings_line_spacing">Espaçamento entre linhas</string>
     <string name="settings_line_spacing_default">Padrão</string>
-    <string name="settings_line_spacing_relaxed">Confortável</string>
+    <string name="settings_line_spacing_relaxed">Arejado</string>
     <string name="settings_line_spacing_loose">Amplo</string>
     <string name="settings_line_spacing_search">Espaço entre as linhas dos títulos e resumos das notícias</string>
     <string name="settings_high_contrast">Alto contraste</string>

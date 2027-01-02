@@ -5,8 +5,8 @@
     <string name="settings_units_phone">Telefon</string>
     <string name="settings_units_phone_now">„Telefon” stosuje ustawienie telefonu (teraz %1$s)</string>
     <string name="settings_time_format">Godzina</string>
-    <string name="settings_time_12">12-godzinny</string>
-    <string name="settings_time_24">24-godzinny</string>
+    <string name="settings_time_12">12 h</string>
+    <string name="settings_time_24">24 h</string>
     <string name="settings_time_format_search">Godziny meczów, sesji i opadów w formacie 12- lub 24-godzinnym</string>
     <string name="settings_temperature">Temperatura</string>
     <string name="settings_temperature_c">°C</string>
@@ -17,7 +17,7 @@
     <string name="backup_export_heading">Utwórz kopię</string>
     <string name="backup_export_note">Plik zawiera ustawienia, tematy, publikacje, drużyny piłkarskie i zapisane artykuły. Nigdy hasła, klucze, Twoją lokalizację ani to, czego nauczył się kanał.</string>
     <string name="backup_saved_content">Zapisane artykuły w kopii</string>
-    <string name="backup_saved_full">Wszystkie szczegóły</string>
+    <string name="backup_saved_full">Wszystko</string>
     <string name="backup_saved_links">Tylko linki</string>
     <string name="backup_saved_full_description">Tytuł, publikacja, obraz i data zapisania każdego z nich</string>
     <string name="backup_saved_links_description">Tylko link do każdego artykułu i data jego zapisania</string>

@@ -11,7 +11,7 @@
     <string name="mute_for">Für</string>
     <string name="mute_for_day">1 Tag</string>
     <string name="mute_for_week">1 Woche</string>
-    <string name="mute_for_ever">Für immer</string>
+    <string name="mute_for_ever">Immer</string>
     <string name="mute_list_heading">Stummgeschaltet</string>
     <string name="mute_none">Nichts stummgeschaltet</string>
     <string name="mute_until">Bis %1$s</string>

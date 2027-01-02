@@ -60,7 +60,7 @@
     <string name="settings_look_background">Sfondo</string>
     <string name="settings_glass_style">Stile vetro</string>
     <string name="settings_glass_style_standard">Standard</string>
-    <string name="settings_glass_style_liquid">Vetro liquido</string>
+    <string name="settings_glass_style_liquid">Liquido</string>
     <string name="settings_glass_style_liquid_description">Vetro smerigliato con bordi luminosi, come una lente</string>
     <string name="settings_opacity_host">Impostata dal launcher: %1$d%%</string>
     <string name="settings_theme">Chiaro e scuro</string>
@@ -102,15 +102,15 @@
     <string name="settings_copy_diagnostics_description">Solo lo stato del feed, come testo, da incollare al volo</string>
     <string name="settings_text_size">Dimensione testo</string>
     <string name="settings_text_size_small">Piccola</string>
-    <string name="settings_text_size_default">Predefinita</string>
+    <string name="settings_text_size_default">Normale</string>
     <string name="settings_text_size_large">Grande</string>
     <string name="settings_text_size_search">Dimensione di titoli e riepiloghi delle notizie</string>
     <string name="settings_reading_font">Carattere</string>
-    <string name="settings_reading_font_default">Predefinito</string>
+    <string name="settings_reading_font_default">Normale</string>
     <string name="settings_reading_font_atkinson">Hyperlegible</string>
     <string name="settings_reading_font_description">Atkinson Hyperlegible rende più facile distinguere lettere e cifre simili</string>
     <string name="settings_line_spacing">Interlinea</string>
-    <string name="settings_line_spacing_default">Predefinita</string>
+    <string name="settings_line_spacing_default">Normale</string>
     <string name="settings_line_spacing_relaxed">Ariosa</string>
     <string name="settings_line_spacing_loose">Ampia</string>
     <string name="settings_line_spacing_search">Spazio tra le righe di titoli e riepiloghi delle notizie</string>

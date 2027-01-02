@@ -10,8 +10,8 @@
     <string name="mute_from_story">Depuis l’article</string>
     <string name="mute_for">Durée</string>
     <string name="mute_for_day">1 jour</string>
-    <string name="mute_for_week">1 semaine</string>
-    <string name="mute_for_ever">Pour toujours</string>
+    <string name="mute_for_week">1 sem.</string>
+    <string name="mute_for_ever">Toujours</string>
     <string name="mute_list_heading">Masqués</string>
     <string name="mute_none">Rien de masqué</string>
     <string name="mute_until">Jusqu’au %1$s</string>

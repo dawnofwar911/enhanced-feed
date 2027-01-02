@@ -66,7 +66,7 @@
     <string name="settings_look_background">Background</string>
     <string name="settings_glass_style">Glass style</string>
     <string name="settings_glass_style_standard">Standard</string>
-    <string name="settings_glass_style_liquid">Liquid glass</string>
+    <string name="settings_glass_style_liquid">Liquid</string>
     <string name="settings_glass_style_liquid_description">Frosted glass with bright, lens-like edges</string>
     <string name="settings_opacity_host">Set by your launcher: %1$d%%</string>
     <string name="settings_theme">Light and dark</string>

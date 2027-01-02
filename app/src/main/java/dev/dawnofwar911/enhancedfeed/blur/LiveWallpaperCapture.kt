@@ -19,11 +19,13 @@ package dev.dawnofwar911.enhancedfeed.blur
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.hardware.HardwareBuffer
 import android.hardware.display.DisplayManager
+import android.net.Uri
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -52,6 +54,8 @@ object LiveWallpaperCapture {
 
     private const val TAG = "LiveWallpaperCapture"
     private const val PERMISSION_REQUEST = 7809
+    private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+    private const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
 
     @Volatile
     private var service: IWallpaperCapture? = null
@@ -126,6 +130,16 @@ object LiveWallpaperCapture {
         } catch (t: Throwable) {
             false
         }
+    }
+
+    /**
+     * The fix for "Needs Shizuku", which is outside this app: opens Shizuku so it can be started, or
+     * its download page when it isn't installed (the manifest's `<queries>` lists its package).
+     */
+    fun openShizuku(context: Context) {
+        val launch = context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
+            ?: Intent(Intent.ACTION_VIEW, Uri.parse(SHIZUKU_DOWNLOAD))
+        runCatching { context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     /** Frame rates to offer for the capture: 30 and each refresh rate the display supports. */

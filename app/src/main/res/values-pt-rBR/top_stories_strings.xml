@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories">Principais notícias</string>
-    <string name="settings_top_stories_description">Manchetes do Google Notícias da sua edição, para explorar além das suas fontes (cerca de um cartão a cada cinco a sete, marcado)</string>
+    <string name="settings_top_stories_description">Manchetes do Google Notícias para explorar além das suas fontes</string>
     <string name="settings_top_stories_card">Cartão de principais notícias</string>
     <string name="settings_top_stories_card_description">As maiores manchetes do momento em um cartão. No automático ele encolhe e desce à medida que o feed aprende o que você lê, mas continua. Suas notícias nunca se repetem no feed</string>
     <string name="feed_top_stories_title">Principais notícias</string>
@@ -13,10 +13,10 @@
     <string name="feed_top_stories_off">Cartão de principais notícias desativado</string>
     <string name="feed_top_stories_options">Mais opções para principais notícias</string>
     <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
-    <string name="settings_top_stories_card_auto">Automático</string>
-    <string name="settings_top_stories_card_on">Sempre mostrar</string>
-    <string name="settings_top_stories_card_off">Desativado</string>
-    <string name="settings_top_stories_card_auto_showing">Automático · %1$d manchetes</string>
+    <string name="settings_top_stories_card_auto">Auto</string>
+    <string name="settings_top_stories_card_on">Sempre</string>
+    <string name="settings_top_stories_card_off">Nunca</string>
+    <string name="settings_top_stories_card_auto_showing">%1$d manchetes · diminui conforme o feed conhece você</string>
     <string name="feed_related_because">Porque você lê sobre %1$s</string>
     <string name="why_related">Explorando: relacionado a %1$s</string>
     <string name="why_new_for_you">Novo para você</string>

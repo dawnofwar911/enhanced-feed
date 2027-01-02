@@ -43,6 +43,8 @@
         </intent>
         <!-- Look > Colours > Use launcher's colours: Origami's published scheme (origami-core LauncherColors) -->
         <provider android:authorities="dev.dawnofwar911.foldlauncher.colors" />
+        <!-- Look > Glass & wallpaper: "Needs Shizuku" opens Shizuku (LiveWallpaperCapture.openShizuku) -->
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application
