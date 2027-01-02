@@ -82,6 +82,7 @@ object FollowKindsRunner {
     }
 
     private val running = AtomicBoolean(false)
+    private val teamsRunning = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile private var pausedUntil = 0L
@@ -101,22 +102,36 @@ object FollowKindsRunner {
     /**
      * Looks up the followed names not known yet, then (after a refresh) up to
      * [SportTeams.namesAllowed] of [teamNames], the names read in sport topics' headlines
-     * ([SportTeams.candidates]), with the same pacing and pause.
+     * ([SportTeams.candidates]), with the same pacing and pause. The team names don't wait on the
+     * follow kinds: a batch already running elsewhere (the job after an update) no longer drops them.
      */
     suspend fun run(context: Context, store: FeedStore, trigger: Trigger = Trigger.REFRESH, teamNames: List<String> = emptyList()): Outcome {
-        if (!running.compareAndSet(false, true)) return Outcome.WAIT
-        return try {
-            val outcome = lookUp(context, store, trigger)
-            if (teamNames.isNotEmpty()) lookUpTeams(context, store, teamNames)
-            outcome
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "follow kinds: ${e.javaClass.simpleName}: ${e.message?.take(120)}")
-            Outcome.MORE
-        } finally {
-            running.set(false)
+        val outcome = if (!running.compareAndSet(false, true)) {
+            Outcome.WAIT
+        } else {
+            try {
+                lookUp(context, store, trigger)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "follow kinds: ${e.javaClass.simpleName}: ${e.message?.take(120)}")
+                Outcome.MORE
+            } finally {
+                running.set(false)
+            }
         }
+        if (teamNames.isNotEmpty() && teamsRunning.compareAndSet(false, true)) {
+            try {
+                lookUpTeams(context, store, teamNames)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "sport teams: ${e.javaClass.simpleName}: ${e.message?.take(120)}")
+            } finally {
+                teamsRunning.set(false)
+            }
+        }
+        return outcome
     }
 
     private fun network(context: Context): Network {
@@ -172,7 +187,7 @@ object FollowKindsRunner {
     private suspend fun lookUpTeams(context: Context, store: FeedStore, names: List<String>): Int {
         if (System.currentTimeMillis() < pausedUntil) return 0
         val allowed = SportTeams.namesAllowed(network(context), store.lighterFeed.value)
-        val batch = names.filter { SportTeams.key(it) !in store.sportTeams.value.names }.take(allowed)
+        val batch = names.filter { SportTeams.key(it) !in SportTeams.withSeed(store.sportTeams.value).names }.take(allowed)
         if (batch.isEmpty()) return 0
         val languages = listOf("en", store.edition.value.language)
         val fetch: suspend (String) -> String = { url -> paced(context, url, REQUEST_GAP_MS, yieldToAdded = true) }

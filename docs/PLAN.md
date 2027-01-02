@@ -353,6 +353,21 @@ parts were replaced:
   line in Copy feed diagnostics. `SportTeams`; tested in `SportTeamsTest` and `FollowKindsTest`
   (recorded answers: Arsenal, Liverpool over the city, Chelsea, Scuderia Ferrari, England national
   team, a person). See docs/SETTINGS.md, "Team stories in sport topics".
+- [x] **Sport-topic filter that works on a background-only feed; general words stay topics**
+  (January 2027, report on 1.2.0: other clubs' stories still under Football; diagnostics "0 names
+  looked up, 0 clubs", Follow kinds "Gaming — place", "Space — product", "Football — name"). Root
+  causes: (1) club names were only looked up in a fire-and-forget coroutine after a refresh, and
+  since the background refresh (#68) is the only refresh, its job ended before they ran, so no club
+  was ever known; (2) `FollowKinds.Lookup` preferred a same-case exact label, and a chip is always
+  capitalised, so proper nouns ("Gaming" the Austrian town, "Space" the 2014 game, "Football" a 1986
+  game) beat the general concepts Wikidata writes in lower case; a topic answer without an item then
+  lost to the learning's name guess. Fixes: `SportTeamsSeed` (about 230 clubs built in, offline,
+  only where the name ends its run of capitals); the background refresh waits for the lookups
+  (`FeedPrefetch.LOOKUP_WAIT_MS`); team lookups no longer dropped while a follow-kinds batch runs;
+  `FollowKinds.readings` (a concept wins unless the proper noun is a person, team or company;
+  `LOOKUP_VERSION` 2 re-asks older answers, people and teams aside); diagnostics show clubs built in
+  vs looked up. Tested in `SportTeamsTest` and `FollowKindsTest` (recorded answers for Gaming, Space,
+  Football, Technology, Jaguar).
 - [x] **Design language** (January 2027): the shared
   [DESIGN.md](https://github.com/dawnofwar911/origami-core/blob/main/DESIGN.md) in origami-core is
   the rulebook for all UI (pointer in docs/DESIGN.md; read it before any UI work). Drift fixed where

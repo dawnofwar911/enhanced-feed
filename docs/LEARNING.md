@@ -329,7 +329,9 @@ the product. Enhanced Feed does it on the phone:
 
 Topics you follow are free-text Google News searches; `FollowKinds` (docs/SETTINGS.md, "Topics,
 people & teams: follow kinds") works out which are a person, a sports team, a company, a product or
-a place, from your own choice, then Wikidata (looked up once per name, kept), then the learning (a
+a place, from your own choice, then Wikidata (looked up once per name, kept; a word Wikidata knows
+as a general concept, such as "Gaming" or "Football", is a topic unless the same name is a person,
+team or company), then the learning (a
 name it has read in stories as an entity; it records that something is a name, not its kind, so on
 its own it can't say person or team). For the learning this means a followed person, team or
 company is pinned as an entity too (its name's entity keys, labelled with the topic), so stories

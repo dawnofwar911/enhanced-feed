@@ -453,16 +453,26 @@ topic's kind (person, team, company, product, place, name or topic); first answe
 1. **Your choice**: Move to Topics / Move to People & teams on the chip (`follow_kind_overrides`).
 2. **A query** ("Jaguar I-Pace OR electric cars", quotes, brackets, `site:`, `-word`): a topic, never looked up.
 3. **Wikidata** (`FollowKindsRunner`): the name is searched (`wbsearchentities`, English, then the
-   edition's language); the best match (same-case label or alias first, then any case, then one that
-   starts with the name, in Wikidata's order; disambiguation pages skipped) gives its "instance of"
+   edition's language). **A general concept first** (`FollowKinds.readings`): Wikidata writes common
+   nouns in lower case ("gaming", "space", "football", "technology") and proper nouns with a capital
+   ("Gaming" the Austrian town, "Space" the 2014 game); a chip is always capitalised, so its case says
+   nothing. When a result matches the name exactly as a concept, the name is that topic, unless the
+   leading proper noun of the same name (the first of two with a kind) is a person, a team or a
+   company ("Jaguar" the marque beats "jaguar" the cat; "Tesla"). A place, product or anything else
+   with the same name never beats the concept, so Gaming, Space, Football, Technology, Rugby or Golf
+   are topics, not a town, a game or a product. With no concept, the best match (an exact label or
+   alias, then one that starts with the name, in Wikidata's order; disambiguation pages skipped)
+   gives its "instance of"
    (P31) classes, followed up "subclass of" (P279) at most 3 levels to a known class: human →
    person; sports team / club / national team / Formula One team → team; company, business, brand,
    car maker → company; product, car model → product; city, town, country, region → place; league,
    competition, sport, taxon → topic. A league that is also a company stays a topic. A name ending
    in a sport ("McLaren F1", "England football") prefers a team among the top three matches, then
    tries "<name> team", "<name> national <sport> team" and "<name> Racing", so McLaren F1 is the team
-   (not the road car) and England football the national team. "Jaguar" is the car marque (same
-   case beats the animal), a company, unless it is clearly the team ("Jaguar Formula E").
+   (not the road car) and England football the national team. "Jaguar" is the car marque (a
+   company beats the animal concept), unless it is clearly the team ("Jaguar Formula E"). Answers
+   kept by older rules (`FollowKinds.LOOKUP_VERSION`, 2 since January 2027) are asked again after
+   the update, people and teams aside.
    Keyless and free: at most 30 requests per name, an hour's pause after a 429/403. **Ahead of
    time, never when the page opens** (`FollowKindsRunner`, `FollowKindsJob`; limits in
    `FollowKinds.namesAllowed` / `jobsFor`): a one-off JobScheduler job after an update or the first
@@ -540,7 +550,8 @@ the Wikidata lookup in `FollowKindsTest`). No setting and nothing on screen: fol
 no longer fills the feed with every club's stories.
 
 - **A sport topic**: a Google News topic you follow that isn't a person or a team (follow kinds,
-  above) and whose every word, news words aside ("news", "latest", "transfers", "women's"…), is
+  above, read without the learning's name guess, so "Football" is a sport topic whatever Follow kinds
+  shows for it) and whose every word, news words aside ("news", "latest", "transfers", "women's"…), is
   sport vocabulary: Football, Premier League, F1, Formula 1, Cricket, Rugby union, Tennis, Sport.
   "Tottenham Hotspur" or "England cricket" are not. Its sport comes from the same words (football,
   motorsport, cricket, rugby…; "Sport" is any sport).
@@ -550,10 +561,19 @@ no longer fills the feed with every club's stories.
   clubs or more (a league-wide round-up). League-wide stories, tournaments, transfers overviews and
   national teams stay. A club of another sport doesn't count ("Hamilton" the football club in F1).
   Only that topic's copy goes: the same story from a publication or Top stories still shows.
+- **Clubs built in** (`SportTeamsSeed`): about 230 football clubs of the English top four divisions,
+  the Scottish Premiership and the top divisions of Spain, Italy, Germany, France, the Netherlands
+  and Portugal (Wikidata, CC0, read 2 Jan 2027), each with the names headlines use ("Spurs", "Man
+  Utd", "Wolves"; a name that is also a common word or shared by two clubs only in its long form).
+  Known from the first ranking, offline, with nothing looked up. A built-in name counts only where
+  it ends its run of capitals ("Monaco" in "Monaco Grand Prix" is the race; "Newcastle Falcons" is
+  rugby), and a possessive ends a run ("Arsenal's Saka"). Looked-up answers win over them.
 - **Which names are clubs**: the names in sport topics' headlines (runs of capitalised words, at
   most 4, from sentence-case headlines; a headline's first word only once it also shows mid-headline;
-  names made of sport words and "City"/"United" on their own never) are looked up once each on
-  Wikidata after a refresh (`FollowKindsRunner`, the same 1.2 s pacing and hour's pause after a
+  names made of sport words and "City"/"United" on their own never) that aren't built in are looked
+  up once each on Wikidata after every refresh (`FollowKindsRunner`; the background refresh waits up
+  to 4 minutes for them before its job ends, `FeedPrefetch.LOOKUP_WAIT_MS`, so they run while
+  Android keeps the process, and it only runs when battery, Battery Saver and Data Saver allow; the same 1.2 s pacing and hour's pause after a
   429/403 as follow kinds; 25 names a refresh on Wi-Fi, 4 on mobile data, none there with Lighter
   feed on; at most 12 requests a name). In a sport topic a name is a team before a place: the search
   results that read like a team ("Liverpool F.C.", "association football club", "Formula One team")
@@ -566,8 +586,9 @@ no longer fills the feed with every club's stories.
   never changes under you. Left-out stories are filtered before ranking, so they are never seen,
   skipped or learned from, and strict dedupe runs on what is left.
 - **Diagnostics**: Copy feed diagnostics (Developer options › Troubleshooting) says how many stories
-  the last ranking left out, from how many sport topics, and how many names and clubs are known.
-  Counts only.
+  the last ranking left out, from how many sport topics, and the clubs known: built in, and looked
+  up (with how many names were looked up in all). The background refresh's line says how many team
+  names it looked up. Counts only.
 
 ## Backup & restore
 

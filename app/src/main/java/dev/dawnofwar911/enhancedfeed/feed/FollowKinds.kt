@@ -34,7 +34,12 @@ import org.json.JSONObject
  * 1. Your own choice ("Move to Topics" / "Move to People & teams", [Group]), always.
  * 2. A search written as a query ("Jaguar I-Pace OR electric cars", quotes, site:) is a topic.
  * 3. Wikidata's answer ([Lookup], looked up once and kept for good): the best match for the name,
- *    and its "instance of" (P31) classes, followed up "subclass of" (P279) to a kind we know.
+ *    and its "instance of" (P31) classes, followed up "subclass of" (P279) to a kind we know. A
+ *    name Wikidata also knows as a general concept ("gaming", "space", "football": Wikidata writes
+ *    those in lower case) is that topic, unless the leading proper noun of that name is a person, a
+ *    team or a company ("Jaguar" the marque, "Tesla"): an Austrian town called Gaming or a 2014
+ *    game called Space is never what a followed word means ([Lookup.readings]). Answers kept by an
+ *    older [LOOKUP_VERSION] are asked again, people and teams aside.
  * 4. The learning: a name it has read in stories as a name is a [Kind.NAME] (it knows it's a name,
  *    not what kind, so it stays under Topics).
  * 5. Otherwise a topic.
@@ -93,11 +98,19 @@ object FollowKinds {
     /** Wikidata's answer for one name: the kind, the item it matched (null when none did), when. */
     data class Verdict(val kind: Kind, val id: String?, val at: Long = 0L)
 
+    /**
+     * The version of the lookup's rules the kept answers were made with. Raised when the rules
+     * change what a name is: answers from before (people and teams aside, which the change can't
+     * move) are dropped when read, so the next run asks again. 2: general concepts ([Lookup.readings]).
+     */
+    const val LOOKUP_VERSION = 2
+
     /** What is kept for good: each name's [Verdict] (by [key]) and each Wikidata class's kind. */
     data class Cache(val names: Map<String, Verdict> = emptyMap(), val classes: Map<String, Kind> = emptyMap()) {
         fun encode(): String {
             val o = JSONObject()
             o.put("v", 1)
+            o.put("lookup", LOOKUP_VERSION)
             val n = JSONObject()
             names.forEach { (k, v) ->
                 n.put(k, JSONObject().put("k", v.kind.key).put("at", v.at).also { if (v.id != null) it.put("q", v.id) })
@@ -124,7 +137,9 @@ object FollowKinds {
                     }
                     val classes = LinkedHashMap<String, Kind>()
                     o.optJSONObject("classes")?.let { c -> c.keys().forEach { k -> Kind.of(c.optString(k))?.let { classes[k] = it } } }
-                    Cache(names, classes)
+                    // Kept by older rules: only people and teams stay; the rest are asked again.
+                    val kept = if (o.optInt("lookup", 1) >= LOOKUP_VERSION) names else names.filterValues { it.kind == Kind.PERSON || it.kind == Kind.TEAM }
+                    Cache(kept, classes)
                 } catch (e: Exception) {
                     Cache()
                 }
@@ -431,7 +446,9 @@ object FollowKinds {
     /**
      * The search results that are [query] (by label or the alias the search matched), best first:
      * the same case ("Jaguar", not "jaguar" the cat), then any case, then ones that start with it
-     * ("Tottenham Hotspur" → "Tottenham Hotspur F.C."). Within each, Wikidata's own order.
+     * ("Tottenham Hotspur" → "Tottenham Hotspur F.C."). Within each, Wikidata's own order. For a
+     * headline's names ([Lookup.team]) and a name ending in a sport; a followed name with no sport
+     * word is read with [readings].
      */
     fun ranked(query: String, candidates: List<Candidate>): List<Candidate> {
         val q = fold(query)
@@ -448,6 +465,35 @@ object FollowKinds {
         }
         return candidates.mapNotNull { c -> rank(c)?.let { c to it } }.sortedBy { it.second }.map { it.first }
     }
+
+    /**
+     * How the search results name [query] ([Lookup.classify]): [concepts] match it exactly as a
+     * general concept (the matching label or alias starts in lower case, as Wikidata writes common
+     * nouns: "gaming" for gambling and video gaming, "space" for the universe, "football" for
+     * association football), [names] exactly as a proper noun ("Gaming" the Austrian town, "Space"
+     * the 2014 game, "Jaguar" the marque), [longer] start with it ("Tottenham Hotspur F.C."). Each
+     * in Wikidata's own order. The case the query is typed in says nothing: a chip is capitalised.
+     */
+    data class Readings(val concepts: List<Candidate>, val names: List<Candidate>, val longer: List<Candidate>)
+
+    fun readings(query: String, candidates: List<Candidate>): Readings {
+        val q = fold(query)
+        val concepts = ArrayList<Candidate>()
+        val names = ArrayList<Candidate>()
+        val longer = ArrayList<Candidate>()
+        if (q.isEmpty()) return Readings(concepts, names, longer)
+        for (c in candidates) {
+            val exact = listOf(c.matchText, c.label).firstOrNull { fold(it) == q }
+            when {
+                exact != null -> if (exact.firstOrNull { it.isLetter() }?.isLowerCase() == true) concepts += c else names += c
+                fold(c.label).startsWith("$q ") || fold(c.matchText).startsWith("$q ") -> longer += c
+            }
+        }
+        return Readings(concepts, names, longer)
+    }
+
+    /** The kinds a proper noun must be to win over a general concept of the same name. */
+    private val ENTITY_KINDS = setOf(Kind.PERSON, Kind.TEAM, Kind.COMPANY)
 
     private val TEAM_WORDS = Regex("(^|\\s)(club|team|f c|a f c|fc|afc|racing)(\\s|$)")
     private val NATIONAL_WORD = Regex("(^|\\s)national(\\s|$)")
@@ -590,20 +636,44 @@ object FollowKinds {
         /** The P31 classes [itemKind] read last. */
         private var lastP31: List<String> = emptyList()
 
-        private suspend fun search(text: String, language: String): List<Candidate> {
+        private suspend fun search(text: String, language: String): List<Candidate> = ranked(text, fetchSearch(text, language))
+
+        private suspend fun fetchSearch(text: String, language: String): List<Candidate> {
             val json = get(searchUrl(text, language)) ?: return emptyList()
-            return ranked(text, parseSearch(json))
+            return parseSearch(json)
         }
 
         /**
          * The kind of [name]: the best-matching search result in each of [languages] in turn
          * (English, then the edition's language). A name ending in a sport prefers a team among the
          * top three matches, then tries [teamRewrites] ("England football" → England national
-         * football team); otherwise the first match with a kind wins.
+         * football team). Otherwise, when Wikidata knows the name as a general concept
+         * ([readings]), it is that topic unless the leading proper noun of the name (the first of
+         * two with a kind) is a person, a team or a company; with no such concept, the first match
+         * with a kind wins.
          */
         suspend fun classify(name: String, languages: List<String>, now: Long = 0L): Result {
             val hint = sportHint(name)
             for (language in languages.distinct()) {
+                if (hint == null) {
+                    val found = fetchSearch(name, language)
+                    val r = readings(name, found)
+                    if (r.concepts.isNotEmpty()) {
+                        for (c in r.names.take(2)) {
+                            val kind = itemKind(c.id) ?: continue
+                            if (kind in ENTITY_KINDS) return Result(Verdict(kind, c.id, now), !exhausted)
+                            break
+                        }
+                        return Result(Verdict(Kind.TOPIC, r.concepts.first().id, now), !exhausted)
+                    }
+                    var first: Pair<Candidate, Kind>? = null
+                    for (c in (r.names + r.longer).take(3)) {
+                        first = c to (itemKind(c.id) ?: continue)
+                        break
+                    }
+                    first?.let { (c, kind) -> return Result(Verdict(kind, c.id, now), !exhausted) }
+                    continue
+                }
                 val matches = search(name, language)
                 var first: Pair<Candidate, Kind>? = null
                 for (c in matches.take(3)) {

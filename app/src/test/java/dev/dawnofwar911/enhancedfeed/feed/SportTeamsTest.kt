@@ -51,7 +51,7 @@ class SportTeamsTest {
 
     private val lanes = mapOf(FOOTBALL to "football", F1 to "motorsport")
 
-    private val filter = SportTeams.Filter(lanes, cache, MatchReports.Follows(listOf("Tottenham Hotspur")), setOf("Q18741"))
+    private val filter = SportTeams.Filter(lanes, SportTeams.withSeed(cache), MatchReports.Follows(listOf("Tottenham Hotspur")), setOf("Q18741"))
 
     @Test
     fun sportTopics() {
@@ -120,6 +120,8 @@ class SportTeamsTest {
             listOf("Arsenal", "Brighton", "Bukayo Saka", "Chelsea", "Nottingham Forest"),
             SportTeams.candidates(items, known),
         )
+        // The built-in clubs are never looked up.
+        assertEquals(listOf("Bukayo Saka"), SportTeams.candidates(items, SportTeams.withSeed(known)))
     }
 
     @Test
@@ -128,6 +130,16 @@ class SportTeamsTest {
         assertEquals(listOf("Manchester City", "Chelsea"), found.map { it.text })
         assertEquals(listOf("Arsenal"), SportTeams.known("Arsenal's Saka: 'I'm fine' - BBC Sport", cache).map { it.text })
         assertTrue(SportTeams.known("ARSENAL SIGN STRIKER", cache).isEmpty())
+        // Built-in clubs (SportTeamsSeed) only where the name ends its run of capitals; a possessive ends a run.
+        val seeded = SportTeams.withSeed(SportTeams.Cache())
+        val rows = listOf(
+            "Man Utd boss under pressure" to listOf("Man Utd"),
+            "Arsenal's Saka wins award" to listOf("Arsenal"),
+            "Liverpool FC confirm signing" to listOf("Liverpool"),
+            "Verstappen wins Monaco Grand Prix" to emptyList(), // the race, not AS Monaco
+            "Newcastle Falcons beat Bath" to emptyList(), // the rugby club, not Newcastle United
+        )
+        for ((title, names) in rows) assertEquals(title, names, SportTeams.known(title, seeded).map { it.text })
     }
 
     @Test
@@ -144,15 +156,20 @@ class SportTeamsTest {
             Triple("Premier League clubs vote to change spending rules", FOOTBALL, false), // league-wide
             Triple("England name squad for World Cup qualifiers", FOOTBALL, false), // national team
             Triple("Arsenal, Chelsea and Liverpool fined after brawl", FOOTBALL, false), // a round-up of three clubs
-            Triple("Wrexham win again", FOOTBALL, false), // not looked up yet: shows until it is
+            Triple("Hashtag United win again", FOOTBALL, false), // not known yet: shows until it is looked up
+            // EF 1.2.0, 2 Jan 2027: no club ever looked up (the feed refreshes in the background), so nothing was left out.
+            Triple("Wrexham win again", FOOTBALL, true), // built in (SportTeamsSeed), nothing looked up
+            Triple("Newcastle complete signing of striker", FOOTBALL, true), // built in
+            Triple("Tottenham complete signing of defender", FOOTBALL, false), // built in, but a team you follow
             Triple("Arsenal agree \u00a360m deal for striker", "rss-bbc-sport", false), // not a sport topic
             Triple("Hamilton says Ferrari car is improving", F1, true), // an F1 team in F1
             Triple("Hamilton on pole in Abu Dhabi", F1, false), // the football club of that name doesn't count in F1
         )
         for ((title, source, out) in rows) assertEquals(title, out, filter.hides(item(title, source)))
         assertFalse(SportTeams.Filter(emptyMap(), cache, MatchReports.Follows.NONE, emptySet()).active)
+        assertTrue(SportTeams.Filter(lanes, SportTeams.withSeed(SportTeams.Cache()), MatchReports.Follows.NONE, emptySet()).active)
         assertEquals(
-            "team stories left out of sport topics (last ranking): 6 from 2 topics; 10 names looked up, 8 clubs",
+            "team stories left out of sport topics (last ranking): 6 from 2 topics; clubs known: ${SportTeams.seedClubs} built in, 8 looked up (10 names looked up)",
             SportTeams.summary(6, 2, cache),
         )
     }
