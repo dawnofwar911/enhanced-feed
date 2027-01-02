@@ -86,6 +86,12 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   from coming back for 90 days.
 
 ### Fixed
+- **Short choices look the same as in Origami.** Segmented buttons (Text size, Font, Line spacing,
+  Time, Temperature, Glass style, Muted words › For, Backup's saved stories, Update channel) are now
+  joined, filled buttons: the one you chose is filled with the accent colour and keeps its tick, the
+  others sit on a soft grey, and any note sits under them. Top stories card (Automatic / Always show
+  / Off) is now one of these rows instead of a pop-up list. TalkBack still reads each as a choice
+  and says which is selected.
 - **Follows the shared design language** (origami-core DESIGN.md, now linked from docs/DESIGN.md):
   the "New" mark on suggested topics and new publications is plain grey text instead of a coloured
   tag, and Cancel in the Updates sheet is a text button beside Download.

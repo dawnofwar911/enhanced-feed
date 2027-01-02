@@ -301,8 +301,11 @@ parts were replaced:
   the rulebook for all UI (pointer in docs/DESIGN.md; read it before any UI work). Drift fixed where
   it gives a canonical answer: D5 (Updates sheet Cancel is a `TextButton`; the Health card's row fix
   stays `FilledTonalButton`), D8 (the "New" mark on suggested topics and new publications is plain
-  grey text, not a tinted tag). D2: the tick on the selected segment stays (Alex). Still open in the
-  doc: D1 (one segmented style, Alex to choose), D10 (font). D9 needs nothing here (EF already uses
+  grey text, not a tinted tag). D2: the tick on the selected segment stays (Alex). D1 (Alex, 2 Jan
+  2027): Origami's segmented style everywhere: `SegmentedPreference` is now connected toggle buttons
+  (filled `primary` + check when chosen, `surfaceContainerHighest` otherwise, 40 dp, grey line under
+  them; adapted from Origami's `OrigamiSegmentedRow`), each read as a radio button in one selectable
+  group; the Top stories card choice moved from a list sheet to it. Still open in the doc: D10 (font). D9 needs nothing here (EF already uses
   `SettingsFrames`).
 
 ## Port history (from Origami)

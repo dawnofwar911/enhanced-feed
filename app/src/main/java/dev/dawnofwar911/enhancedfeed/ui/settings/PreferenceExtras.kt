@@ -12,6 +12,10 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SegmentedPreference's look is adapted from Origami's OrigamiSegmentedRow,
+ * lawnchair/src/app/lawnchair/ui/preferences/components/controls/OrigamiChoiceRows.kt
+ * (https://github.com/dawnofwar911/origami, Copyright (C) 2026 dawnofwar911, Apache 2.0).
  */
 package dev.dawnofwar911.enhancedfeed.ui.settings
 
@@ -19,30 +23,35 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -119,8 +128,18 @@ fun MainSwitchPreference(
     }
 }
 
-/** A short choice as segmented buttons under the row's title (Text size, Glass style). */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * A short choice (two or three, each short) as connected buttons under the row's title: Origami's
+ * segmented style (origami-core DESIGN.md 4.2; drift D1 settled on it). The chosen button is filled
+ * with the accent and keeps its check (D2); the others sit on surfaceContainerHighest. The grey
+ * description, if any, goes under the buttons. Each button reads as a radio button with its
+ * selected state, inside one selectable group.
+ *
+ * The look is copied from Origami's `OrigamiSegmentedRow`
+ * (lawnchair/src/app/lawnchair/ui/preferences/components/controls/OrigamiChoiceRows.kt,
+ * github.com/dawnofwar911/origami, Apache 2.0), with EF's haptics in place of the launcher's MSDL.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> SegmentedPreference(
     label: String,
@@ -132,26 +151,67 @@ fun <T> SegmentedPreference(
     description: String? = null,
 ) {
     val haptics = rememberFeedHaptics()
+    val colors = MaterialTheme.colorScheme
     PreferenceTemplate(
         title = { Text(text = label) },
         modifier = modifier,
         enabled = enabled,
         description = {
             Column {
-                if (description != null) Text(text = description)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup()
+                        .padding(top = 10.dp, bottom = 4.dp),
+                ) {
                     entries.forEachIndexed { index, entry ->
-                        SegmentedButton(
-                            selected = entry.value == value,
-                            onClick = {
-                                haptics.tap()
-                                onValueChange(entry.value)
+                        val checked = entry.value == value
+                        ToggleButton(
+                            checked = checked,
+                            onCheckedChange = {
+                                if (!checked) {
+                                    haptics.tap()
+                                    onValueChange(entry.value)
+                                }
                             },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = entries.size),
                             enabled = enabled && entry.enabled,
-                            label = { Text(text = entry.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        )
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            colors = ToggleButtonDefaults.colors(
+                                containerColor = colors.surfaceContainerHighest,
+                                contentColor = colors.onSurface,
+                                checkedContainerColor = colors.primary,
+                                checkedContentColor = colors.onPrimary,
+                            ),
+                            modifier = Modifier
+                                // A single choice: announced as a radio button and its selection,
+                                // not as a checkbox (outer semantics win over the button's own).
+                                .semantics {
+                                    role = Role.RadioButton
+                                    selected = checked
+                                }
+                                .weight(1f)
+                                .height(40.dp),
+                        ) {
+                            if (checked) {
+                                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Text(
+                                text = entry.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
+                }
+                if (description != null) {
+                    Text(text = description, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
                 }
             }
         },

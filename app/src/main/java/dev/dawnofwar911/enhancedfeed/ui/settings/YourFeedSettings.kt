@@ -42,7 +42,6 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -298,27 +297,23 @@ fun TopStoriesSettings(navigator: SettingsNavigator) {
             val plan = remember(topStoriesCard) {
                 TopStories.cardPlan(TopStories.CardChoice.AUTO, store.maturity().progress)
             }
-            ListPreference(
+            // Three short choices: segmented buttons (DESIGN.md 4.1), the grey line says what it shows now.
+            SegmentedPreference(
+                label = stringResource(R.string.settings_top_stories_card),
                 entries = listOf(
-                    ListPreferenceEntry(
-                        TopStories.CardChoice.AUTO,
-                        stringResource(R.string.settings_top_stories_card_auto),
-                        stringResource(R.string.settings_top_stories_card_auto_description),
-                    ),
+                    ListPreferenceEntry(TopStories.CardChoice.AUTO, stringResource(R.string.settings_top_stories_card_auto)),
                     ListPreferenceEntry(TopStories.CardChoice.ON, stringResource(R.string.settings_top_stories_card_on)),
                     ListPreferenceEntry(TopStories.CardChoice.OFF, stringResource(R.string.settings_top_stories_card_off)),
                 ),
                 value = topStoriesCard,
                 onValueChange = { store.setTopStoriesCardChoice(it) },
-                label = stringResource(R.string.settings_top_stories_card),
-                description = when (topStoriesCard) {
-                    // Automatic never hides the card: full while the feed is new, compact once it knows you.
-                    TopStories.CardChoice.AUTO -> stringResource(R.string.settings_top_stories_card_auto_showing, plan.headlines)
-                    TopStories.CardChoice.ON -> stringResource(R.string.settings_top_stories_card_on)
-                    TopStories.CardChoice.OFF -> stringResource(R.string.settings_top_stories_card_off)
+                // Automatic never hides the card: full while the feed is new, compact once it knows you.
+                description = if (topStoriesCard == TopStories.CardChoice.AUTO) {
+                    stringResource(R.string.settings_top_stories_card_auto_showing, plan.headlines)
+                } else {
+                    null
                 },
                 enabled = topStories,
-                icon = Icons.Rounded.ViewAgenda,
                 modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_CARD),
             )
             SwitchPreference(
