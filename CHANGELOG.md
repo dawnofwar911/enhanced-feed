@@ -7,6 +7,14 @@ every build in between is on the rolling `feed-nightly` pre-release.
 
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
+### Fixed
+- **Swiping the top strip's pills no longer scrolls the feed.** A sideways swipe on the pills (the
+  match, race and weather row under the greeting) moves only the pills; an up or down swipe that
+  starts on them still scrolls the page.
+- **The pills keep one shade while they slide.** They no longer lighten and darken as they pass over
+  the wallpaper behind them.
+- **The pill row stops cleanly at its ends**, with one soft stretch instead of a wobble.
+
 ## 1.2.0 (2 January 2027)
 
 ### New
