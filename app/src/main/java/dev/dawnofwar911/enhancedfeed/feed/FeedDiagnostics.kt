@@ -182,6 +182,8 @@ object FeedDiagnostics {
                     else -> "match reports hidden (last ranking): $matchReportsHidden stories, $matchReportCardsHidden cards"
                 },
             )
+            // Which followed topics are people or teams (FollowKinds): counts only, never the names.
+            appendLine(safe { FollowKinds.summary(FeedStore.get(context).topicKinds()) })
             // Story pictures and Google News lookups: counts, skips and the last error (PictureHealth), no logcat needed.
             runCatching { FeedImages.healthLines(context) }
                 .getOrElse { listOf("pictures: ? (${it.javaClass.simpleName})") }

@@ -29,8 +29,6 @@
     <string name="settings_muted_none">Rien de masqué. Masquez une publication, un sujet, un nom ou un mot</string>
     <string name="settings_your_feed_chose_note">Tout ce qui est ici, vous l’avez choisi. Ce que le fil a appris de lui-même se trouve dans Intérêts et apprentissage.</string>
     <string name="settings_followed_people">Personnes, équipes et lieux</string>
-    <string name="settings_followed_people_none">Suivez une personne, une équipe ou un lieu depuis le menu ⋮ d’un article ou depuis Vos centres d’intérêt.</string>
-    <string name="settings_followed_people_note">Les personnes, équipes et lieux que vous suivez. Touchez-en un pour ne plus le suivre</string>
     <string name="settings_followed_outlets">Médias que vous suivez</string>
     <string name="settings_followed_outlets_note">Leurs articles passent en premier quand Google News les propose. Suivez-en un depuis Vos centres d’intérêt.</string>
     <string name="settings_publications_muted_note">Masquez une publication depuis n’importe quel article : ⋮ › Ne plus afficher les articles de… La même liste se trouve dans Votre fil › Masqué.</string>
@@ -60,4 +58,13 @@
         <item quantity="other">%d publications, sujets et noms masqués</item>
     </plurals>
     <string name="backup_preview_choices_added">Les abonnements et masquages s’ajoutent aux vôtres.</string>
+    <string name="settings_topics_section">Sujets</string>
+    <string name="settings_people_teams">Personnes et équipes</string>
+    <string name="settings_people_teams_none">Suivez une personne ou une équipe depuis le menu ⋮ d\'un article. Les personnes et équipes parmi vos sujets s\'affichent aussi ici.</string>
+    <string name="settings_people_teams_note">Personnes et équipes sportives que vous suivez. Touchez-en une pour ne plus la suivre.</string>
+    <string name="settings_move_to_people_teams">Déplacer vers Personnes et équipes</string>
+    <string name="settings_move_to_topics">Déplacer vers Sujets</string>
+    <string name="follow_kinds_heading">Types de suivis</string>
+    <string name="follow_kinds_title">Comment vos sujets sont classés</string>
+    <string name="follow_kinds_copied">Types copiés</string>
 </resources>

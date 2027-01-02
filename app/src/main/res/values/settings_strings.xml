@@ -208,7 +208,7 @@
     <string name="settings_search_results">Results</string>
     <string name="settings_your_feed_following">What you follow</string>
     <string name="settings_your_feed_saved">Saved</string>
-    <string name="settings_topics_note">Tap a topic to stop following it. Built-in topics go back to Suggested; a topic you typed is removed.</string>
+    <string name="settings_topics_note">Tap a topic to stop following it. Built-in topics go back to Suggested; a topic you typed is removed. Long-press a topic to move it between Topics and People &amp; teams.</string>
     <!-- A small label beside a topic or publication an update added -->
     <string name="settings_new_badge">New</string>
     <!-- Appended to the Topics / Publications summary: how many an update added -->

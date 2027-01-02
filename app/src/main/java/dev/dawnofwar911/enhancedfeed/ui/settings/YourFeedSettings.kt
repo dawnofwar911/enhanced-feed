@@ -17,7 +17,10 @@
 
 package dev.dawnofwar911.enhancedfeed.ui.settings
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,7 +45,10 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -55,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,8 +73,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,6 +90,8 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedParser
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedSource
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.feed.FollowKinds
+import dev.dawnofwar911.enhancedfeed.feed.FollowKindsRunner
 import dev.dawnofwar911.enhancedfeed.feed.FollowsAndMutes
 import dev.dawnofwar911.enhancedfeed.feed.MuteWords
 import dev.dawnofwar911.enhancedfeed.feed.NewBuiltIns
@@ -87,6 +100,8 @@ import dev.dawnofwar911.enhancedfeed.feed.TopStories
 import dev.dawnofwar911.enhancedfeed.feed.TopicChips
 import dev.dawnofwar911.enhancedfeed.ui.rememberFeedHaptics
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -108,8 +123,14 @@ fun YourFeedSettings(navigator: SettingsNavigator) {
     val topStoriesCard by store.topStoriesCard.collectAsState()
     val wordsNow = remember(words) { MuteWords.active(words, System.currentTimeMillis()).size }
     val muted = remember(model) { FollowsAndMutes.muted(model) }
-    val topicCount = remember(model, sources) { FollowsAndMutes.topicCount(model, sources) }
-    val people = remember(model, sources) { FollowsAndMutes.followedPeople(model, sources).size }
+    val kindCache by store.followKindCache.collectAsState()
+    val kindOverrides by store.followKindOverrides.collectAsState()
+    // People and teams among your topics are counted with People & teams (FollowKinds).
+    val peopleTopics = remember(model, sources, kindCache, kindOverrides) {
+        FollowsAndMutes.peopleTopics(FollowsAndMutes.topicKinds(model, sources, kindCache, kindOverrides))
+    }
+    val topicCount = remember(model, sources, peopleTopics) { FollowsAndMutes.topicCount(model, sources, peopleTopics) }
+    val people = remember(model, sources, peopleTopics) { FollowsAndMutes.peopleCount(model, sources, peopleTopics) }
     val feedsOn = sources.count { it.kind == FeedSource.Kind.RSS && it.enabled }
     val mutedPublications = muted.count { it.kind == FollowsAndMutes.MuteKind.PUBLICATION }
     val newIds by store.newBuiltIns.collectAsState()
@@ -199,9 +220,12 @@ internal fun mutedSummary(muted: List<FollowsAndMutes.Muted>, words: Int): Strin
 
 /**
  * Your feed › Topics, people & teams: the topics you follow as chips (tap to stop; a topic followed
- * from a card is one too, since a topic is one kind of follow), the people, teams and places you
- * follow, suggestions (presets and topics you switched off; tap to follow) and a field to add any
- * topic (a Google News search). Top stories has its own page now ([TopStoriesSettings]).
+ * from a card is one too, since a topic is one kind of follow), in two sections: Topics, and People
+ * & teams (people and sports teams only: a topic that is one, as [dev.dawnofwar911.enhancedfeed.feed.FollowKinds]
+ * works out, plus the people and teams you follow from a card). Companies, products and places stay
+ * under Topics. Long-press a chip to move it to the other section (your choice always wins). Then
+ * suggestions (presets and topics you switched off; tap to follow) and a field to add any topic (a
+ * Google News search). Top stories has its own page now ([TopStoriesSettings]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -214,27 +238,31 @@ fun TopicsSettings(navigator: SettingsNavigator) {
     val sources by store.sources.collectAsState()
     val people = remember(model, sources) { FollowsAndMutes.followedPeople(model, sources) }
     val haptics = rememberFeedHaptics()
+    // Looks up what kind any new topic is (Wikidata, once per name; FollowKindsRunner decides when it may).
+    LaunchedEffect(sources) { FollowKindsRunner.kick(context) }
+    val peopleChips = topics.chips.following.filter { topics.groupOf(it) == FollowKinds.Group.PEOPLE_TEAMS }
     PreferenceLayout(label = stringResource(R.string.settings_topics_people_teams), onBack = navigator.back) {
-        PreferenceGroup(heading = stringResource(R.string.settings_topics_following)) {
+        PreferenceGroup(heading = stringResource(R.string.settings_topics_section)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.TOPICS)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    FollowingChips(topics)
-                    FromReadingNote(topics)
+                    FollowingChips(topics, FollowKinds.Group.TOPICS)
+                    FromReadingNote(topics.chips.following.filter { topics.groupOf(it) == FollowKinds.Group.TOPICS })
                 }
             }
         }
-        PreferenceGroup(heading = stringResource(R.string.settings_followed_people)) {
+        PreferenceGroup(heading = stringResource(R.string.settings_people_teams)) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.searchTarget(SettingsOption.FOLLOWED_PEOPLE)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    if (people.isEmpty()) {
+                    if (people.isEmpty() && peopleChips.isEmpty()) {
                         Text(
-                            stringResource(R.string.settings_followed_people_none),
+                            stringResource(R.string.settings_people_teams_none),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                     FlowRow(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        peopleChips.forEach { source -> TopicChip(topics, source, moveTo = FollowKinds.Group.TOPICS) }
                         people.forEach { person ->
                             InputChip(
                                 selected = true,
@@ -253,6 +281,7 @@ fun TopicsSettings(navigator: SettingsNavigator) {
                             )
                         }
                     }
+                    FromReadingNote(peopleChips)
                 }
             }
         }
@@ -508,7 +537,15 @@ internal class TopicActions(
     /** Topics followed in the learning with no Google News topic on (before follows became one kind). */
     val pinnedOnly: List<FollowsAndMutes.Followed> = emptyList(),
     val unfollowPinned: (FollowsAndMutes.Followed) -> Unit = {},
-)
+    /** What kind each followed topic is, by its search in lower case ([FollowKinds]). */
+    val kinds: Map<String, FollowKinds.Classification> = emptyMap(),
+    /** "Move to Topics / People & teams": your correction, kept and always first. */
+    val move: (String, FollowKinds.Group) -> Unit = { _, _ -> },
+) {
+    /** The section [source] shows in (Topics when not known yet). */
+    fun groupOf(source: FeedSource): FollowKinds.Group =
+        kinds[(source.query ?: source.title).trim().lowercase()]?.group ?: FollowKinds.Group.TOPICS
+}
 
 @Composable
 internal fun rememberTopicActions(): TopicActions {
@@ -519,6 +556,11 @@ internal fun rememberTopicActions(): TopicActions {
     val newIds by store.newBuiltIns.collectAsState()
     val model by store.interests.collectAsState()
     val pinnedOnly = remember(model, sources) { FollowsAndMutes.followedTopicsWithoutSource(model, sources) }
+    val kindCache by store.followKindCache.collectAsState()
+    val kindOverrides by store.followKindOverrides.collectAsState()
+    val kinds = remember(model, sources, kindCache, kindOverrides) {
+        FollowsAndMutes.topicKinds(model, sources, kindCache, kindOverrides).associateBy { it.name.trim().lowercase() }
+    }
     // One kind of follow: a topic followed here is followed in the learning too, and unfollowing
     // it here also unfollows it there (a card's "Follow <topic>" does the same the other way).
     return TopicActions(
@@ -528,15 +570,23 @@ internal fun rememberTopicActions(): TopicActions {
         unfollow = { source -> store.unfollowTopic(source.query ?: source.title) },
         pinnedOnly = pinnedOnly,
         unfollowPinned = { topic -> store.followKeys(topic.keys, topic.label, on = false) },
+        kinds = kinds,
+        move = { name, group -> store.setFollowKindOverride(name, group) },
     )
 }
 
-/** The topics you follow as chips; tapping one stops following it. */
+/**
+ * The topics you follow as chips; tapping one stops following it. [group]: only the chips of that
+ * section, each with "Move to …" on a long-press; null (the first-run card) shows every topic.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FollowingChips(topics: TopicActions) {
+internal fun FollowingChips(topics: TopicActions, group: FollowKinds.Group? = null) {
     val haptics = rememberFeedHaptics()
-    if (topics.chips.following.isEmpty() && topics.pinnedOnly.isEmpty()) {
+    val chips = if (group == null) topics.chips.following else topics.chips.following.filter { topics.groupOf(it) == group }
+    // Topics followed only in the learning are topics (their key is a topic's).
+    val pinnedOnly = if (group == null || group == FollowKinds.Group.TOPICS) topics.pinnedOnly else emptyList()
+    if (chips.isEmpty() && pinnedOnly.isEmpty()) {
         Text(
             stringResource(R.string.settings_topics_following_none),
             style = MaterialTheme.typography.bodyMedium,
@@ -548,32 +598,10 @@ internal fun FollowingChips(topics: TopicActions) {
         modifier = Modifier.padding(top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        topics.chips.following.forEach { source ->
-            val name = source.query ?: source.title
-            val fromReading = stringResource(R.string.reading_added_from)
-            InputChip(
-                selected = true,
-                onClick = {
-                    haptics.tap()
-                    topics.unfollow(source)
-                },
-                label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                // Added from your reading (ReadingAdds): a sparkle, named for screen readers.
-                leadingIcon = if (source.fromReading != null) {
-                    { Icon(Icons.Rounded.AutoAwesome, contentDescription = fromReading, modifier = Modifier.size(18.dp)) }
-                } else {
-                    null
-                },
-                trailingIcon = {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.settings_topic_unfollow, name),
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-            )
+        chips.forEach { source ->
+            TopicChip(topics, source, moveTo = if (group == FollowKinds.Group.TOPICS) FollowKinds.Group.PEOPLE_TEAMS else null)
         }
-        topics.pinnedOnly.forEach { topic ->
+        pinnedOnly.forEach { topic ->
             InputChip(
                 selected = true,
                 onClick = {
@@ -593,10 +621,109 @@ internal fun FollowingChips(topics: TopicActions) {
     }
 }
 
+/**
+ * One followed topic's chip: tap stops following it. With [moveTo], a long-press opens a menu (the
+ * feed's ⋮ menu style, DESIGN.md 5.3): Move to Topics / People & teams, and Stop following; screen
+ * readers get the move as an action. The search behind it never changes.
+ */
+@Composable
+internal fun TopicChip(topics: TopicActions, source: FeedSource, moveTo: FollowKinds.Group?) {
+    val haptics = rememberFeedHaptics()
+    val name = source.query ?: source.title
+    val fromReading = stringResource(R.string.reading_added_from)
+    var menu by remember { mutableStateOf(false) }
+    var longPressed by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val longPressMs = LocalViewConfiguration.current.longPressTimeoutMillis
+    if (moveTo != null) {
+        // A press held past the long-press timeout opens the menu; lifting then doesn't unfollow.
+        LaunchedEffect(interaction) {
+            interaction.interactions.collectLatest { i ->
+                if (i is PressInteraction.Press) {
+                    longPressed = false
+                    delay(longPressMs)
+                    longPressed = true
+                    haptics.tap()
+                    menu = true
+                }
+            }
+        }
+    }
+    val moveLabel = when (moveTo) {
+        FollowKinds.Group.PEOPLE_TEAMS -> stringResource(R.string.settings_move_to_people_teams)
+        FollowKinds.Group.TOPICS -> stringResource(R.string.settings_move_to_topics)
+        null -> null
+    }
+    Box {
+        InputChip(
+            selected = true,
+            onClick = {
+                if (longPressed) {
+                    longPressed = false
+                } else {
+                    haptics.tap()
+                    topics.unfollow(source)
+                }
+            },
+            interactionSource = interaction,
+            label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            // Added from your reading (ReadingAdds): a sparkle, named for screen readers.
+            leadingIcon = if (source.fromReading != null) {
+                { Icon(Icons.Rounded.AutoAwesome, contentDescription = fromReading, modifier = Modifier.size(18.dp)) }
+            } else {
+                null
+            },
+            trailingIcon = {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.settings_topic_unfollow, name),
+                    modifier = Modifier.size(18.dp),
+                )
+            },
+            modifier = if (moveTo != null && moveLabel != null) {
+                Modifier.semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(moveLabel) {
+                            topics.move(name, moveTo)
+                            true
+                        },
+                    )
+                }
+            } else {
+                Modifier
+            },
+        )
+        if (moveTo != null && moveLabel != null) {
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(moveLabel) },
+                    leadingIcon = {
+                        Icon(if (moveTo == FollowKinds.Group.PEOPLE_TEAMS) Icons.Rounded.Person else Icons.Rounded.Sell, contentDescription = null)
+                    },
+                    onClick = {
+                        menu = false
+                        haptics.tap()
+                        topics.move(name, moveTo)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.settings_topic_unfollow, name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null) },
+                    onClick = {
+                        menu = false
+                        haptics.tap()
+                        topics.unfollow(source)
+                    },
+                )
+            }
+        }
+    }
+}
+
 /** The key to the sparkle on topics added from your reading, shown while one is. */
 @Composable
-private fun FromReadingNote(topics: TopicActions) {
-    if (topics.chips.following.none { it.fromReading != null }) return
+private fun FromReadingNote(chips: List<FeedSource>) {
+    if (chips.none { it.fromReading != null }) return
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
         Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(

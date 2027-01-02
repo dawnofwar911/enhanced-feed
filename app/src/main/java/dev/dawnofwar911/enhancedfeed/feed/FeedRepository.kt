@@ -684,6 +684,8 @@ class FeedRepository private constructor(private val context: Context) {
             )
             // From your reading (ReadingAdds): only after a refresh, never on its own.
             if (fetched.isNotEmpty()) scope.launch(Dispatchers.IO) { ReadingAddsRunner.afterRefresh(context, store) }
+            // What kind each followed topic is (FollowKinds): looked up once per name, then kept.
+            if (fetched.isNotEmpty()) scope.launch(Dispatchers.IO) { FollowKindsRunner.run(context, store) }
         }
     }
 

@@ -31,6 +31,17 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   - **Add from your reading** moved to Interests & learning. **Your interests** lists only what the
     feed learned, each with Follow, and Less, Mute and Reset in its menu.
   - **Reset all learning keeps your follows and mutes**, and backups now include them.
+- **People and teams you follow as topics move to People & teams.** Topics, people & teams now
+  has two sections, **Topics** and **People & teams** (was "People, teams & places"). A topic that
+  is really a person or a sports team (a club, a national team, an F1 or Formula E team), such as a
+  football club you added as a Google News search, moves to People & teams by itself; companies,
+  brands, products and places stay under Topics. The app works it out from the stories it has
+  already read and from Wikidata (free, no account; each name is looked up once, on Wi-Fi or very
+  sparingly on mobile data, and the answer is kept). Long-press a chip to move it yourself ("Move to
+  People & teams" / "Move to Topics"); your choice always wins and is in backups. Nothing changes in
+  what is fetched: every chip keeps its Google News search. A person or team (and a company) is
+  also followed by name, so the feed and the match-report filter know it. Developer options shows
+  how each topic was sorted and why.
 - **Top stories stay, in the card and in the feed, and never twice.** On Automatic the Top stories
   card no longer hides once the feed knows you: it stays as a compact card of 3 headlines a little
   further down (installs set to Automatic get it back; Always show and Off, including Off from the

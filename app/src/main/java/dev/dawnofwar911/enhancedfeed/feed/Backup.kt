@@ -79,6 +79,8 @@ object Backup {
         Key(FILE_FEED, "temperature_unit", Type.STRING),
         Key(FILE_FEED, "muted_words", Type.STRING),
         Key(FILE_FEED, "match_reports_followed_only", Type.BOOL),
+        // Your "Move to Topics / People & teams" corrections (FollowKinds); Wikidata's answers are looked up again.
+        Key(FILE_FEED, "follow_kind_overrides", Type.STRING),
         Key(FILE_PREFS, "pref_glassBlurEnabled", Type.BOOL),
         Key(FILE_PREFS, "pref_glassBlurStyle", Type.STRING),
         Key(FILE_PREFS, "pref_glassBlurRadius", Type.INT),

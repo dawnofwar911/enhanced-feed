@@ -323,6 +323,18 @@ the product. Enhanced Feed does it on the phone:
   `related_graph` and `related_hunt` stay on the phone: not in backups, the debug report shows only
   their length, and Reset all learning clears them.
 
+### Follow kinds
+
+Topics you follow are free-text Google News searches; `FollowKinds` (docs/SETTINGS.md, "Topics,
+people & teams: follow kinds") works out which are a person, a sports team, a company, a product or
+a place, from your own choice, then Wikidata (looked up once per name, kept), then the learning (a
+name it has read in stories as an entity; it records that something is a name, not its kind, so on
+its own it can't say person or team). For the learning this means a followed person, team or
+company is pinned as an entity too (its name's entity keys, labelled with the topic), so stories
+naming it rank as a follow even when they didn't come from its search, and the match-report filter
+matches it by name. Places, products and plain topics stay topic follows only. Its Wikidata cache
+(`follow_kinds`) stays on the phone; Reset all learning keeps it (it describes names, not you).
+
 **Same-day adaptation.** The short-term layer (3-day half-life) is what makes a new interest show
 the same day: reading something new properly two or three times today (open plus a full read, about
 +0.11 to its topic each time, a name's tokens likewise) lifts it by roughly ×1.5, which in a feed

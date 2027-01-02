@@ -98,9 +98,36 @@ object FollowsAndMutes {
     /** Outlets you follow (a boost for their Google News stories), shown in Publications. */
     fun followedOutlets(model: InterestModel): List<Followed> = pinned(model, InterestKeys.Kind.PUBLISHER)
 
-    /** How many topics you follow: topic sources that are on plus [followedTopicsWithoutSource]. */
-    fun topicCount(model: InterestModel, sources: List<FeedSource>): Int =
-        sources.count { it.kind == FeedSource.Kind.GOOGLE_NEWS && it.enabled } + followedTopicsWithoutSource(model, sources).size
+    /**
+     * Each topic you follow (a Google News topic that is on, by its search) with what kind it is
+     * ([FollowKinds.classify]): the People & teams ones are shown there, the rest under Topics.
+     */
+    fun topicKinds(
+        model: InterestModel,
+        sources: List<FeedSource>,
+        cache: FollowKinds.Cache,
+        overrides: Map<String, FollowKinds.Group>,
+    ): List<FollowKinds.Classification> =
+        sources.filter { it.kind == FeedSource.Kind.GOOGLE_NEWS && it.enabled }.map { s ->
+            val name = s.query ?: s.title
+            FollowKinds.classify(name, cache, overrides, FollowKinds.learnedName(name, model))
+        }
+
+    /** The topics (their searches, lower case) shown under People & teams. */
+    fun peopleTopics(kinds: List<FollowKinds.Classification>): Set<String> =
+        kinds.filter { it.group == FollowKinds.Group.PEOPLE_TEAMS }.mapTo(HashSet()) { it.name.trim().lowercase() }
+
+    /**
+     * How many topics you follow: topic sources that are on plus [followedTopicsWithoutSource],
+     * leaving out the [peopleTopics] (counted by [peopleCount]).
+     */
+    fun topicCount(model: InterestModel, sources: List<FeedSource>, peopleTopics: Set<String> = emptySet()): Int =
+        sources.count { it.kind == FeedSource.Kind.GOOGLE_NEWS && it.enabled && (it.query ?: it.title).trim().lowercase() !in peopleTopics } +
+            followedTopicsWithoutSource(model, sources).size
+
+    /** How many people and teams you follow: [followedPeople] plus the topics shown among them ([peopleTopics]). */
+    fun peopleCount(model: InterestModel, sources: List<FeedSource>, peopleTopics: Set<String> = emptySet()): Int =
+        followedPeople(model, sources).size + peopleTopics.size
 
     /** Everything you follow, for Interests & learning's "Your follows and mutes". */
     fun followedCount(model: InterestModel, sources: List<FeedSource>): Int =

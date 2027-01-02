@@ -187,7 +187,7 @@
     <string name="settings_search_results">Ergebnisse</string>
     <string name="settings_your_feed_following">Was du verfolgst</string>
     <string name="settings_your_feed_saved">Gespeichert</string>
-    <string name="settings_topics_note">Tippe auf ein Thema, um ihm nicht mehr zu folgen. Integrierte Themen kehren zu den Vorschlägen zurück; ein selbst eingegebenes Thema wird entfernt.</string>
+    <string name="settings_topics_note">Tippe auf ein Thema, um ihm nicht mehr zu folgen. Integrierte Themen kehren zu den Vorschlägen zurück; ein selbst eingegebenes Thema wird entfernt. Halte ein Thema gedrückt, um es zwischen Themen und Personen &amp; Teams zu verschieben.</string>
     <string name="settings_new_badge">Neu</string>
     <string name="settings_new_count">%1$d neu</string>
     <plurals name="settings_publications_new_note">

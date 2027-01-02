@@ -26,7 +26,7 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
 enum class SettingsOption(val route: SettingsRoute, val keywords: String, val prefKeys: List<String> = emptyList()) {
     // Your feed › Topics, people & teams / Publications / Top stories / Muted / Saved stories / Match reports
     TOPICS(SettingsRoute.TOPICS, "follow following suggested chips google news topics", listOf("sources")),
-    FOLLOWED_PEOPLE(SettingsRoute.TOPICS, "people teams places players clubs names follow following unfollow", listOf("learning_v2")),
+    FOLLOWED_PEOPLE(SettingsRoute.TOPICS, "people teams players clubs drivers national names follow following unfollow move", listOf("learning_v2", "follow_kind_overrides")),
     ADD_TOPIC(SettingsRoute.TOPICS, "add topic search google news"),
     TOP_STORIES(SettingsRoute.TOP_STORIES, "headlines top stories google news explore exploration discover trending", listOf("top_stories")),
     TOP_STORIES_CARD(SettingsRoute.TOP_STORIES, "headlines card top stories biggest news automatic learning compact generic", listOf("top_stories_card")),

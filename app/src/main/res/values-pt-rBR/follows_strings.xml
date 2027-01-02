@@ -29,8 +29,6 @@
     <string name="settings_muted_none">Nada silenciado. Oculte uma publicação, um tópico, um nome ou uma palavra</string>
     <string name="settings_your_feed_chose_note">Tudo aqui foi escolhido por você. O que o feed aprendeu sozinho está em Interesses e aprendizado.</string>
     <string name="settings_followed_people">Pessoas, times e lugares</string>
-    <string name="settings_followed_people_none">Siga uma pessoa, um time ou um lugar pelo menu ⋮ de qualquer notícia ou em Seus interesses.</string>
-    <string name="settings_followed_people_note">Pessoas, times e lugares que você segue. Toque em um para deixar de seguir</string>
     <string name="settings_followed_outlets">Veículos que você segue</string>
     <string name="settings_followed_outlets_note">As notícias deles vêm primeiro quando o Google News as traz. Siga um em Seus interesses.</string>
     <string name="settings_publications_muted_note">Silencie uma publicação em qualquer notícia: ⋮ › Não mostrar notícias de… A mesma lista está em Seu feed › Silenciados.</string>
@@ -60,4 +58,13 @@
         <item quantity="other">%d publicações, tópicos e nomes silenciados</item>
     </plurals>
     <string name="backup_preview_choices_added">O que você segue e silencia é somado ao seu.</string>
+    <string name="settings_topics_section">Tópicos</string>
+    <string name="settings_people_teams">Pessoas e times</string>
+    <string name="settings_people_teams_none">Siga uma pessoa ou um time pelo menu ⋮ de qualquer notícia. Pessoas e times entre seus tópicos também aparecem aqui.</string>
+    <string name="settings_people_teams_note">Pessoas e times esportivos que você segue. Toque em um para deixar de seguir.</string>
+    <string name="settings_move_to_people_teams">Mover para Pessoas e times</string>
+    <string name="settings_move_to_topics">Mover para Tópicos</string>
+    <string name="follow_kinds_heading">Tipos de tópico</string>
+    <string name="follow_kinds_title">Como seus tópicos são organizados</string>
+    <string name="follow_kinds_copied">Tipos copiados</string>
 </resources>

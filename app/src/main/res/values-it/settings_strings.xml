@@ -191,7 +191,7 @@
     <string name="settings_search_results">Risultati</string>
     <string name="settings_your_feed_following">Cosa segui</string>
     <string name="settings_your_feed_saved">Salvate</string>
-    <string name="settings_topics_note">Tocca un argomento per non seguirlo più. Gli argomenti integrati tornano tra i Suggeriti; un argomento che hai digitato viene rimosso.</string>
+    <string name="settings_topics_note">Tocca un argomento per non seguirlo più. Gli argomenti integrati tornano tra i Suggeriti; un argomento che hai digitato viene rimosso. Tieni premuto un argomento per spostarlo tra Argomenti e Persone e squadre.</string>
     <string name="settings_new_badge">Nuovo</string>
     <string name="settings_new_count">%1$d nuove</string>
     <plurals name="settings_publications_new_note">

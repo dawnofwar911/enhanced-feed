@@ -187,7 +187,7 @@
     <string name="settings_search_results">Resultaten</string>
     <string name="settings_your_feed_following">Wat je volgt</string>
     <string name="settings_your_feed_saved">Opgeslagen</string>
-    <string name="settings_topics_note">Tik op een onderwerp om het te ontvolgen. Ingebouwde onderwerpen gaan terug naar Suggesties; een onderwerp dat je zelf hebt getypt, wordt verwijderd.</string>
+    <string name="settings_topics_note">Tik op een onderwerp om het te ontvolgen. Ingebouwde onderwerpen gaan terug naar Suggesties; een onderwerp dat je zelf hebt getypt, wordt verwijderd. Houd een onderwerp ingedrukt om het tussen Onderwerpen en Mensen &amp; teams te verplaatsen.</string>
     <string name="settings_new_badge">Nieuw</string>
     <string name="settings_new_count">%1$d nieuw</string>
     <plurals name="settings_publications_new_note">

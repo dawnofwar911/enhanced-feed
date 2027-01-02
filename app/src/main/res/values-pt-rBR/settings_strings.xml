@@ -191,7 +191,7 @@
     <string name="settings_search_results">Resultados</string>
     <string name="settings_your_feed_following">O que você segue</string>
     <string name="settings_your_feed_saved">Salvas</string>
-    <string name="settings_topics_note">Toque em um tópico para deixar de segui-lo. Os tópicos integrados voltam para Sugeridos; um tópico que você digitou é removido.</string>
+    <string name="settings_topics_note">Toque em um tópico para deixar de segui-lo. Os tópicos integrados voltam para Sugeridos; um tópico que você digitou é removido. Toque e segure um tópico para movê-lo entre Tópicos e Pessoas e times.</string>
     <string name="settings_new_badge">Novo</string>
     <string name="settings_new_count">%1$d novas</string>
     <plurals name="settings_publications_new_note">
