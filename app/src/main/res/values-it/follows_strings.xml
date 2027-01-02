@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/follows_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_your_feed_hide">Cosa nascondi</string>
+    <string name="settings_topics_people_teams">Argomenti, persone e squadre</string>
+    <plurals name="settings_count_topics">
+        <item quantity="one">%d argomento</item>
+        <item quantity="many">%d argomenti</item>
+        <item quantity="other">%d argomenti</item>
+    </plurals>
+    <plurals name="settings_count_people">
+        <item quantity="one">%d persona o squadra</item>
+        <item quantity="many">%d persone e squadre</item>
+        <item quantity="other">%d persone e squadre</item>
+    </plurals>
+    <plurals name="settings_count_publications">
+        <item quantity="one">%d pubblicazione</item>
+        <item quantity="many">%d pubblicazioni</item>
+        <item quantity="other">%d pubblicazioni</item>
+    </plurals>
+    <plurals name="settings_count_words">
+        <item quantity="one">%d parola</item>
+        <item quantity="many">%d parole</item>
+        <item quantity="other">%d parole</item>
+    </plurals>
+    <string name="settings_publications_on_muted">%1$d attive · %2$d silenziate</string>
+    <string name="settings_top_stories_summary_on">Attivo · scheda: %1$s</string>
+    <string name="settings_muted">Silenziati</string>
+    <string name="settings_muted_none">Niente di silenziato. Nascondi una pubblicazione, un argomento, un nome o una parola</string>
+    <string name="settings_your_feed_chose_note">Tutto ciò che è qui l’hai scelto tu. Quello che il feed ha imparato da solo è in Interessi e apprendimento.</string>
+    <string name="settings_followed_people">Persone, squadre e luoghi</string>
+    <string name="settings_followed_people_none">Segui una persona, una squadra o un luogo dal menu ⋮ di qualsiasi notizia o da I tuoi interessi.</string>
+    <string name="settings_followed_people_note">Persone, squadre e luoghi che segui. Tocca per smettere di seguire</string>
+    <string name="settings_followed_outlets">Testate che segui</string>
+    <string name="settings_followed_outlets_note">Le loro notizie vengono prima quando Google News le porta. Seguine una da I tuoi interessi.</string>
+    <string name="settings_publications_muted_note">Silenzia una pubblicazione da qualsiasi notizia: ⋮ › Non mostrare notizie da… Lo stesso elenco è in Il tuo feed › Silenziati.</string>
+    <string name="settings_publications_muted_none">Nessuna pubblicazione silenziata</string>
+    <string name="settings_muted_intro">Nascosti dal tuo feed finché non li riattivi. Silenzia dal menu ⋮ di qualsiasi notizia o aggiungi una parola qui sotto.</string>
+    <string name="settings_muted_words_heading">Parole e frasi</string>
+    <string name="settings_muted_from_story">Silenziato da una notizia</string>
+    <string name="settings_muted_everywhere">Nascosto ovunque, anche in Google News</string>
+    <string name="settings_mute_word_add">Silenzia una parola o frase</string>
+    <string name="settings_mute_word_add_summary">Per un giorno, una settimana o per sempre</string>
+    <string name="settings_follows_and_mutes">Cosa segui e silenzi</string>
+    <string name="settings_follows_and_mutes_summary">%1$d seguiti · %2$d silenziati · in Il tuo feed</string>
+    <string name="settings_follows_and_mutes_search">Cosa segui e silenzi è in Il tuo feed</string>
+    <string name="settings_learned_strongest">più forti: %1$s</string>
+    <string name="feed_interests_intro_learned">Quello che il feed ha capito da ciò che leggi, solo su questo telefono. Segui lo porta in Il tuo feed; Meno lo riduce; Silenzia lo nasconde. Un interesse che smetti di leggere svanisce in qualche settimana.</string>
+    <string name="feed_interest_less_action">Meno</string>
+    <string name="settings_reset_keeps_description">Dimentica tutto ciò che è stato imparato e mostra di nuovo le notizie nascoste. Cosa segui e silenzi resta.</string>
+    <string name="feed_reset_learning_keeps_confirm">Dimenticare tutto ciò che il feed ha imparato e mostrare di nuovo le notizie nascoste? Cosa segui e silenzi resta.</string>
+    <plurals name="backup_preview_follows">
+        <item quantity="one">%d elemento seguito</item>
+        <item quantity="many">%d elementi seguiti</item>
+        <item quantity="other">%d elementi seguiti</item>
+    </plurals>
+    <plurals name="backup_preview_mutes">
+        <item quantity="one">%d pubblicazione, argomento o nome silenziato</item>
+        <item quantity="many">%d pubblicazioni, argomenti e nomi silenziati</item>
+        <item quantity="other">%d pubblicazioni, argomenti e nomi silenziati</item>
+    </plurals>
+    <string name="backup_preview_choices_added">Cosa segui e silenzi viene aggiunto ai tuoi.</string>
+</resources>

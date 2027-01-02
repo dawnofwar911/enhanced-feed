@@ -17,6 +17,7 @@
 package dev.dawnofwar911.enhancedfeed.feed
 
 import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballTeams
+import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -31,12 +32,14 @@ import org.json.JSONObject
  *   "settings": { "fold_feed": { "text_size": "large", ... }, "feed_prefs": { ... }, ... },
  *   "sources": [ FeedSource ... ],            // topics (Google News) and publications (RSS/Atom)
  *   "footballTeams": [ team ... ],            // GlanceFootballTeams' stored form
- *   "savedStories": { "content": "full" | "links", "items": [ ... ] }
+ *   "savedStories": { "content": "full" | "links", "items": [ ... ] },
+ *   "choices": [ { "key": "t:formula 1", "label": "Formula 1", "state": "follow" | "mute", "story": true } ]
  * }
  * ```
  * Only the settings in [SETTINGS] are written or read back, each with its type, so a backup never
- * carries a secret, a location, the learning, caches or the update state, and a hand-edited file
- * can't set anything else. A newer [VERSION] than this app knows is refused rather than guessed at;
+ * carries a secret, a location, the learned scores, caches or the update state, and a hand-edited
+ * file can't set anything else. Your follows and mutes are choices, not learning, so they go in
+ * [Content.choices] (muted words are a setting); restoring adds them to what is there. A newer [VERSION] than this app knows is refused rather than guessed at;
  * an older one is read with today's rules (fields it lacks are left as they are).
  */
 object Backup {
@@ -98,7 +101,29 @@ object Backup {
         val saved: List<SavedStory>,
         /** Saved stories as links only (no title, source or picture). */
         val savedLinksOnly: Boolean = false,
+        /** Follows and mutes (topics, people, outlets, sites); null when the file has none. */
+        val choices: List<Choice>? = null,
     )
+
+    /** One follow or mute: an interest key ([InterestKeys]), its name, and whether it was muted from a story. */
+    data class Choice(val key: String, val label: String, val follow: Boolean, val fromStory: Boolean = false)
+
+    private val CHOICE_PREFIXES = listOf(InterestKeys.TOPIC, InterestKeys.ENTITY, InterestKeys.PUBLISHER, InterestKeys.SITE, InterestKeys.SOURCE)
+    private val CONTROL = Regex("[\\t\\r\\n]+")
+    private const val MAX_CHOICES = 2_000
+
+    /** A choice read from a file: a known kind of key, cleaned, with a sane name, or null. */
+    private fun choiceFrom(o: JSONObject): Choice? {
+        val key = CONTROL.replace(o.optString("key"), " ").trim().take(200)
+        if (CHOICE_PREFIXES.none { key.startsWith(it) } || key.length <= 2) return null
+        val follow = when (o.optString("state")) {
+            "follow" -> true
+            "mute" -> false
+            else -> return null
+        }
+        val label = CONTROL.replace(o.optString("label"), " ").trim().take(120)
+        return Choice(key, label, follow, fromStory = !follow && o.optBoolean("story"))
+    }
 
     data class Meta(val versionName: String, val versionCode: Int, val exportedAt: Long)
 
@@ -120,6 +145,8 @@ object Backup {
         val savedLinksOnly: Boolean,
         val appVersion: String,
         val exportedAt: Long,
+        val follows: Int = 0,
+        val mutes: Int = 0,
     )
 
     /** Only the whitelisted settings, each of its declared type; anything else is dropped. */
@@ -168,6 +195,17 @@ object Backup {
             .put("sources", JSONArray().apply { content.sources.orEmpty().distinctBy { it.id }.forEach { put(it.toJson()) } })
             .put("footballTeams", JSONArray(GlanceFootballTeams.encode(content.footballTeams.orEmpty())))
             .put("savedStories", JSONObject().put("content", if (content.savedLinksOnly) "links" else "full").put("items", saved))
+            .put(
+                "choices",
+                JSONArray().apply {
+                    content.choices.orEmpty().distinctBy { it.key }.forEach { c ->
+                        put(
+                            JSONObject().put("key", c.key).put("label", c.label).put("state", if (c.follow) "follow" else "mute")
+                                .apply { if (!c.follow && c.fromStory) put("story", true) },
+                        )
+                    }
+                },
+            )
             .toString(2)
     }
 
@@ -205,9 +243,13 @@ object Backup {
             (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let(::savedFrom) }
         }.orEmpty()
 
+        val choices = o.optJSONArray("choices")?.let { a ->
+            (0 until minOf(a.length(), MAX_CHOICES)).mapNotNull { i -> a.optJSONObject(i)?.let(::choiceFrom) }.distinctBy { it.key }
+        }?.takeIf { it.isNotEmpty() }
+
         val app = o.optJSONObject("app")
         val meta = Meta(app?.optString("versionName").orEmpty(), app?.optInt("versionCode", 0) ?: 0, o.optLong("exportedAt", 0L))
-        return Parsed.Ok(Content(settings, sources, teams, SavedStories.decode(SavedStories.encode(saved)), linksOnly), meta, version, total - kept)
+        return Parsed.Ok(Content(settings, sources, teams, SavedStories.decode(SavedStories.encode(saved)), linksOnly, choices), meta, version, total - kept)
     }
 
     /** A saved story from a backup: full details, or a link alone (its title is then the link). */
@@ -227,6 +269,8 @@ object Backup {
         savedLinksOnly = parsed.content.savedLinksOnly,
         appVersion = parsed.meta.versionName,
         exportedAt = parsed.meta.exportedAt,
+        follows = parsed.content.choices.orEmpty().count { it.follow },
+        mutes = parsed.content.choices.orEmpty().count { !it.follow },
     )
 
     /**

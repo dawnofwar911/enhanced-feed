@@ -18,18 +18,21 @@ package dev.dawnofwar911.enhancedfeed.ui.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -45,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -54,33 +58,32 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.feed.FollowsAndMutes
+import dev.dawnofwar911.enhancedfeed.feed.MuteWords
 import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
 import dev.dawnofwar911.enhancedfeed.learning.InterestModel
 import kotlin.math.abs
 
 /**
- * Feed learning v2: "Your interests" (docs/LEARNING.md). Everything the feed has learned, on this
- * phone only, strongest first, each with a strength bar and follow, mute and reset; muted
- * publishers, topics and entities are in its Muted group. "Fresh start" and "Reset all learning"
- * are on [InterestsLearningSettings], the page above it.
+ * Feed learning v2: "Your interests" (docs/LEARNING.md). What the feed worked out by itself, on this
+ * phone only, strongest first, each with a strength bar: Follow promotes one into Your feed (a
+ * topic becomes one of your topics; a person, team, place or outlet is followed there), and the
+ * menu has Less, Mute and Reset. Follows and mutes live in Your feed, so they aren't listed here
+ * ([FollowsAndMutes]). "Fresh start" and "Reset all learning" are on [InterestsLearningSettings].
  */
 @Composable
 fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val store = remember { FeedStore.get(context.applicationContext) }
     val model by store.interests.collectAsState()
+    val sources by store.sources.collectAsState()
     val now = remember(model) { System.currentTimeMillis() }
-    val rows = remember(model, now) { model.overview(now) }
-    val shown = rows.filter { it.kind == InterestKeys.Kind.TOPIC || it.kind == InterestKeys.Kind.ENTITY || it.kind == InterestKeys.Kind.PUBLISHER }
-    val following = shown.filter { it.pinned }
-    val muted = rows.filter { it.muted }
-    fun group(kind: InterestKeys.Kind) = shown.filter { it.kind == kind && !it.pinned && !it.muted }.take(MAX_ROWS)
+    val rows = remember(model, sources, now) { FollowsAndMutes.learned(model, sources, now) }
+    fun group(kind: InterestKeys.Kind) = rows.filter { it.kind == kind }.take(MAX_ROWS)
     val groups = listOf(
-        R.string.feed_interests_following to following,
         R.string.feed_interests_entities to group(InterestKeys.Kind.ENTITY),
         R.string.feed_interests_topics to group(InterestKeys.Kind.TOPIC),
         R.string.feed_interests_outlets to group(InterestKeys.Kind.PUBLISHER),
-        R.string.feed_interests_muted to muted,
     ).filter { it.second.isNotEmpty() }
 
     PreferenceScaffold(
@@ -90,7 +93,7 @@ fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     ) { padding ->
         PreferenceLazyColumn(padding) {
             item {
-                WarningPreference(text = stringResource(R.string.feed_interests_intro), info = true, modifier = CARD)
+                WarningPreference(text = stringResource(R.string.feed_interests_intro_learned), info = true, modifier = CARD)
             }
             if (groups.isEmpty()) {
                 item {
@@ -106,8 +109,12 @@ fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 ) { _, row ->
                     InterestRow(
                         row = row,
-                        onPin = { on -> store.learn { m -> row.keys.fold(m) { acc, k -> acc.pin(k, on, System.currentTimeMillis()) } } },
-                        onMute = { on -> store.learn { m -> row.keys.fold(m) { acc, k -> acc.mute(k, on, System.currentTimeMillis()) } } },
+                        canFollow = FollowsAndMutes.canFollow(row, sources),
+                        onFollow = {
+                            if (row.kind == InterestKeys.Kind.TOPIC) store.followTopic(row.label) else store.followKeys(row.keys, row.label, on = true)
+                        },
+                        onLess = { store.learn { m -> m.less(row.keys, row.label, System.currentTimeMillis()) } },
+                        onMute = { store.muteKeys(row.keys, row.label) },
                         onReset = { store.learn { m -> row.keys.fold(m) { acc, k -> acc.reset(k) } } },
                     )
                 }
@@ -117,37 +124,57 @@ fun InterestsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * Settings > Interests & learning: what the feed has learned ("Your interests"), how "Why this
- * story?" explains a story, and starting over (Fresh start keeps the last 7 days; Reset forgets
- * everything, including hidden and liked stories). Before, Reset sat both here and in Your
- * interests, and muted publishers were listed twice; each is in one place now.
+ * Settings > Interests & learning: what the feed worked out by itself. A link to Your follows and
+ * mutes (they are choices, so they live in Your feed), Your interests, Add from your reading (moved
+ * here from Topics: it's learning behaviour), how "Why this story?" explains a story, and starting
+ * over (Fresh start keeps the last 7 days; Reset forgets everything learned, but keeps your
+ * follows and mutes).
  */
 @Composable
 fun InterestsLearningSettings(navigator: SettingsNavigator) {
     val context = LocalContext.current
     val store = remember { FeedStore.get(context.applicationContext) }
     val model by store.interests.collectAsState()
-    val rows = remember(model) { model.overview(System.currentTimeMillis()) }
-    val learned = rows.count { !it.muted }
-    val following = rows.count { it.pinned }
-    val muted = rows.count { it.muted }
+    val sources by store.sources.collectAsState()
+    val words by store.mutedWords.collectAsState()
+    val autoAdd by store.autoAdd.collectAsState()
+    val rows = remember(model, sources) { FollowsAndMutes.learned(model, sources, System.currentTimeMillis()) }
+    val strongest = remember(rows) { FollowsAndMutes.strongest(rows) }
+    val followed = remember(model, sources) { FollowsAndMutes.followedCount(model, sources) }
+    val muted = remember(model, words) { FollowsAndMutes.mutedCount(model, MuteWords.active(words, System.currentTimeMillis()).size) }
     var confirmFresh by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
 
     PreferenceLayout(label = stringResource(R.string.settings_interests_learning), onBack = navigator.back) {
+        PreferenceGroup {
+            PagePreference(
+                label = stringResource(R.string.settings_follows_and_mutes),
+                summary = stringResource(R.string.settings_follows_and_mutes_summary, followed, muted),
+                icon = Icons.Rounded.SwapHoriz,
+                onClick = { navigator.open(SettingsRoute.YOUR_FEED) },
+                modifier = Modifier.searchTarget(SettingsOption.FOLLOWS_AND_MUTES),
+            )
+        }
         PreferenceGroup(heading = stringResource(R.string.settings_learned_heading)) {
             ClickablePreference(
                 label = stringResource(R.string.feed_your_interests),
                 subtitle = if (rows.isEmpty()) {
                     stringResource(R.string.settings_interests_summary_empty)
                 } else {
-                    pluralStringResource(R.plurals.settings_learned_count, learned, learned) + " · " +
-                        pluralStringResource(R.plurals.settings_following_count, following, following) + " · " +
-                        pluralStringResource(R.plurals.settings_muted_count, muted, muted)
+                    pluralStringResource(R.plurals.settings_learned_count, rows.size, rows.size) +
+                        if (strongest.isEmpty()) "" else " · " + stringResource(R.string.settings_learned_strongest, strongest.joinToString(", "))
                 },
                 icon = Icons.Rounded.Favorite,
                 onClick = { navigator.open(SettingsRoute.YOUR_INTERESTS) },
                 modifier = Modifier.searchTarget(SettingsOption.YOUR_INTERESTS),
+            )
+            SwitchPreference(
+                checked = autoAdd,
+                onCheckedChange = { store.setAutoAdd(it) },
+                label = stringResource(R.string.reading_auto_add),
+                description = stringResource(R.string.reading_auto_add_description),
+                icon = Icons.Rounded.AutoAwesome,
+                modifier = Modifier.searchTarget(SettingsOption.READING_AUTO_ADD),
             )
             PreferenceTemplate(
                 modifier = Modifier.searchTarget(SettingsOption.WHY_THIS_STORY),
@@ -166,7 +193,7 @@ fun InterestsLearningSettings(navigator: SettingsNavigator) {
             )
             ClickablePreference(
                 label = stringResource(R.string.feed_reset_all_learning),
-                subtitle = stringResource(R.string.settings_reset_all_description),
+                subtitle = stringResource(R.string.settings_reset_keeps_description),
                 icon = Icons.Rounded.RestartAlt,
                 onClick = { confirmReset = true },
                 modifier = Modifier.searchTarget(SettingsOption.RESET_LEARNING),
@@ -192,7 +219,7 @@ fun InterestsLearningSettings(navigator: SettingsNavigator) {
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            text = { Text(stringResource(R.string.fold_feed_reset_learning_confirm)) },
+            text = { Text(stringResource(R.string.feed_reset_learning_keeps_confirm)) },
             confirmButton = {
                 TextButton(onClick = {
                     store.resetLearning()
@@ -214,14 +241,14 @@ private val CARD = Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(
 @Composable
 private fun InterestRow(
     row: InterestModel.Row,
-    onPin: (Boolean) -> Unit,
-    onMute: (Boolean) -> Unit,
+    canFollow: Boolean,
+    onFollow: () -> Unit,
+    onLess: () -> Unit,
+    onMute: () -> Unit,
     onReset: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val state = when {
-        row.muted -> stringResource(R.string.feed_interest_muted)
-        row.pinned -> stringResource(R.string.feed_interest_following)
         row.score < 0 -> stringResource(R.string.feed_interest_less)
         row.recent -> stringResource(R.string.feed_interest_growing)
         else -> stringResource(R.string.feed_interest_long_term)
@@ -231,50 +258,46 @@ private fun InterestRow(
         description = {
             Column(Modifier.fillMaxWidth()) {
                 Text(state, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!row.muted) {
-                    LinearProgressIndicator(
-                        progress = { abs(row.strength).toFloat().coerceIn(0.03f, 1f) },
-                        color = if (row.score < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    )
-                }
+                LinearProgressIndicator(
+                    progress = { abs(row.strength).toFloat().coerceIn(0.03f, 1f) },
+                    color = if (row.score < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
             }
         },
-        startWidget = if (row.pinned) {
-            { Icon(Icons.Rounded.PushPin, contentDescription = null, modifier = Modifier.size(20.dp)) }
-        } else {
-            null
-        },
         endWidget = {
-            Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.fold_feed_more_options))
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(if (row.pinned) R.string.feed_interest_unfollow else R.string.feed_interest_follow)) },
-                        leadingIcon = { Icon(Icons.Rounded.PushPin, null) },
-                        onClick = {
-                            menu = false
-                            onPin(!row.pinned)
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(if (row.muted) R.string.fold_feed_unmute else R.string.feed_interest_mute)) },
-                        leadingIcon = { Icon(Icons.Rounded.Block, null) },
-                        onClick = {
-                            menu = false
-                            onMute(!row.muted)
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.feed_interest_reset)) },
-                        leadingIcon = { Icon(Icons.Rounded.Refresh, null) },
-                        onClick = {
-                            menu = false
-                            onReset()
-                        },
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (canFollow) TextButton(onClick = onFollow) { Text(stringResource(R.string.feed_interest_follow)) }
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.fold_feed_more_options))
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.feed_interest_less_action)) },
+                            leadingIcon = { Icon(Icons.Rounded.ThumbDown, null) },
+                            onClick = {
+                                menu = false
+                                onLess()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.feed_interest_mute)) },
+                            leadingIcon = { Icon(Icons.Rounded.Block, null) },
+                            onClick = {
+                                menu = false
+                                onMute()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.feed_interest_reset)) },
+                            leadingIcon = { Icon(Icons.Rounded.Refresh, null) },
+                            onClick = {
+                                menu = false
+                                onReset()
+                            },
+                        )
+                    }
                 }
             }
         },

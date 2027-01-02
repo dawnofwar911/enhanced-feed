@@ -8,6 +8,23 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### New
+- **Your feed is what you chose; Interests & learning is what the feed worked out.** Every follow
+  and mute now lives in Settings › Your feed, and Interests & learning links to them ("Your follows
+  and mutes"). Nothing you followed or muted is lost: it shows in the new places.
+  - **"Don't show stories from X" hides the site everywhere**, wherever the story came from: its
+    Google News stories go too, and its publication is switched off if you have it. It's listed as
+    "Muted from a story". Before, a Google News outlet muted this way only showed deep in Your
+    interests.
+  - **New Your feed › Muted**: muted publications, topics, people, teams and places, and muted
+    words in one list, each with Unmute, plus "Mute a word or phrase". Publications has a **Muted**
+    group (the same list) and says "6 on · 1 muted".
+  - **Topics is now Topics, people & teams**, with the people, teams and places you follow as
+    chips. Following a topic from a card adds it to your topics, and the other way round.
+  - **New Your feed › Top stories** page for Top stories, the Top stories card and Top stories in
+    your feed.
+  - **Add from your reading** moved to Interests & learning. **Your interests** lists only what the
+    feed learned, each with Follow, and Less, Mute and Reset in its menu.
+  - **Reset all learning keeps your follows and mutes**, and backups now include them.
 - **Top stories stay, in the card and in the feed, and never twice.** On Automatic the Top stories
   card no longer hides once the feed knows you: it stays as a compact card of 3 headlines a little
   further down (installs set to Automatic get it back; Always show and Off, including Off from the

@@ -28,6 +28,8 @@ data class StoryKeys(
     val entities: List<Entity> = emptyList(),
     /** The source's name ("BBC News · Science"), for labels; the topic when unknown. */
     val sourceLabel: String? = null,
+    /** The outlet's website host ("example.com"), when known: only checked for a mute ([siteKey]). */
+    val site: String? = null,
 ) {
     /** One entity phrase: its normalised tokens and how the headline wrote it. */
     data class Entity(val tokens: Set<String>, val label: String)
@@ -35,6 +37,9 @@ data class StoryKeys(
     val topicKey: String get() = InterestKeys.topic(topic)
     val sourceKey: String get() = InterestKeys.source(sourceId)
     val publisherKey: String get() = InterestKeys.publisher(publisher)
+
+    /** The website's key, muted by "Don't show stories from X"; never learned, so not in [allKeys]. */
+    val siteKey: String? get() = site?.takeIf { it.isNotBlank() }?.let { InterestKeys.site(it) }
 
     /** Every key this story touches. */
     fun allKeys(): List<String> =

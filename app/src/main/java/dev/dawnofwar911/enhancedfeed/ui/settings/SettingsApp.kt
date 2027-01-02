@@ -351,6 +351,8 @@ private fun SettingsPage(route: SettingsRoute, navigator: SettingsNavigator) {
         SettingsRoute.YOUR_FEED -> YourFeedSettings(navigator)
         SettingsRoute.TOPICS -> TopicsSettings(navigator)
         SettingsRoute.PUBLICATIONS -> PublicationsSettings(navigator)
+        SettingsRoute.TOP_STORIES -> TopStoriesSettings(navigator)
+        SettingsRoute.MUTED -> MutedSettings(navigator)
         SettingsRoute.SAVED -> SavedStoriesScreen(navigator)
         SettingsRoute.MUTED_WORDS -> MutedWordsSettings(navigator)
         SettingsRoute.INTERESTS -> InterestsLearningSettings(navigator)

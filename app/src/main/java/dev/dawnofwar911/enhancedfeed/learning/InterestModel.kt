@@ -69,6 +69,7 @@ data class InterestModel(
 
     private fun anyMuted(story: StoryKeys): Boolean =
         isMuted(story.topicKey) || isMuted(story.sourceKey) || isMuted(story.publisherKey) ||
+            story.siteKey?.let { isMuted(it) } == true ||
             story.entities.any { e -> e.tokens.any { isMuted(InterestKeys.entity(it)) } }
 
     /**
@@ -194,13 +195,46 @@ data class InterestModel(
 
     /** Follow (pin) or unfollow; following unmutes. */
     fun pin(key: String, on: Boolean, now: Long, label: String? = null): InterestModel =
-        edit(key, label, now) { it.copy(pinned = on, muted = if (on) false else it.muted) }
+        edit(key, label, now) { it.copy(pinned = on, muted = if (on) false else it.muted, fromStory = if (on) false else it.fromStory) }
 
-    /** Mute or unmute; muting unpins. Unmuting a key with nothing else learned forgets it. */
-    fun mute(key: String, on: Boolean, now: Long, label: String? = null): InterestModel {
-        val next = edit(key, label, now) { it.copy(muted = on, pinned = if (on) false else it.pinned) }
+    /**
+     * Mute or unmute; muting unpins. [fromStory]: muted from a story's menu ("Muted from a story" in
+     * Your feed › Muted); a later mute from elsewhere keeps that mark. Unmuting clears it, and a key
+     * with nothing else learned is forgotten.
+     */
+    fun mute(key: String, on: Boolean, now: Long, label: String? = null, fromStory: Boolean = false): InterestModel {
+        val next = edit(key, label, now) {
+            it.copy(
+                muted = on,
+                pinned = if (on) false else it.pinned,
+                fromStory = on && (fromStory || (it.muted && it.fromStory)),
+            )
+        }
         val i = next.interests[key]
         return if (!on && i != null && !i.pinned && i.short == 0.0 && i.long == 0.0) next.reset(key) else next
+    }
+
+    /**
+     * "Less" from Your interests: turns [keys] down as "Less like this" would (a name's tokens share
+     * the entity amount), labelled [label].
+     */
+    fun less(keys: List<String>, label: String, now: Long): InterestModel {
+        val names = keys.count { InterestKeys.kind(it) == InterestKeys.Kind.ENTITY }.coerceAtLeast(1)
+        val deltas = keys.associateWith { if (InterestKeys.kind(it) == InterestKeys.Kind.ENTITY) Signal.LESS.entity / names else Signal.LESS.topic }
+        return nudge(deltas, keys.associateWith { label }, now)
+    }
+
+    /**
+     * "Reset all learning": everything learned goes, but your follows and mutes are choices, not
+     * learning, so they stay (at neutral, with their labels and "muted from a story" marks).
+     */
+    fun keepChoices(now: Long): InterestModel {
+        val map = LinkedHashMap<String, Interest>()
+        for ((key, i) in interests) {
+            if (!i.pinned && !i.muted) continue
+            map[key] = Interest(at = now, label = i.label, pinned = i.pinned, muted = i.muted, fromStory = i.fromStory)
+        }
+        return InterestModel(map)
     }
 
     /** Forgets one interest, its pin and mute included. */
@@ -336,6 +370,8 @@ data class Interest(
     val muted: Boolean = false,
     /** How many signals moved it. */
     val touches: Int = 0,
+    /** Muted from a story's menu (shown as "Muted from a story"). */
+    val fromStory: Boolean = false,
 ) {
     fun shortAt(now: Long) = InterestModel.decay(short, now - at, InterestModel.SHORT_HALF_LIFE_MS)
 
@@ -353,14 +389,18 @@ data class Interest(
     fun faded(now: Long) = abs(shortAt(now)) < InterestModel.FADED_LOG && abs(longAt(now)) < InterestModel.FADED_LOG
 }
 
-/** The interest keys: v1's "t:" / "s:" / "p:" (FeedStore) plus "e:" for entity tokens. */
+/**
+ * The interest keys: v1's "t:" / "s:" / "p:" (FeedStore) plus "e:" for entity tokens and "w:" for a
+ * website (its host, only ever muted: "Don't show stories from X" hides the site everywhere).
+ */
 object InterestKeys {
     const val TOPIC = "t:"
     const val SOURCE = "s:"
     const val PUBLISHER = "p:"
     const val ENTITY = "e:"
+    const val SITE = "w:"
 
-    enum class Kind { TOPIC, ENTITY, PUBLISHER, SOURCE, OTHER }
+    enum class Kind { TOPIC, ENTITY, PUBLISHER, SOURCE, SITE, OTHER }
 
     private val CONTROL = Regex("[\\t\\r\\n]+")
 
@@ -370,12 +410,14 @@ object InterestKeys {
     fun source(sourceId: String) = SOURCE + clean(sourceId)
     fun publisher(publisher: String) = PUBLISHER + clean(publisher).lowercase()
     fun entity(token: String) = ENTITY + clean(token).lowercase()
+    fun site(host: String) = SITE + clean(host).lowercase().removePrefix("www.")
 
     fun kind(key: String): Kind = when {
         key.startsWith(TOPIC) -> Kind.TOPIC
         key.startsWith(ENTITY) -> Kind.ENTITY
         key.startsWith(PUBLISHER) -> Kind.PUBLISHER
         key.startsWith(SOURCE) -> Kind.SOURCE
+        key.startsWith(SITE) -> Kind.SITE
         else -> Kind.OTHER
     }
 

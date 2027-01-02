@@ -23,16 +23,6 @@
         <item quantity="many">%1$d intérêts appris</item>
         <item quantity="other">%1$d intérêts appris</item>
     </plurals>
-    <plurals name="settings_following_count">
-        <item quantity="one">%1$d suivi</item>
-        <item quantity="many">%1$d suivis</item>
-        <item quantity="other">%1$d suivis</item>
-    </plurals>
-    <plurals name="settings_muted_count">
-        <item quantity="one">%1$d masqué</item>
-        <item quantity="many">%1$d masqués</item>
-        <item quantity="other">%1$d masqués</item>
-    </plurals>
     <string name="settings_interests_summary_empty">Rien d’appris pour l’instant</string>
     <string name="settings_off">Désactivé</string>
     <string name="settings_look_summary_host">Le verre suit votre lanceur</string>
@@ -50,7 +40,6 @@
     <string name="settings_publications_note">Sites d’actualités et blogs via leur flux RSS ou Atom. Désactivez-en un pour le garder pour plus tard ; retirez ceux que vous avez ajoutés.</string>
     <string name="settings_learned_heading">Ce que le fil a appris</string>
     <string name="settings_why_this_story_description">Sur n’importe quel article, ⋮ › Pourquoi cet article ? montre ce qui correspond : un sujet, une équipe, une personne ou un média que vous lisez, ou une nouveauté que le fil essaie.</string>
-    <string name="settings_reset_all_description">Oublier tous les intérêts, suivis et masquages, et réafficher les articles masqués.</string>
     <string name="settings_strip_pills">Pastilles</string>
     <string name="settings_strip_pills_note">Le bandeau au-dessus du fil n’affiche que ce qui est activé ici.</string>
     <string name="settings_strip_football">Football</string>
@@ -202,10 +191,7 @@
     <string name="settings_search_results">Résultats</string>
     <string name="settings_your_feed_following">Ce que vous suivez</string>
     <string name="settings_your_feed_saved">Enregistrés</string>
-    <string name="settings_your_feed_note">« Personnaliser » dans le fil et « Personnaliser le fil » en pied de page ouvrent cette page.</string>
-    <string name="settings_topics_summary">%1$d suivis · %2$d suggérés</string>
     <string name="settings_topics_note">Touchez un sujet pour ne plus le suivre. Les sujets intégrés retournent dans Suggestions ; un sujet que vous avez saisi est supprimé.</string>
-    <string name="settings_publications_summary">%1$d actives · ajoutez n’importe quel flux RSS ou Atom</string>
     <string name="settings_new_badge">Nouveau</string>
     <string name="settings_new_count">%1$d nouveautés</string>
     <plurals name="settings_publications_new_note">

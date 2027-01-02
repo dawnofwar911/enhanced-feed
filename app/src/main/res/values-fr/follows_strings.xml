@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/follows_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_your_feed_hide">Ce que vous masquez</string>
+    <string name="settings_topics_people_teams">Sujets, personnes et équipes</string>
+    <plurals name="settings_count_topics">
+        <item quantity="one">%d sujet</item>
+        <item quantity="many">%d sujets</item>
+        <item quantity="other">%d sujets</item>
+    </plurals>
+    <plurals name="settings_count_people">
+        <item quantity="one">%d personne ou équipe</item>
+        <item quantity="many">%d personnes et équipes</item>
+        <item quantity="other">%d personnes et équipes</item>
+    </plurals>
+    <plurals name="settings_count_publications">
+        <item quantity="one">%d publication</item>
+        <item quantity="many">%d publications</item>
+        <item quantity="other">%d publications</item>
+    </plurals>
+    <plurals name="settings_count_words">
+        <item quantity="one">%d mot</item>
+        <item quantity="many">%d mots</item>
+        <item quantity="other">%d mots</item>
+    </plurals>
+    <string name="settings_publications_on_muted">%1$d activées · %2$d masquées</string>
+    <string name="settings_top_stories_summary_on">Activé · carte : %1$s</string>
+    <string name="settings_muted">Masqué</string>
+    <string name="settings_muted_none">Rien de masqué. Masquez une publication, un sujet, un nom ou un mot</string>
+    <string name="settings_your_feed_chose_note">Tout ce qui est ici, vous l’avez choisi. Ce que le fil a appris de lui-même se trouve dans Intérêts et apprentissage.</string>
+    <string name="settings_followed_people">Personnes, équipes et lieux</string>
+    <string name="settings_followed_people_none">Suivez une personne, une équipe ou un lieu depuis le menu ⋮ d’un article ou depuis Vos centres d’intérêt.</string>
+    <string name="settings_followed_people_note">Les personnes, équipes et lieux que vous suivez. Touchez-en un pour ne plus le suivre</string>
+    <string name="settings_followed_outlets">Médias que vous suivez</string>
+    <string name="settings_followed_outlets_note">Leurs articles passent en premier quand Google News les propose. Suivez-en un depuis Vos centres d’intérêt.</string>
+    <string name="settings_publications_muted_note">Masquez une publication depuis n’importe quel article : ⋮ › Ne plus afficher les articles de… La même liste se trouve dans Votre fil › Masqué.</string>
+    <string name="settings_publications_muted_none">Aucune publication masquée</string>
+    <string name="settings_muted_intro">Masqué dans votre fil jusqu’à ce que vous le réaffichiez. Masquez depuis le menu ⋮ d’un article, ou ajoutez un mot ci-dessous.</string>
+    <string name="settings_muted_words_heading">Mots et expressions</string>
+    <string name="settings_muted_from_story">Masqué depuis un article</string>
+    <string name="settings_muted_everywhere">Masqué partout, Google News compris</string>
+    <string name="settings_mute_word_add">Masquer un mot ou une expression</string>
+    <string name="settings_mute_word_add_summary">Pour un jour, une semaine ou pour toujours</string>
+    <string name="settings_follows_and_mutes">Vos abonnements et masquages</string>
+    <string name="settings_follows_and_mutes_summary">%1$d suivis · %2$d masqués · dans Votre fil</string>
+    <string name="settings_follows_and_mutes_search">Ce que vous suivez et masquez se trouve dans Votre fil</string>
+    <string name="settings_learned_strongest">les plus forts : %1$s</string>
+    <string name="feed_interests_intro_learned">Ce que le fil a déduit de vos lectures, sur ce téléphone uniquement. Suivre l’ajoute à Votre fil ; Moins le réduit ; Masquer le cache. Un intérêt que vous ne lisez plus s’estompe en quelques semaines.</string>
+    <string name="feed_interest_less_action">Moins</string>
+    <string name="settings_reset_keeps_description">Oublier tout ce qui a été appris et réafficher les articles masqués. Vos abonnements et masquages restent.</string>
+    <string name="feed_reset_learning_keeps_confirm">Oublier tout ce que le fil a appris et réafficher les articles masqués ? Vos abonnements et masquages restent.</string>
+    <plurals name="backup_preview_follows">
+        <item quantity="one">%d abonnement</item>
+        <item quantity="many">%d abonnements</item>
+        <item quantity="other">%d abonnements</item>
+    </plurals>
+    <plurals name="backup_preview_mutes">
+        <item quantity="one">%d publication, sujet ou nom masqué</item>
+        <item quantity="many">%d publications, sujets et noms masqués</item>
+        <item quantity="other">%d publications, sujets et noms masqués</item>
+    </plurals>
+    <string name="backup_preview_choices_added">Les abonnements et masquages s’ajoutent aux vôtres.</string>
+</resources>

@@ -20,11 +20,4 @@
     <string name="mute_remove">Wyłącz wyciszenie: %1$s</string>
     <string name="mute_story_menu">Wycisz słowa…</string>
     <string name="mute_search">Ukrywaj artykuły ze słowem lub wyrażeniem na dzień, tydzień lub na stałe</string>
-    <plurals name="mute_summary">
-        <item quantity="one">%d wyciszone słowo lub wyrażenie</item>
-        <item quantity="few">%d wyciszone słowa lub wyrażenia</item>
-        <item quantity="many">%d wyciszonych słów lub wyrażeń</item>
-        <item quantity="other">%d wyciszonego słowa lub wyrażenia</item>
-    </plurals>
-    <string name="mute_summary_none">Ukrywaj artykuły według słów, także przed spoilerami</string>
 </resources>

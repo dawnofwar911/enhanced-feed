@@ -20,14 +20,6 @@
         <item quantity="one">%1$d Interesse gelernt</item>
         <item quantity="other">%1$d Interessen gelernt</item>
     </plurals>
-    <plurals name="settings_following_count">
-        <item quantity="one">%1$d gefolgt</item>
-        <item quantity="other">%1$d gefolgt</item>
-    </plurals>
-    <plurals name="settings_muted_count">
-        <item quantity="one">%1$d stummgeschaltet</item>
-        <item quantity="other">%1$d stummgeschaltet</item>
-    </plurals>
     <string name="settings_interests_summary_empty">Noch nichts gelernt</string>
     <string name="settings_off">Aus</string>
     <string name="settings_look_summary_host">Glas folgt deinem Launcher</string>
@@ -45,7 +37,6 @@
     <string name="settings_publications_note">Nachrichtenseiten und Blogs über ihren RSS- oder Atom-Feed. Schalte eine aus, um sie für später zu behalten; entferne die, die du hinzugefügt hast.</string>
     <string name="settings_learned_heading">Was der Feed gelernt hat</string>
     <string name="settings_why_this_story_description">Bei jedem Artikel zeigt ⋮ › Warum dieser Artikel?, worauf er passt: ein Thema, Team, eine Person oder ein Medium, das du liest, oder etwas Neues, das der Feed ausprobiert.</string>
-    <string name="settings_reset_all_description">Alle Interessen, Gefolgtes und Stummgeschaltetes vergessen und ausgeblendete Artikel wieder anzeigen.</string>
     <string name="settings_strip_pills">Anzeigen</string>
     <string name="settings_strip_pills_note">Die Leiste über dem Feed zeigt nur, was hier eingeschaltet ist.</string>
     <string name="settings_strip_football">Fußball</string>
@@ -196,10 +187,7 @@
     <string name="settings_search_results">Ergebnisse</string>
     <string name="settings_your_feed_following">Was du verfolgst</string>
     <string name="settings_your_feed_saved">Gespeichert</string>
-    <string name="settings_your_feed_note">„Anpassen“ im Feed und „Feed anpassen“ in der Fußzeile öffnen diese Seite.</string>
-    <string name="settings_topics_summary">%1$d gefolgt · %2$d vorgeschlagen</string>
     <string name="settings_topics_note">Tippe auf ein Thema, um ihm nicht mehr zu folgen. Integrierte Themen kehren zu den Vorschlägen zurück; ein selbst eingegebenes Thema wird entfernt.</string>
-    <string name="settings_publications_summary">%1$d aktiv · beliebigen RSS- oder Atom-Feed hinzufügen</string>
     <string name="settings_new_badge">Neu</string>
     <string name="settings_new_count">%1$d neu</string>
     <plurals name="settings_publications_new_note">

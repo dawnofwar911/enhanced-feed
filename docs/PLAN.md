@@ -278,6 +278,17 @@ parts were replaced:
   out of sight after 10 minutes closed. Diagnostics: duplicates by reason; open calls / refreshes
   coalesced, rebuilds deferred. Tested in `StoryDedupeTest`, `TopStoriesTest`, `FeedViewLockTest`,
   `FeedRankerMaturityTest`.
+- [x] **Your feed vs Interests & learning** (January 2027, approved design review): Your feed is
+  what you chose, Interests & learning what the feed worked out. "Don't show stories from X" always
+  mutes the outlet by name and website (`w:` keys, Google News included) and switches off a
+  matching feed, marked "Muted from a story"; new Your feed › **Muted** page (publications, topics,
+  people, words; Unmute) and Publications › Muted from the same store; Topics renamed **Topics,
+  people & teams** with followed people as chips and one kind of topic follow (card ↔ chips);
+  new Your feed › **Top stories** page; Add from your reading moved to Interests & learning; Your
+  interests learned only (Follow per row; ⋮ Less, Mute, Reset) under a "Your follows and mutes"
+  link; Reset all learning keeps follows and mutes; backups carry them (`choices`). No data
+  migrated or lost: existing pins and mutes show in the new places. Strings in all 8 languages.
+  `FollowsAndMutes`; tested in `FollowsAndMutesTest`, `SettingsCatalogTest`.
   Next (review order): learned freshness per topic, publisher page / Favourites, "Tell your feed",
   Full coverage, reader mode with word count, background top-up.
 

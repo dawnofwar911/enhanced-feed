@@ -154,7 +154,13 @@ fun BackupSettings(navigator: SettingsNavigator) {
                             p.saved,
                         ),
                     )
+                    // Follows and mutes (older backups have none): added to yours.
+                    if (p.follows + p.mutes > 0) {
+                        Text(pluralStringResource(R.plurals.backup_preview_follows, p.follows, p.follows))
+                        Text(pluralStringResource(R.plurals.backup_preview_mutes, p.mutes, p.mutes))
+                    }
                     Text(stringResource(R.string.backup_preview_what_changes))
+                    if (p.follows + p.mutes > 0) Text(stringResource(R.string.backup_preview_choices_added))
                 }
             },
             confirmButton = {

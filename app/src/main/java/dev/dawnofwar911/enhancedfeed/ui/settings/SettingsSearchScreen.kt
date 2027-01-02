@@ -97,8 +97,10 @@ fun routeTitle(route: SettingsRoute): String = stringResource(
         SettingsRoute.HOME -> R.string.enhanced_feed_settings_title
         SettingsRoute.SEARCH -> R.string.settings_search
         SettingsRoute.YOUR_FEED -> R.string.settings_your_feed
-        SettingsRoute.TOPICS -> R.string.fold_feed_topics_heading
+        SettingsRoute.TOPICS -> R.string.settings_topics_people_teams
         SettingsRoute.PUBLICATIONS -> R.string.settings_publications
+        SettingsRoute.TOP_STORIES -> R.string.settings_top_stories
+        SettingsRoute.MUTED -> R.string.settings_muted
         SettingsRoute.SAVED -> R.string.feed_saved_title
         SettingsRoute.MUTED_WORDS -> R.string.mute_heading
         SettingsRoute.INTERESTS -> R.string.settings_interests_learning
@@ -140,6 +142,11 @@ private fun settingsIndex(): List<SettingsSearch.Entry> {
 /** The title and summary string of an option. */
 private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.TOPICS -> R.string.fold_feed_topics_heading to R.string.fold_feed_topics_description
+    SettingsOption.FOLLOWED_PEOPLE -> R.string.settings_followed_people to R.string.settings_followed_people_note
+    SettingsOption.PUBLICATIONS_MUTED -> R.string.settings_muted to R.string.settings_publications_muted_note
+    SettingsOption.FOLLOWED_OUTLETS -> R.string.settings_followed_outlets to R.string.settings_followed_outlets_note
+    SettingsOption.MUTED -> R.string.settings_muted to R.string.settings_muted_intro
+    SettingsOption.FOLLOWS_AND_MUTES -> R.string.settings_follows_and_mutes to R.string.settings_follows_and_mutes_search
     SettingsOption.ADD_TOPIC -> R.string.fold_feed_add_topic to R.string.fold_feed_topics_description
     SettingsOption.TOP_STORIES -> R.string.settings_top_stories to R.string.settings_top_stories_description
     SettingsOption.TOP_STORIES_CARD -> R.string.settings_top_stories_card to R.string.settings_top_stories_card_description
@@ -157,7 +164,7 @@ private fun optionText(option: SettingsOption): Pair<Int, Int> = when (option) {
     SettingsOption.YOUR_INTERESTS -> R.string.feed_your_interests to R.string.feed_your_interests_description
     SettingsOption.WHY_THIS_STORY -> R.string.feed_why_this_story to R.string.settings_why_this_story_description
     SettingsOption.FRESH_START -> R.string.feed_fresh_start to R.string.feed_fresh_start_description
-    SettingsOption.RESET_LEARNING -> R.string.feed_reset_all_learning to R.string.settings_reset_all_description
+    SettingsOption.RESET_LEARNING -> R.string.feed_reset_all_learning to R.string.settings_reset_keeps_description
     SettingsOption.STRIP_FOOTBALL -> R.string.settings_football_pill to R.string.fold_feed_strip_football
     SettingsOption.STRIP_F1 -> R.string.settings_strip_f1 to R.string.fold_feed_strip_f1
     SettingsOption.STRIP_WEATHER -> R.string.settings_strip_weather to R.string.settings_strip_weather_description

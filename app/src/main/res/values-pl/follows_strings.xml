@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI-written translation of values/follows_strings.xml; corrections welcome -->
+<resources>
+    <string name="settings_your_feed_hide">Co ukrywasz</string>
+    <string name="settings_topics_people_teams">Tematy, osoby i drużyny</string>
+    <plurals name="settings_count_topics">
+        <item quantity="one">%d temat</item>
+        <item quantity="few">%d tematy</item>
+        <item quantity="many">%d tematów</item>
+        <item quantity="other">%d tematu</item>
+    </plurals>
+    <plurals name="settings_count_people">
+        <item quantity="one">%d osoba lub drużyna</item>
+        <item quantity="few">%d osoby i drużyny</item>
+        <item quantity="many">%d osób i drużyn</item>
+        <item quantity="other">%d osób i drużyn</item>
+    </plurals>
+    <plurals name="settings_count_publications">
+        <item quantity="one">%d publikacja</item>
+        <item quantity="few">%d publikacje</item>
+        <item quantity="many">%d publikacji</item>
+        <item quantity="other">%d publikacji</item>
+    </plurals>
+    <plurals name="settings_count_words">
+        <item quantity="one">%d słowo</item>
+        <item quantity="few">%d słowa</item>
+        <item quantity="many">%d słów</item>
+        <item quantity="other">%d słowa</item>
+    </plurals>
+    <string name="settings_publications_on_muted">Włączone: %1$d · wyciszone: %2$d</string>
+    <string name="settings_top_stories_summary_on">Włączone · karta: %1$s</string>
+    <string name="settings_muted">Wyciszone</string>
+    <string name="settings_muted_none">Nic nie jest wyciszone. Ukryj publikację, temat, nazwę lub słowo</string>
+    <string name="settings_your_feed_chose_note">Wszystko tutaj to Twój wybór. To, czego kanał nauczył się sam, jest w Zainteresowania i nauka.</string>
+    <string name="settings_followed_people">Osoby, drużyny i miejsca</string>
+    <string name="settings_followed_people_none">Obserwuj osobę, drużynę lub miejsce z menu ⋮ dowolnego artykułu albo z Twoich zainteresowań.</string>
+    <string name="settings_followed_people_note">Osoby, drużyny i miejsca, które obserwujesz. Dotknij, aby przestać obserwować</string>
+    <string name="settings_followed_outlets">Obserwowane media</string>
+    <string name="settings_followed_outlets_note">Ich artykuły są pierwsze, gdy Google News je przynosi. Obserwuj z Twoich zainteresowań.</string>
+    <string name="settings_publications_muted_note">Wycisz publikację z dowolnego artykułu: ⋮ › Nie pokazuj artykułów z… Ta sama lista jest w Twój kanał › Wyciszone.</string>
+    <string name="settings_publications_muted_none">Brak wyciszonych publikacji</string>
+    <string name="settings_muted_intro">Ukryte w kanale, dopóki nie wyłączysz wyciszenia. Wyciszaj z menu ⋮ artykułu albo dodaj słowo poniżej.</string>
+    <string name="settings_muted_words_heading">Słowa i wyrażenia</string>
+    <string name="settings_muted_from_story">Wyciszone z artykułu</string>
+    <string name="settings_muted_everywhere">Ukryte wszędzie, także w Google News</string>
+    <string name="settings_mute_word_add">Wycisz słowo lub wyrażenie</string>
+    <string name="settings_mute_word_add_summary">Na dzień, tydzień lub na zawsze</string>
+    <string name="settings_follows_and_mutes">Obserwowane i wyciszone</string>
+    <string name="settings_follows_and_mutes_summary">Obserwowane: %1$d · wyciszone: %2$d · w Twój kanał</string>
+    <string name="settings_follows_and_mutes_search">To, co obserwujesz i wyciszasz, jest w Twój kanał</string>
+    <string name="settings_learned_strongest">najsilniejsze: %1$s</string>
+    <string name="feed_interests_intro_learned">To, co kanał wywnioskował z Twojego czytania, tylko na tym telefonie. Obserwuj przenosi to do Twój kanał; Mniej osłabia; Wycisz ukrywa. Zainteresowanie, o którym przestajesz czytać, słabnie w ciągu kilku tygodni.</string>
+    <string name="feed_interest_less_action">Mniej</string>
+    <string name="settings_reset_keeps_description">Zapomnij wszystko, czego się nauczył, i znów pokaż ukryte artykuły. Obserwowane i wyciszone zostają.</string>
+    <string name="feed_reset_learning_keeps_confirm">Zapomnieć wszystko, czego nauczył się kanał, i znów pokazać ukryte artykuły? Obserwowane i wyciszone zostają.</string>
+    <plurals name="backup_preview_follows">
+        <item quantity="one">%d obserwowany</item>
+        <item quantity="few">%d obserwowane</item>
+        <item quantity="many">%d obserwowanych</item>
+        <item quantity="other">%d obserwowanych</item>
+    </plurals>
+    <plurals name="backup_preview_mutes">
+        <item quantity="one">%d wyciszona publikacja, temat lub nazwa</item>
+        <item quantity="few">%d wyciszone publikacje, tematy i nazwy</item>
+        <item quantity="many">%d wyciszonych publikacji, tematów i nazw</item>
+        <item quantity="other">%d wyciszonych publikacji, tematów i nazw</item>
+    </plurals>
+    <string name="backup_preview_choices_added">Obserwowane i wyciszone zostaną dodane do Twoich.</string>
+</resources>

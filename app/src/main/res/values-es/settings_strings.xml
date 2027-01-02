@@ -23,16 +23,6 @@
         <item quantity="many">%1$d intereses aprendidos</item>
         <item quantity="other">%1$d intereses aprendidos</item>
     </plurals>
-    <plurals name="settings_following_count">
-        <item quantity="one">%1$d seguido</item>
-        <item quantity="many">%1$d seguidos</item>
-        <item quantity="other">%1$d seguidos</item>
-    </plurals>
-    <plurals name="settings_muted_count">
-        <item quantity="one">%1$d silenciado</item>
-        <item quantity="many">%1$d silenciados</item>
-        <item quantity="other">%1$d silenciados</item>
-    </plurals>
     <string name="settings_interests_summary_empty">Aún no ha aprendido nada</string>
     <string name="settings_off">Desactivado</string>
     <string name="settings_look_summary_host">El cristal sigue a tu launcher</string>
@@ -50,7 +40,6 @@
     <string name="settings_publications_note">Sitios de noticias y blogs a través de su feed RSS o Atom. Desactiva uno para guardarlo para más tarde; quita los que añadiste.</string>
     <string name="settings_learned_heading">Lo que ha aprendido el feed</string>
     <string name="settings_why_this_story_description">En cualquier noticia, ⋮ › ¿Por qué esta noticia? muestra con qué coincidió: un tema, equipo, persona o medio que lees, o algo nuevo que el feed está probando.</string>
-    <string name="settings_reset_all_description">Olvida todos los intereses, lo que sigues y lo que silencias, y vuelve a mostrar las noticias ocultas.</string>
     <string name="settings_strip_pills">Indicadores</string>
     <string name="settings_strip_pills_note">La barra sobre el feed solo muestra lo que está activado aquí.</string>
     <string name="settings_strip_football">Fútbol</string>
@@ -202,10 +191,7 @@
     <string name="settings_search_results">Resultados</string>
     <string name="settings_your_feed_following">Lo que sigues</string>
     <string name="settings_your_feed_saved">Guardadas</string>
-    <string name="settings_your_feed_note">«Personalizar» en el feed y «Personalizar feed» en el pie abren esta página.</string>
-    <string name="settings_topics_summary">%1$d seguidos · %2$d sugeridos</string>
     <string name="settings_topics_note">Toca un tema para dejar de seguirlo. Los temas integrados vuelven a Sugeridos; un tema que escribiste se elimina.</string>
-    <string name="settings_publications_summary">%1$d activadas · añade cualquier feed RSS o Atom</string>
     <string name="settings_new_badge">Nuevo</string>
     <string name="settings_new_count">%1$d nuevas</string>
     <plurals name="settings_publications_new_note">

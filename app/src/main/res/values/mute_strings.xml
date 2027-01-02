@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings › Your feed › Muted words, and "Mute words…" in a story's menu. -->
+<!-- Settings › Your feed › Muted › Muted words, and "Mute words…" in a story's menu. -->
 <resources>
     <string name="mute_heading">Muted words</string>
     <string name="mute_add_heading">Mute a word or phrase</string>
@@ -20,9 +20,4 @@
     <string name="mute_remove">Unmute %1$s</string>
     <string name="mute_story_menu">Mute words…</string>
     <string name="mute_search">Hide stories with a word or phrase, for a day, a week or for good</string>
-    <plurals name="mute_summary">
-        <item quantity="one">%d word or phrase muted</item>
-        <item quantity="other">%d words or phrases muted</item>
-    </plurals>
-    <string name="mute_summary_none">Hide stories by word, for spoilers too</string>
 </resources>
