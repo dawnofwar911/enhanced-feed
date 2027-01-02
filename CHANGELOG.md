@@ -143,7 +143,7 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### Internal
 - **CI builds only what can reach the app.** A pull request or push that changes only docs
-  (docs/, Markdown, LICENSE/NOTICE, issue templates) passes in seconds without building, and one
+  (docs/, Markdown, LICENSE/NOTICE, issue templates; an allow-list, anything else builds) passes in seconds without building, and one
   that changes only tests runs the unit tests without building an APK; neither publishes a new
   `feed-nightly`. Everything else builds as before (docs/PLAN.md "CI: what builds").
 - **Tests: edit before you add.** The test suite follows the testing rules shared with Origami and
