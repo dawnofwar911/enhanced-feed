@@ -46,6 +46,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -293,38 +294,42 @@ fun TopStoriesSettings(navigator: SettingsNavigator) {
                 icon = Icons.Rounded.Newspaper,
                 modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES),
             )
-            // Automatic (the default) follows the learning, never hiding the card; Always show and Off are your own choice.
-            val plan = remember(topStoriesCard) {
-                TopStories.cardPlan(TopStories.CardChoice.AUTO, store.maturity().progress)
+            // The card and Top stories in your feed apply only while Top stories is on: hidden, not
+            // greyed out, while it is off (DESIGN.md 4.7); their stored choices are kept for when it's on again.
+            ExpandAndShrink(visible = topStories) {
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    // Automatic (the default) follows the learning, never hiding the card; Always show and Off are your own choice.
+                    val plan = remember(topStoriesCard) {
+                        TopStories.cardPlan(TopStories.CardChoice.AUTO, store.maturity().progress)
+                    }
+                    // Three short choices: segmented buttons (DESIGN.md 4.1), the grey line says what it shows now.
+                    SegmentedPreference(
+                        label = stringResource(R.string.settings_top_stories_card),
+                        entries = listOf(
+                            ListPreferenceEntry(TopStories.CardChoice.AUTO, stringResource(R.string.settings_top_stories_card_auto)),
+                            ListPreferenceEntry(TopStories.CardChoice.ON, stringResource(R.string.settings_top_stories_card_on)),
+                            ListPreferenceEntry(TopStories.CardChoice.OFF, stringResource(R.string.settings_top_stories_card_off)),
+                        ),
+                        value = topStoriesCard,
+                        onValueChange = { store.setTopStoriesCardChoice(it) },
+                        // Automatic never hides the card: full while the feed is new, compact once it knows you.
+                        description = if (topStoriesCard == TopStories.CardChoice.AUTO) {
+                            stringResource(R.string.settings_top_stories_card_auto_showing, plan.headlines)
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_CARD),
+                    )
+                    SwitchPreference(
+                        checked = topStoriesFeed,
+                        onCheckedChange = { store.setTopStoriesFeed(it) },
+                        label = stringResource(R.string.settings_top_stories_feed),
+                        description = stringResource(R.string.settings_top_stories_feed_description),
+                        icon = Icons.Rounded.DynamicFeed,
+                        modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_FEED),
+                    )
+                }
             }
-            // Three short choices: segmented buttons (DESIGN.md 4.1), the grey line says what it shows now.
-            SegmentedPreference(
-                label = stringResource(R.string.settings_top_stories_card),
-                entries = listOf(
-                    ListPreferenceEntry(TopStories.CardChoice.AUTO, stringResource(R.string.settings_top_stories_card_auto)),
-                    ListPreferenceEntry(TopStories.CardChoice.ON, stringResource(R.string.settings_top_stories_card_on)),
-                    ListPreferenceEntry(TopStories.CardChoice.OFF, stringResource(R.string.settings_top_stories_card_off)),
-                ),
-                value = topStoriesCard,
-                onValueChange = { store.setTopStoriesCardChoice(it) },
-                // Automatic never hides the card: full while the feed is new, compact once it knows you.
-                description = if (topStoriesCard == TopStories.CardChoice.AUTO) {
-                    stringResource(R.string.settings_top_stories_card_auto_showing, plan.headlines)
-                } else {
-                    null
-                },
-                enabled = topStories,
-                modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_CARD),
-            )
-            SwitchPreference(
-                checked = topStories && topStoriesFeed,
-                onCheckedChange = { store.setTopStoriesFeed(it) },
-                label = stringResource(R.string.settings_top_stories_feed),
-                description = stringResource(R.string.settings_top_stories_feed_description),
-                enabled = topStories,
-                icon = Icons.Rounded.DynamicFeed,
-                modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_FEED),
-            )
         }
     }
 }

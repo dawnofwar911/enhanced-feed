@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories_feed">Les titres à la une dans votre fil</string>
-    <string name="settings_top_stories_feed_description">Les titres et rubriques de Google Actualités se mêlent à vos sujets comme des articles ordinaires, classés selon ce que vous lisez, au moins une carte sur dix environ, jamais en double avec la carte À la une. Désactivé : ils servent seulement à explorer et à la carte À la une</string>
+    <string name="settings_top_stories_feed_description">Mêle les titres à la une à votre fil, environ un sur dix, sans répéter la carte</string>
     <string name="reading_auto_add">Ajouter d’après vos lectures</string>
     <string name="reading_auto_add_description">Les sujets et publications que vous lisez souvent sont ajoutés pour vous, au plus un de chaque par jour, marqués « Ajouté d’après vos lectures ». Après 10, ou si cette option est désactivée, ils sont suggérés à la place</string>
     <string name="reading_added_topic">%1$s ajouté à vos sujets</string>

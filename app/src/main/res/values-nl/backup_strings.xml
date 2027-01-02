@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/backup_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_units">Eenheden en notaties</string>
-    <string name="settings_units_phone">Telefoon</string>
+    <string name="settings_units_phone">Toestel</string>
     <string name="settings_units_phone_now">\'Telefoon\' volgt de instelling van je telefoon (nu %1$s)</string>
     <string name="settings_time_format">Tijd</string>
     <string name="settings_time_12">12-uurs</string>

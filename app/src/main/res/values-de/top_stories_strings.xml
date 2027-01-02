@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories">Top-Meldungen</string>
-    <string name="settings_top_stories_description">Schlagzeilen von Google News in deiner Ausgabe, um über deine eigenen Quellen hinaus zu entdecken (etwa jede fünfte bis siebte Karte, gekennzeichnet)</string>
+    <string name="settings_top_stories_description">Schlagzeilen von Google News, um über deine Quellen hinaus zu entdecken</string>
     <string name="settings_top_stories_card">Karte mit Top-Meldungen</string>
     <string name="settings_top_stories_card_description">Die wichtigsten Schlagzeilen gerade in einer Karte. Automatisch wird sie kürzer und rutscht nach unten, je mehr der Feed weiß, was du liest, bleibt aber. Ihre Meldungen wiederholen sich nie im Feed</string>
     <string name="feed_top_stories_title">Top-Meldungen</string>
@@ -13,10 +13,10 @@
     <string name="feed_top_stories_off">Karte mit Top-Meldungen ausgeschaltet</string>
     <string name="feed_top_stories_options">Weitere Optionen für Top-Meldungen</string>
     <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
-    <string name="settings_top_stories_card_auto">Automatisch</string>
-    <string name="settings_top_stories_card_on">Immer zeigen</string>
+    <string name="settings_top_stories_card_auto">Auto</string>
+    <string name="settings_top_stories_card_on">Immer</string>
     <string name="settings_top_stories_card_off">Aus</string>
-    <string name="settings_top_stories_card_auto_showing">Automatisch · %1$d Schlagzeilen</string>
+    <string name="settings_top_stories_card_auto_showing">%1$d Schlagzeilen · schrumpft, je besser der Feed dich kennt</string>
     <string name="feed_related_because">Weil du über %1$s liest</string>
     <string name="why_related">Entdecken: verwandt mit %1$s</string>
     <string name="why_new_for_you">Neu für dich</string>

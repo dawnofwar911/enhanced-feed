@@ -216,38 +216,43 @@ fun GlassSettings(navigator: SettingsNavigator) {
             modifier = Modifier.searchTarget(SettingsOption.GLASS_BACKGROUND),
         )
 
-        // The options apply only while glass is on (or the launcher's glass is): shown, but disabled when off.
-        PreferenceGroup(heading = stringResource(R.string.settings_glass_heading)) {
-            SegmentedPreference(
-                label = stringResource(R.string.settings_glass_style),
-                entries = listOf(
-                    ListPreferenceEntry(FeedPrefs.GLASS_STYLE_STANDARD, stringResource(R.string.settings_glass_style_standard)),
-                    ListPreferenceEntry(FeedPrefs.GLASS_STYLE_LIQUID, stringResource(R.string.settings_glass_style_liquid)),
-                ),
-                value = if (liquid) FeedPrefs.GLASS_STYLE_LIQUID else FeedPrefs.GLASS_STYLE_STANDARD,
-                onValueChange = { v -> scope.launch { prefs.glassBlurStyle.set(v) } },
-                enabled = glassOn,
-                description = if (liquid) stringResource(R.string.settings_glass_style_liquid_description) else null,
-                modifier = Modifier.searchTarget(SettingsOption.GLASS_STYLE),
-            )
-            if (hostOpacity != null) {
-                PreferenceTemplate(
-                    modifier = Modifier.searchTarget(SettingsOption.BACKGROUND_OPACITY),
-                    title = { Text(stringResource(R.string.fold_feed_background_opacity)) },
-                    description = { Text(stringResource(R.string.settings_opacity_host, (hostOpacity * 100).roundToInt())) },
-                    enabled = false,
-                )
-            } else {
-                SliderPreference(
-                    label = stringResource(R.string.fold_feed_background_opacity),
-                    value = opacityValue,
-                    onValueChangeFinished = { store.setBackgroundOpacity(it) },
-                    valueRange = FeedStore.MIN_OPACITY..FeedStore.MAX_OPACITY,
-                    step = 1,
-                    showUnit = "%",
-                    enabled = glassShown,
-                    modifier = Modifier.searchTarget(SettingsOption.BACKGROUND_OPACITY),
-                )
+        // The options apply only while glass is on (or the launcher's glass is): hidden, not greyed
+        // out, while off (DESIGN.md 4.7), keeping their stored values. Style is the feed's own glass
+        // only; opacity also applies to the launcher's glass.
+        ExpandAndShrink(visible = glassShown) {
+            PreferenceGroup(heading = stringResource(R.string.settings_glass_heading)) {
+                ExpandAndShrink(visible = glassOn) {
+                    SegmentedPreference(
+                        label = stringResource(R.string.settings_glass_style),
+                        entries = listOf(
+                            ListPreferenceEntry(FeedPrefs.GLASS_STYLE_STANDARD, stringResource(R.string.settings_glass_style_standard)),
+                            ListPreferenceEntry(FeedPrefs.GLASS_STYLE_LIQUID, stringResource(R.string.settings_glass_style_liquid)),
+                        ),
+                        value = if (liquid) FeedPrefs.GLASS_STYLE_LIQUID else FeedPrefs.GLASS_STYLE_STANDARD,
+                        onValueChange = { v -> scope.launch { prefs.glassBlurStyle.set(v) } },
+                        description = if (liquid) stringResource(R.string.settings_glass_style_liquid_description) else null,
+                        modifier = Modifier.searchTarget(SettingsOption.GLASS_STYLE),
+                    )
+                }
+                if (hostOpacity != null) {
+                    // Set by the launcher, outside this screen: stays visible and says so (DESIGN.md 4.7).
+                    PreferenceTemplate(
+                        modifier = Modifier.searchTarget(SettingsOption.BACKGROUND_OPACITY),
+                        title = { Text(stringResource(R.string.fold_feed_background_opacity)) },
+                        description = { Text(stringResource(R.string.settings_opacity_host, (hostOpacity * 100).roundToInt())) },
+                        enabled = false,
+                    )
+                } else {
+                    SliderPreference(
+                        label = stringResource(R.string.fold_feed_background_opacity),
+                        value = opacityValue,
+                        onValueChangeFinished = { store.setBackgroundOpacity(it) },
+                        valueRange = FeedStore.MIN_OPACITY..FeedStore.MAX_OPACITY,
+                        step = 1,
+                        showUnit = "%",
+                        modifier = Modifier.searchTarget(SettingsOption.BACKGROUND_OPACITY),
+                    )
+                }
             }
         }
 
@@ -354,7 +359,6 @@ private fun LanguageGroup(resumes: Int) {
             label = stringResource(R.string.settings_language),
             subtitle = summary,
             icon = Icons.Rounded.Language,
-            enabled = perApp,
             modifier = Modifier.searchTarget(SettingsOption.LANGUAGE),
             onClick = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -363,6 +367,9 @@ private fun LanguageGroup(resumes: Int) {
                             Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)),
                         )
                     }
+                } else {
+                    // Android 12: the app follows the phone's language, so the fix is the phone's own setting.
+                    runCatching { context.startActivity(Intent(Settings.ACTION_LOCALE_SETTINGS)) }
                 }
             },
         )
@@ -482,6 +489,8 @@ private fun GlassWallpaperGroup(prefs: FeedPrefs, tick: Int) {
                             checked = captureOn,
                             onCheckedChange = { checked ->
                                 when {
+                                    // Shizuku isn't running (outside this screen): the row stays usable and opens it.
+                                    checked && !shizukuRunning -> LiveWallpaperCapture.openShizuku(context)
                                     !checked -> {
                                         scope.launch { prefs.glassLiveWallpaperCapture.set(false) }
                                         LiveWallpaperCapture.disconnect()
@@ -495,7 +504,6 @@ private fun GlassWallpaperGroup(prefs: FeedPrefs, tick: Int) {
                             description = stringResource(
                                 if (shizukuRunning || captureOn) R.string.glass_live_wallpaper_capture_description else R.string.glass_live_wallpaper_capture_no_shizuku,
                             ),
-                            enabled = shizukuRunning || captureOn,
                             modifier = Modifier.searchTarget(SettingsOption.LIVE_WALLPAPER_CAPTURE),
                         )
                         ExpandAndShrink(visible = captureOn) {

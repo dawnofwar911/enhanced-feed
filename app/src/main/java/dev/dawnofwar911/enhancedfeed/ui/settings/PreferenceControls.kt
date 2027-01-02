@@ -53,11 +53,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
@@ -259,7 +259,8 @@ fun <T> ListPreference(
                 )
             }
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.End) {
-                OutlinedButton(onClick = { close() }) { Text(stringResource(android.R.string.cancel)) }
+                // Cancel is a text button (DESIGN.md 4.4); picking a row is the confirm.
+                TextButton(onClick = { close() }) { Text(stringResource(android.R.string.cancel)) }
             }
         }
     }

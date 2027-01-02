@@ -24,7 +24,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,10 +64,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.ui.rememberFeedHaptics
@@ -150,6 +154,72 @@ fun <T> SegmentedPreference(
     enabled: Boolean = true,
     description: String? = null,
 ) {
+    // Labels never truncate: measure each at the current width and font scale, and when one wouldn't
+    // fit its button (with room for the check), show the list-choice row instead (title + value,
+    // opens the choice sheet), with the grey line after the value.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.labelLarge
+        val density = LocalDensity.current
+        val fits = with(density) {
+            SegmentedFit.fits(
+                labelWidthsPx = entries.map { measurer.measure(it.label, style, maxLines = 1, softWrap = false).size.width },
+                rowWidthPx = (maxWidth - SegmentedFit.ROW_PADDING).roundToPx(),
+                gapPx = ButtonGroupDefaults.ConnectedSpaceBetween.roundToPx(),
+                reservedPx = (SegmentedFit.BUTTON_PADDING * 2 + SegmentedFit.CHECK_ROOM).roundToPx(),
+            )
+        }
+        if (fits) {
+            SegmentedButtonsRow(label, entries, value, onValueChange, modifier, enabled, description)
+        } else {
+            val current = entries.firstOrNull { it.value == value }?.label
+            ListPreference(
+                entries = entries,
+                value = value,
+                onValueChange = onValueChange,
+                label = label,
+                modifier = modifier,
+                enabled = enabled,
+                description = listOfNotNull(current, description).joinToString(" · ").ifEmpty { null },
+            )
+        }
+    }
+}
+
+/**
+ * Whether segmented buttons fit without cutting a label (pure, JVM-tested in SegmentedFitTest):
+ * the row splits into equal buttons, and each label needs its width plus [reservedPx] (the button's
+ * side padding and the selected check, reserved for every button so picking one never reflows).
+ */
+object SegmentedFit {
+    /** The row's own side padding (Material list item: 16 dp each side) plus a little slack. */
+    val ROW_PADDING = 36.dp
+
+    /** Each button's side padding (set on the buttons, so the measurement matches). */
+    val BUTTON_PADDING = 12.dp
+
+    /** The selected button's check and its gap. */
+    val CHECK_ROOM = 24.dp
+
+    fun fits(labelWidthsPx: List<Int>, rowWidthPx: Int, gapPx: Int, reservedPx: Int): Boolean {
+        if (labelWidthsPx.isEmpty()) return true
+        val n = labelWidthsPx.size
+        val button = (rowWidthPx - gapPx * (n - 1)) / n
+        return labelWidthsPx.all { it + reservedPx <= button }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun <T> SegmentedButtonsRow(
+    label: String,
+    entries: List<ListPreferenceEntry<T>>,
+    value: T,
+    onValueChange: (T) -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    description: String?,
+) {
     val haptics = rememberFeedHaptics()
     val colors = MaterialTheme.colorScheme
     PreferenceTemplate(
@@ -187,6 +257,7 @@ fun <T> SegmentedPreference(
                                 checkedContainerColor = colors.primary,
                                 checkedContentColor = colors.onPrimary,
                             ),
+                            contentPadding = PaddingValues(horizontal = SegmentedFit.BUTTON_PADDING),
                             modifier = Modifier
                                 // A single choice: announced as a radio button and its selection,
                                 // not as a checkbox (outer semantics win over the button's own).

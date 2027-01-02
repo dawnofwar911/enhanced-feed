@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories">Najważniejsze</string>
-    <string name="settings_top_stories_description">Nagłówki z Google News w Twojej edycji, by odkrywać więcej niż Twoje źródła (mniej więcej co piąta do siódmej karty, oznaczona)</string>
+    <string name="settings_top_stories_description">Nagłówki z Google News, by odkrywać więcej niż Twoje źródła</string>
     <string name="settings_top_stories_card">Karta z najważniejszymi</string>
     <string name="settings_top_stories_card_description">Najważniejsze nagłówki chwili w jednej karcie. W trybie automatycznym skraca się i przesuwa w dół, gdy kanał poznaje, co czytasz, ale zostaje. Jej wiadomości nigdy nie powtarzają się w kanale</string>
     <string name="feed_top_stories_title">Najważniejsze</string>
@@ -13,10 +13,10 @@
     <string name="feed_top_stories_off">Karta z najważniejszymi wyłączona</string>
     <string name="feed_top_stories_options">Więcej opcji dla najważniejszych</string>
     <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
-    <string name="settings_top_stories_card_auto">Automatycznie</string>
-    <string name="settings_top_stories_card_on">Zawsze pokazuj</string>
-    <string name="settings_top_stories_card_off">Wyłączona</string>
-    <string name="settings_top_stories_card_auto_showing">Automatycznie · nagłówków: %1$d</string>
+    <string name="settings_top_stories_card_auto">Auto</string>
+    <string name="settings_top_stories_card_on">Zawsze</string>
+    <string name="settings_top_stories_card_off">Nigdy</string>
+    <string name="settings_top_stories_card_auto_showing">Nagłówków: %1$d · maleje, gdy kanał Cię poznaje</string>
     <string name="feed_related_because">Bo czytasz o: %1$s</string>
     <string name="why_related">Odkrywanie: związane z: %1$s</string>
     <string name="why_new_for_you">Nowe dla Ciebie</string>

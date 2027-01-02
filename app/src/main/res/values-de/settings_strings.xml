@@ -57,7 +57,7 @@
     <string name="settings_look_background">Hintergrund</string>
     <string name="settings_glass_style">Glasstil</string>
     <string name="settings_glass_style_standard">Standard</string>
-    <string name="settings_glass_style_liquid">Flüssigglas</string>
+    <string name="settings_glass_style_liquid">Flüssig</string>
     <string name="settings_glass_style_liquid_description">Mattglas mit hellen, linsenartigen Kanten</string>
     <string name="settings_opacity_host">Vom Launcher festgelegt: %1$d %%</string>
     <string name="settings_theme">Hell und dunkel</string>
@@ -99,15 +99,15 @@
     <string name="settings_copy_diagnostics_description">Nur der Zustand des Feeds, als Text zum schnellen Einfügen</string>
     <string name="settings_text_size">Textgröße</string>
     <string name="settings_text_size_small">Klein</string>
-    <string name="settings_text_size_default">Standard</string>
+    <string name="settings_text_size_default">Normal</string>
     <string name="settings_text_size_large">Groß</string>
     <string name="settings_text_size_search">Größe von Artikeltiteln und Zusammenfassungen</string>
     <string name="settings_reading_font">Schrift</string>
-    <string name="settings_reading_font_default">Standard</string>
+    <string name="settings_reading_font_default">Normal</string>
     <string name="settings_reading_font_atkinson">Hyperlegible</string>
     <string name="settings_reading_font_description">Atkinson Hyperlegible macht ähnliche Buchstaben und Ziffern leichter unterscheidbar</string>
     <string name="settings_line_spacing">Zeilenabstand</string>
-    <string name="settings_line_spacing_default">Standard</string>
+    <string name="settings_line_spacing_default">Normal</string>
     <string name="settings_line_spacing_relaxed">Locker</string>
     <string name="settings_line_spacing_loose">Weit</string>
     <string name="settings_line_spacing_search">Abstand zwischen den Zeilen von Artikeltiteln und Zusammenfassungen</string>

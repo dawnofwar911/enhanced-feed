@@ -36,6 +36,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.dawnofwar911.enhancedfeed.R
+import dev.dawnofwar911.enhancedfeed.feed.FeedPrefs
+import dev.dawnofwar911.enhancedfeed.feed.FeedStore
+import dev.dawnofwar911.enhancedfeed.overlay.HostGlass
 import dev.dawnofwar911.enhancedfeed.ui.rememberColourPref
 import dev.dawnofwar911.enhancedfeed.ui.theme.ColourChoice
 import dev.dawnofwar911.enhancedfeed.ui.theme.rememberColourState
@@ -122,17 +125,26 @@ fun routeTitle(route: SettingsRoute): String = stringResource(
 /**
  * Every option ([SettingsOption]) by name, with its summary and the words someone might search for
  * it by. The `when`s are exhaustive, so an option can't be added without its search entry. Colours
- * is left out while its group is hidden (Origami isn't the home app), and Developer options' rows
- * while that page is hidden (DeveloperOptions).
+ * is left out while its group is hidden (Origami isn't the home app), Developer options' rows
+ * while that page is hidden (DeveloperOptions), and rows that are hidden while they don't apply
+ * ([SettingsShown], DESIGN.md 4.7).
  */
 @Composable
 private fun settingsIndex(): List<SettingsSearch.Entry> {
     val colours = rememberColourState(rememberColourPref()).choice != ColourChoice.SYSTEM_HIDDEN
     val context = LocalContext.current
     val developer by remember { DeveloperOptions.shown(context) }.collectAsState()
+    val store = remember { FeedStore.get(context.applicationContext) }
+    val prefs = remember { FeedPrefs.get(context) }
+    val topStories by store.topStories.collectAsState()
+    val glassOn by prefs.glassBlurEnabled.flow.collectAsState(initial = remember { prefs.glassBlurEnabled.getBlocking() })
+    val captureOn by prefs.glassLiveWallpaperCapture.flow.collectAsState(initial = remember { prefs.glassLiveWallpaperCapture.getBlocking() })
+    val host by HostGlass.active.collectAsState()
+    val hidden = SettingsShown.hidden(SettingsShown.State(topStories, glassOn, host?.enabled == true, captureOn))
     return SettingsOption.entries
         .filter { colours || it != SettingsOption.COLOURS }
         .filter { developer || it.route != SettingsRoute.DEVELOPER }
+        .filter { it !in hidden }
         .map { option ->
             val (title, summary) = optionText(option)
             SettingsSearch.Entry(stringResource(title), stringResource(summary), option.route, option.keywords, option)

@@ -307,6 +307,17 @@ parts were replaced:
   them; adapted from Origami's `OrigamiSegmentedRow`), each read as a radio button in one selectable
   group; the Top stories card choice moved from a list sheet to it. Still open in the doc: D10 (font). D9 needs nothing here (EF already uses
   `SettingsFrames`).
+- [x] **Hide, don't grey out; buttons per 4.4** (January 2027, DESIGN.md 4.7 and D5): rows that
+  depend on another setting on the same page slide away and keep their values, and search leaves
+  them out (`SettingsShown`): Top stories card / Top stories in your feed, Glass style, Background
+  opacity (and its Glass group), live wallpaper frame rate. Blockers outside the page keep a visible
+  row with a tap that fixes it: live capture opens Shizuku, Language on Android 12 opens the phone's
+  language settings. Allowed disabled states kept (permission done, busy, at the maximum, not valid
+  yet; see docs/SETTINGS.md "Rows that don't apply"). The list sheet's Cancel and What's new's
+  "Release page" are `TextButton`s. Segmented labels never truncate: shorter labels in all 8
+  languages (Auto / Always / Off on Top stories, whose two switch lines are now one short sentence
+  each), and `SegmentedPreference` falls back to the list-choice row when a label wouldn't fit
+  (`SegmentedFit`).
 
 ## Port history (from Origami)
 What the port from Origami `16-dev` (a8d8a44; the feed was copied at f70b574) did with each part.

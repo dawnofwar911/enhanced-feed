@@ -60,7 +60,7 @@
     <string name="settings_look_background">Arrière-plan</string>
     <string name="settings_glass_style">Style du verre</string>
     <string name="settings_glass_style_standard">Standard</string>
-    <string name="settings_glass_style_liquid">Verre liquide</string>
+    <string name="settings_glass_style_liquid">Liquide</string>
     <string name="settings_glass_style_liquid_description">Verre givré aux bords lumineux, comme une lentille</string>
     <string name="settings_opacity_host">Défini par votre lanceur : %1$d %%</string>
     <string name="settings_theme">Clair et sombre</string>
@@ -102,15 +102,15 @@
     <string name="settings_copy_diagnostics_description">Seulement l’état du fil, en texte, à coller rapidement</string>
     <string name="settings_text_size">Taille du texte</string>
     <string name="settings_text_size_small">Petite</string>
-    <string name="settings_text_size_default">Par défaut</string>
+    <string name="settings_text_size_default">Normale</string>
     <string name="settings_text_size_large">Grande</string>
     <string name="settings_text_size_search">Taille des titres et résumés des articles</string>
     <string name="settings_reading_font">Police</string>
-    <string name="settings_reading_font_default">Par défaut</string>
+    <string name="settings_reading_font_default">Normale</string>
     <string name="settings_reading_font_atkinson">Hyperlegible</string>
     <string name="settings_reading_font_description">Atkinson Hyperlegible rend les lettres et chiffres semblables plus faciles à distinguer</string>
     <string name="settings_line_spacing">Interligne</string>
-    <string name="settings_line_spacing_default">Par défaut</string>
+    <string name="settings_line_spacing_default">Normal</string>
     <string name="settings_line_spacing_relaxed">Aéré</string>
     <string name="settings_line_spacing_loose">Large</string>
     <string name="settings_line_spacing_search">Espace entre les lignes des titres et résumés des articles</string>

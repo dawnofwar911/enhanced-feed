@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories">Noticias destacadas</string>
-    <string name="settings_top_stories_description">Titulares de Google News de tu edición, para explorar más allá de tus fuentes (aproximadamente una tarjeta de cada cinco a siete, marcada)</string>
+    <string name="settings_top_stories_description">Titulares de Google News para explorar más allá de tus fuentes</string>
     <string name="settings_top_stories_card">Tarjeta de noticias destacadas</string>
     <string name="settings_top_stories_card_description">Los titulares más importantes del momento en una tarjeta. En automático se acorta y baja a medida que el feed aprende lo que lees, pero se queda. Sus noticias nunca se repiten en el feed</string>
     <string name="feed_top_stories_title">Noticias destacadas</string>
@@ -13,10 +13,10 @@
     <string name="feed_top_stories_off">Tarjeta de noticias destacadas desactivada</string>
     <string name="feed_top_stories_options">Más opciones de noticias destacadas</string>
     <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
-    <string name="settings_top_stories_card_auto">Automático</string>
-    <string name="settings_top_stories_card_on">Mostrar siempre</string>
-    <string name="settings_top_stories_card_off">Desactivada</string>
-    <string name="settings_top_stories_card_auto_showing">Automático · %1$d titulares</string>
+    <string name="settings_top_stories_card_auto">Auto</string>
+    <string name="settings_top_stories_card_on">Siempre</string>
+    <string name="settings_top_stories_card_off">Nunca</string>
+    <string name="settings_top_stories_card_auto_showing">%1$d titulares · se reduce según el feed te conoce</string>
     <string name="feed_related_because">Porque lees sobre %1$s</string>
     <string name="why_related">Explorando: relacionado con %1$s</string>
     <string name="why_new_for_you">Nuevo para ti</string>

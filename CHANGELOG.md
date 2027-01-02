@@ -95,6 +95,22 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 - **Follows the shared design language** (origami-core DESIGN.md, now linked from docs/DESIGN.md):
   the "New" mark on suggested topics and new publications is plain grey text instead of a coloured
   tag, and Cancel in the Updates sheet is a text button beside Download.
+- **Settings that don't apply slide away instead of sitting greyed out.** Top stories card and Top
+  stories in your feed hide while Top stories is off; Glass style and Background opacity hide while
+  glass is off (opacity stays while your launcher's glass is on). Each comes back with the choice
+  you had, and search no longer offers a hidden one (the live wallpaper frame rate too, while the
+  capture is off). Where the fix is outside the page, the row stays and fixes it when you tap it:
+  the live wallpaper capture opens Shizuku (or its download page) when Shizuku isn't running, and
+  Language on Android 12 opens the phone's language settings. Cancel in a list of choices and
+  "Release page" in What's new are now text buttons, as elsewhere.
+- **Choice buttons never cut their labels.** On the cover screen the Top stories card's buttons read
+  "Autom…" and "Always sh…". They are now **Auto / Always / Off**, the grey line under them just
+  says "3 headlines · shrinks as the feed learns you", and Top stories and Top stories in your feed
+  have one short line each. Other choice buttons got shorter labels where a language needed it
+  (Glass style is Standard / Liquid; "12 h" instead of "12 hours"; shorter words for Default,
+  Forever and Full details in some languages). If a label still wouldn't fit, at a large font size
+  say, the row becomes a normal list choice (it shows the value and opens a sheet) instead of
+  cutting the text.
 - **The feed no longer swaps its stories under you.** Opening the feed showed one set of cards, then
   a rebuild a second later and a background refresh a few seconds after that each swapped in another.
   Now the last built feed shows at once and stays put while you look: repeated open calls change

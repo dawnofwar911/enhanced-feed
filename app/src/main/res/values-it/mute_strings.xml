@@ -10,8 +10,8 @@
     <string name="mute_from_story">Dalla notizia</string>
     <string name="mute_for">Durata</string>
     <string name="mute_for_day">1 giorno</string>
-    <string name="mute_for_week">1 settimana</string>
-    <string name="mute_for_ever">Per sempre</string>
+    <string name="mute_for_week">1 sett.</string>
+    <string name="mute_for_ever">Sempre</string>
     <string name="mute_list_heading">Silenziate</string>
     <string name="mute_none">Niente di silenziato</string>
     <string name="mute_until">Fino al %1$s</string>

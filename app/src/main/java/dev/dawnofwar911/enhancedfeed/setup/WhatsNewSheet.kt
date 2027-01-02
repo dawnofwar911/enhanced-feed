@@ -34,8 +34,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -165,7 +165,8 @@ fun WhatsNewSheet(notes: WhatsNewNotes, onDismiss: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
             ) {
-                OutlinedButton(onClick = {
+                // The secondary action is a text button beside the filled OK (DESIGN.md 4.4).
+                TextButton(onClick = {
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
                                 // a stable release's own page (its tag), else the rolling nightly

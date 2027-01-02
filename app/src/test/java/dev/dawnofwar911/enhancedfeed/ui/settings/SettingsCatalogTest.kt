@@ -242,4 +242,27 @@ class SettingsCatalogTest {
         assertEquals(DEVELOPER, SettingsOption.COPY_DIAGNOSTICS.route)
         assertEquals(ABOUT, SettingsOption.DEBUG_LOGS.route)
     }
+
+    @Test
+    fun rowsThatDontApplyAreHiddenFromSearch() {
+        val allOn = SettingsShown.State(topStories = true, glassOn = true, launcherGlassOn = false, captureOn = true)
+        assertTrue(SettingsShown.hidden(allOn).isEmpty())
+        // Top stories off: its card and Top stories in your feed go (their values are kept).
+        assertEquals(
+            setOf(SettingsOption.TOP_STORIES_CARD, SettingsOption.TOP_STORIES_FEED),
+            SettingsShown.hidden(allOn.copy(topStories = false)),
+        )
+        // Glass off: style and opacity go; the launcher's glass brings opacity back, not style.
+        assertEquals(
+            setOf(SettingsOption.GLASS_STYLE, SettingsOption.BACKGROUND_OPACITY),
+            SettingsShown.hidden(allOn.copy(glassOn = false)),
+        )
+        assertEquals(setOf(SettingsOption.GLASS_STYLE), SettingsShown.hidden(allOn.copy(glassOn = false, launcherGlassOn = true)))
+        // Capture off: its frame rate goes.
+        assertEquals(setOf(SettingsOption.LIVE_WALLPAPER_FPS), SettingsShown.hidden(allOn.copy(captureOn = false)))
+        // The rows outside-the-screen blockers explain stay in search.
+        val allOff = SettingsShown.State(topStories = false, glassOn = false, launcherGlassOn = false, captureOn = false)
+        assertTrue(SettingsOption.LIVE_WALLPAPER_CAPTURE !in SettingsShown.hidden(allOff))
+        assertTrue(SettingsOption.LANGUAGE !in SettingsShown.hidden(allOff))
+    }
 }

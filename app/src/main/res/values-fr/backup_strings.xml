@@ -2,11 +2,11 @@
 <!-- AI-written translation of values/backup_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_units">Unités et formats</string>
-    <string name="settings_units_phone">Téléphone</string>
+    <string name="settings_units_phone">Système</string>
     <string name="settings_units_phone_now">« Téléphone » suit le réglage de votre téléphone (actuellement %1$s)</string>
     <string name="settings_time_format">Heure</string>
-    <string name="settings_time_12">12 heures</string>
-    <string name="settings_time_24">24 heures</string>
+    <string name="settings_time_12">12 h</string>
+    <string name="settings_time_24">24 h</string>
     <string name="settings_time_format_search">Heures des coups d’envoi, des séances et de la pluie au format 12 h ou 24 h</string>
     <string name="settings_temperature">Température</string>
     <string name="settings_temperature_c">°C</string>
@@ -17,8 +17,8 @@
     <string name="backup_export_heading">Sauvegarder</string>
     <string name="backup_export_note">Le fichier contient vos réglages, sujets, publications, équipes de football et articles enregistrés. Jamais de mots de passe, de clés, votre position ni ce que le fil a appris.</string>
     <string name="backup_saved_content">Articles enregistrés dans la sauvegarde</string>
-    <string name="backup_saved_full">Détails complets</string>
-    <string name="backup_saved_links">Liens uniquement</string>
+    <string name="backup_saved_full">Complet</string>
+    <string name="backup_saved_links">Liens seuls</string>
     <string name="backup_saved_full_description">Titre, publication, image et date d’enregistrement de chacun</string>
     <string name="backup_saved_links_description">Seulement le lien de chaque article et sa date d’enregistrement</string>
     <string name="backup_export">Exporter vers un fichier</string>
