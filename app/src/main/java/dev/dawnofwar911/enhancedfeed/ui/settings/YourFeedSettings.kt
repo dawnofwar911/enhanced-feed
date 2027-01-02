@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -724,22 +723,19 @@ internal fun SourceRow(
     )
 }
 
-/** A small "New" label beside a built-in an update added (Topics and Publications). */
+/**
+ * "New" beside a built-in an update added (Topics and Publications): plain grey text, not a tinted
+ * tag (DESIGN.md: no coloured tags, scope and status in grey).
+ */
 @Composable
 internal fun NewBadge(modifier: Modifier = Modifier) {
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = RoundedCornerShape(6.dp),
+    Text(
+        stringResource(R.string.settings_new_badge),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
         modifier = modifier,
-    ) {
-        Text(
-            stringResource(R.string.settings_new_badge),
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
-    }
+    )
 }
 
 /**

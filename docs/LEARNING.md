@@ -99,7 +99,12 @@ topic, and Following ✓ switches it off or removes it, as Topics' chips do; a t
 your Google News topics shows as Following ✓. A mute made from a card carries the flag `s` ("Muted
 from a story"). **Don't show stories from X** mutes `p:<outlet>` and `w:<host>` (the outlet's
 website, from the story's `publisherSite`; `StoryKeys.siteKey`, checked only for a mute and never
-learned) and switches off any feed of it that is on.
+learned) and switches off any feed of it that is on. On a website that carries several outlets
+(BBC News and BBC Sport on bbc.co.uk; `feed.Outlets`) it mutes that section instead,
+`w:<host>/<section>` (`StoryKeys.sections` / `sectionKeys`, from the feed's website and the
+article's address), plus the outlet name unless it is only the website's brand. Muted outlet names
+match normalised (`InterestKeys.outletName`: case, punctuation, "The", ".com"), so "The Guardian"
+also hides "Guardian", while "BBC News", "BBC Sport" and "BBC" stay distinct.
 "Why this story?" returns `WhyThis.Reason`s (a kind and a name) that the feed words from string
 resources, so it reads in the app's language.
 

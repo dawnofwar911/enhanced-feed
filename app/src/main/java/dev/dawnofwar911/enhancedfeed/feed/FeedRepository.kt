@@ -427,6 +427,7 @@ class FeedRepository private constructor(private val context: Context) {
             if (stripTeamNames == null) stripTeamNames = runCatching { withContext(Dispatchers.IO) { readStripTeamNames() } }.getOrNull()
             if (raw.isEmpty() && cached.isNotEmpty()) {
                 raw = cached
+                Outlets.noteStories(cached)
                 FeedDiagnostics.storiesCount = cached.size
                 val ranked = withContext(Dispatchers.Default) { rerank(cached) }
                 FeedDiagnostics.cardsCount = ranked.items.size
@@ -664,6 +665,8 @@ class FeedRepository private constructor(private val context: Context) {
             if (userInitiated) FeedLearning.impressions.newView()
             if (fetched.isNotEmpty()) {
                 raw = fetched
+                // Websites carrying several outlets (BBC News and BBC Sport), for outlet-level mutes.
+                Outlets.noteStories(fetched)
                 withContext(Dispatchers.IO) { store.writeCache(fetched) }
             }
             val ranked = withContext(Dispatchers.Default) { rerank(raw) }

@@ -30,6 +30,11 @@ data class StoryKeys(
     val sourceLabel: String? = null,
     /** The outlet's website host ("example.com"), when known: only checked for a mute ([siteKey]). */
     val site: String? = null,
+    /**
+     * The sections of a multi-outlet website the story sits under ("bbc.co.uk/sport", feed.Outlets),
+     * from its feed's website and its article's address: only checked for a mute ([sectionKeys]).
+     */
+    val sections: List<String> = emptyList(),
 ) {
     /** One entity phrase: its normalised tokens and how the headline wrote it. */
     data class Entity(val tokens: Set<String>, val label: String)
@@ -40,6 +45,9 @@ data class StoryKeys(
 
     /** The website's key, muted by "Don't show stories from X"; never learned, so not in [allKeys]. */
     val siteKey: String? get() = site?.takeIf { it.isNotBlank() }?.let { InterestKeys.site(it) }
+
+    /** The keys of [sections], muted by "Don't show stories from X" on a multi-outlet website; never learned. */
+    val sectionKeys: List<String> get() = sections.map { InterestKeys.site(it) }
 
     /** Every key this story touches. */
     fun allKeys(): List<String> =

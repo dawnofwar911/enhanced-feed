@@ -62,6 +62,10 @@ and how to set it up) and About & troubleshooting (debug report), plus search. T
 Origami's settings, with two panes on an unfolded Fold. Every setting and why it is where it is:
 [docs/SETTINGS.md](docs/SETTINGS.md).
 
+**Before any UI work, read the shared design language**,
+[origami-core DESIGN.md](https://github.com/dawnofwar911/origami-core/blob/main/DESIGN.md) (pointer:
+[docs/DESIGN.md](docs/DESIGN.md)): Origami, Enhanced Glance and Enhanced Feed share one look.
+
 ### Languages
 The app is in English, German, French, Spanish, Italian, Brazilian Portuguese, Dutch and Polish
 (nightly builds for now). It follows the phone's language; on Android 13 and newer, Look › Language
