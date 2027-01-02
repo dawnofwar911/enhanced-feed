@@ -42,7 +42,6 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.FEED_TAG
 import dev.dawnofwar911.enhancedfeed.feed.FeedItem
 import dev.dawnofwar911.enhancedfeed.ui.FeedHost
 import dev.dawnofwar911.enhancedfeed.ui.FeedScreen
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -256,9 +255,7 @@ internal class FeedPanelView(
     // parent's (window root's) coordinates, from this view's own position, so its slide can't skew
     // them.
 
-    private enum class Gesture { NONE, UNDECIDED, STRIP, SCROLL, CLOSE }
-
-    private var gesture = Gesture.NONE
+    private var gesture = PanelGesture.NONE
     private var downX = 0f
     private var downY = 0f
     private var gestureVelocity: VelocityTracker? = null
@@ -297,41 +294,36 @@ internal class FeedPanelView(
             MotionEvent.ACTION_DOWN -> {
                 downX = px
                 downY = py
-                gesture = if (stripBounds.contains(ev.x.toInt(), ev.y.toInt())) Gesture.STRIP else Gesture.UNDECIDED
+                gesture = if (stripBounds.contains(ev.x.toInt(), ev.y.toInt())) PanelGesture.STRIP else PanelGesture.UNDECIDED
                 gestureVelocity?.recycle()
                 gestureVelocity = VelocityTracker.obtain()
                 gestureLog = "down=(${ev.x.toInt()},${ev.y.toInt()}) raw=(${ev.rawX.toInt()},${ev.rawY.toInt()})"
             }
-            MotionEvent.ACTION_MOVE -> if (gesture == Gesture.UNDECIDED) {
-                val dx = px - downX
-                val dy = py - downY
+            MotionEvent.ACTION_MOVE -> if (gesture == PanelGesture.UNDECIDED || gesture == PanelGesture.STRIP) {
                 // A deliberate swipe towards closing (mostly horizontal) closes; anything else is
-                // a scroll and never moves the panel for the rest of the gesture.
-                if (dx * dx + dy * dy > touchSlop.toFloat() * touchSlop) {
-                    val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
-                    val closing = if (rtl) dx > 0 else dx < 0
-                    if (closing && abs(dx) > touchSlop * 0.75f && abs(dx) > abs(dy) * 1.5f) {
-                        gesture = Gesture.CLOSE
-                        // The children lose this gesture: whatever they started is cancelled.
-                        val cancel = MotionEvent.obtain(ev)
-                        cancel.action = MotionEvent.ACTION_CANCEL
-                        super.dispatchTouchEvent(cancel)
-                        cancel.recycle()
-                        parent?.requestDisallowInterceptTouchEvent(true)
-                        overlay.onPanelDragStart(ev, px, py)
-                        return true
-                    }
-                    gesture = Gesture.SCROLL
+                // a scroll and never moves the panel for the rest of the gesture. On the pill row a
+                // horizontal drag belongs to the pills alone (PanelGesture).
+                val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+                gesture = PanelGesture.decide(gesture, px - downX, py - downY, touchSlop.toFloat(), rtl)
+                if (gesture == PanelGesture.CLOSE) {
+                    // The children lose this gesture: whatever they started is cancelled.
+                    val cancel = MotionEvent.obtain(ev)
+                    cancel.action = MotionEvent.ACTION_CANCEL
+                    super.dispatchTouchEvent(cancel)
+                    cancel.recycle()
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    overlay.onPanelDragStart(ev, px, py)
+                    return true
                 }
             }
         }
-        if (gesture == Gesture.CLOSE) {
+        if (gesture == PanelGesture.CLOSE) {
             when (ev.actionMasked) {
                 MotionEvent.ACTION_MOVE -> overlay.onPanelDrag(ev, px, py)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     overlay.onPanelDragEnd(ev, px, py)
                     Log.d(FEED_TAG, "gesture close: $gestureLog")
-                    gesture = Gesture.NONE
+                    gesture = PanelGesture.NONE
                     gestureVelocity?.recycle()
                     gestureVelocity = null
                 }
@@ -345,18 +337,25 @@ internal class FeedPanelView(
             tracker.addMovement(copy)
             copy.recycle()
             if (ev.actionMasked == MotionEvent.ACTION_UP) {
-                tracker.computeCurrentVelocity(1000, ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat())
-                // Finger moving up (negative y velocity) scrolls towards later cards.
-                releaseVelocity = -tracker.yVelocity
-                releaseAt = SystemClock.uptimeMillis()
+                if (gesture.flingsList) {
+                    tracker.computeCurrentVelocity(1000, ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat())
+                    // Finger moving up (negative y velocity) scrolls towards later cards.
+                    releaseVelocity = -tracker.yVelocity
+                    releaseAt = SystemClock.uptimeMillis()
+                } else {
+                    // A pill swipe: the list gets no velocity from it (PanelGesture.STRIP_SWIPE).
+                    releaseAt = 0L
+                }
             }
         }
         val handled = super.dispatchTouchEvent(ev)
         if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
-            if (gesture == Gesture.SCROLL) {
+            if (gesture == PanelGesture.SCROLL) {
                 Log.d(FEED_TAG, "gesture scroll: $gestureLog child=$handled releaseV=${releaseVelocity.toInt()}")
+            } else if (gesture == PanelGesture.STRIP_SWIPE) {
+                Log.d(FEED_TAG, "gesture pills: $gestureLog child=$handled")
             }
-            gesture = Gesture.NONE
+            gesture = PanelGesture.NONE
             gestureVelocity?.recycle()
             gestureVelocity = null
         }

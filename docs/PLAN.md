@@ -925,6 +925,27 @@ Historical: Origami no longer has a feed, so none of this is kept in step.
   progress) and the after-update sheets (`WhatsNewAfterUpdate` composes nothing until loaded) work
   the same way. Strings in all 8 languages (7 machine-translated). Enhanced Glance gets the same fix.
 
+- [x] **Top strip swipes cleanly** (January 2027, nightly only, `fix/strip-pill-row`; from a phone
+  screen recording of the pills being swiped). **The page moved**: a pill swipe also scrolled the
+  feed by up to about 20 px. The pill row's fling hands its leftover to the story list
+  as a nested fling with no vertical velocity, and `FeedFlingBehavior` swapped that zero for the
+  panel's own release velocity (meant for fold/unfold, where Compose's velocity can come out wrong),
+  which was the finger's small vertical drift. `FeedPanelView` now decides a gesture that starts on
+  the row per axis, as Compose decides between the row and the list (`PanelGesture.decide`: the row
+  claims once the horizontal movement reaches the touch slop, the list once the vertical one does,
+  the row first when both do), and a pill swipe (`STRIP_SWIPE`) keeps no release velocity, so the
+  list never moves; a vertical drag started on the row is an ordinary scroll. That page move was also
+  what went dark as the row reached its end: any scroll off the top fades in the status-bar band (a
+  near-solid scrim from the status bar to 20 dp below it), so the top of the screen darkened on each
+  swipe; with the page still, it no longer appears. **The pills changed
+  shade**: their see-through glass fill let the blurred wallpaper show through, and a pill sliding
+  sideways passed its light and dark patches. Strip pills (and the Saved pill) now get one solid
+  colour (`StripPillFill.steady`: the pill tint over the scrim over mid-grey, the palette's usual
+  blurred-wallpaper case, so text contrast is unchanged); the liquid layers and the launcher's grain
+  still draw over it. Cards and the header button keep their see-through glass. The row's
+  end-of-row overscroll (the platform stretch and spring back) is left as it was. No new setting.
+  `PanelGestureTest` (the gesture table, pill swipe keeps no velocity) and `StripPillFillTest`.
+
 ## CI: what builds (`ci/skip-non-app-builds`, 2 Jan 2027)
 `.github/workflows/build.yml` runs on every pull request and push to main (no `paths-ignore`, so
 every pull request gets a green check), but a change that can't reach the app builds nothing. Its

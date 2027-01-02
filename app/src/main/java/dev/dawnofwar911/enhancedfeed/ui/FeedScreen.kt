@@ -265,6 +265,8 @@ private data class FeedPalette(
     val cardFill: Color,
     val cardRim: Color,
     val pillFill: Color,
+    /** The top strip's pills: one solid colour, so a pill's shade never changes as it slides ([StripPillFill]). */
+    val stripPillFill: Color,
     /** The small circle behind team crests and site icons, so dark logos show on a dark card. */
     val badge: Color,
     val badgeRim: Color,
@@ -353,7 +355,7 @@ private fun rememberFeedPalette(look: FeedLook, dark: Boolean, opacity: Float, t
             // Worst case behind the scrim: the opposite extreme of wallpaper.
             page = scrim.compositeOver(if (dark) Color.White else Color.Black)
             // The usual case: a blurred wallpaper averages out to something mid-grey.
-            pageTypical = scrim.compositeOver(Color(0xFF808080))
+            pageTypical = scrim.compositeOver(StripPillFill.TYPICAL_BACKDROP)
             // Dark cards: a black tint under a faint white frost, as dark as it must be for the
             // headline to read at 4.5:1 even over a white wallpaper at this opacity.
             cardFill = if (dark) darkSurface(text, page, white = 0.10f, from = 0.20f) else Color.White.copy(alpha = 0.94f)
@@ -392,6 +394,7 @@ private fun rememberFeedPalette(look: FeedLook, dark: Boolean, opacity: Float, t
             cardFill = cardFill,
             cardRim = cardRim,
             pillFill = pillFill,
+            stripPillFill = StripPillFill.steady(pillFill, scrim, page),
             badge = Color.White,
             badgeRim = if (dark) Color.Transparent else Color.Black.copy(alpha = 0.10f),
             placeholder = placeholder,
@@ -417,11 +420,18 @@ private fun LogoBadge(model: Any, size: Dp, padding: Dp = 2.dp) {
     }
 }
 
-/** Card and pill surfaces: with glass a faint fill and rim over the scrim, else Material containers. */
+/**
+ * Card and pill surfaces: with glass a faint fill and rim over the scrim, else Material containers.
+ * [strip] is a pill in the top strip, which slides sideways and so gets a solid fill ([StripPillFill]).
+ */
 @Composable
-private fun Modifier.feedSurface(look: FeedLook, shape: Shape, tonal: Boolean = false): Modifier {
+private fun Modifier.feedSurface(look: FeedLook, shape: Shape, tonal: Boolean = false, strip: Boolean = false): Modifier {
     val palette = LocalFeedPalette.current
-    val fill = if (tonal) palette.pillFill else palette.cardFill
+    val fill = when {
+        strip -> palette.stripPillFill
+        tonal -> palette.pillFill
+        else -> palette.cardFill
+    }
     return if (look.glass) {
         // Liquid: Origami's liquid layers (origamiGlassLayers) bring their own white rim, so the
         // palette's rim is only kept where it separates a light card from a light page.
@@ -1216,6 +1226,11 @@ private fun ownerFirstName(context: Context): String? {
  * of being cut flat at the margin. Nothing clips the overhang (the grid clips at the window), and
  * touches there still reach the row, so it can be swiped from the margin too. Pills size to their
  * text (measured unbounded, no wrapping), so no text is cut inside a pill.
+ *
+ * Swiping it sideways never moves the page: the feed panel keeps a horizontal drag here to the pills
+ * (PanelGesture.STRIP_SWIPE), so the row's fling hands the story list no velocity. (The page moving
+ * even a few px also faded in the status-bar band, darkening the top of the screen.) The row keeps
+ * the platform's overscroll stretch at either end, unchanged.
  */
 @Composable
 private fun PillRow(
@@ -1272,7 +1287,7 @@ private fun SavedPill(count: Int, look: FeedLook, onOpen: () -> Unit) {
     Row(
         modifier = Modifier
             .height(48.dp)
-            .feedSurface(look, PillShape, tonal = true)
+            .feedSurface(look, PillShape, strip = true)
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.feed_saved_open)) {
                 haptics.tap()
                 onOpen()
@@ -1297,7 +1312,7 @@ private fun Pill(item: StripItem, look: FeedLook, onOpen: (String) -> Unit) {
     Row(
         modifier = Modifier
             .height(48.dp)
-            .feedSurface(look, PillShape, tonal = true)
+            .feedSurface(look, PillShape, strip = true)
             .clickable(role = Role.Button) { onOpen(url) }
             .padding(start = 14.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2286,6 +2301,8 @@ private class FeedFlingBehavior(
     private val host: FeedHost,
     private val maxVelocity: Float,
 ) : androidx.compose.foundation.gestures.FlingBehavior {
+    // A fling handed on by the pill row arrives here with no vertical velocity, and the panel has
+    // none for it either (a pill swipe keeps no release velocity), so the list doesn't move.
     override suspend fun androidx.compose.foundation.gestures.ScrollScope.performFling(initialVelocity: Float): Float {
         val own = host.takeReleaseVelocity()
         var velocity = initialVelocity
