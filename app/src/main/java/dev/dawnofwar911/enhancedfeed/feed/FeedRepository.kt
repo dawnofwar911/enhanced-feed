@@ -332,8 +332,10 @@ class FeedRepository private constructor(private val context: Context) {
      * when that setting is off (every match report shows). Built once per change of the learning,
      * the sources or the football pill's teams.
      */
-    private fun matchFollows(): MatchReports.Follows? {
-        if (!store.matchReportsFollowedOnly.value) return null
+    private fun matchFollows(): MatchReports.Follows? = if (store.matchReportsFollowedOnly.value) teamFollows() else null
+
+    /** The teams you follow ([MatchReports.followsOf]), whatever the match-reports setting: also for [SportTeams]. */
+    private fun teamFollows(): MatchReports.Follows {
         val interests = store.interests.value
         val sources = store.sources.value
         val teams = stripTeamNames
@@ -559,9 +561,16 @@ class FeedRepository private constructor(private val context: Context) {
         val muted = MuteWords.matcher(store.mutedWords.value, now)
         // The related-topic hunt's searches in use (none with Lighter feed on).
         val hunts = if (store.lighterFeed.value) emptyMap() else store.relatedHunt().anchors
+        // A general sport topic ("Football", "F1") gives general news: a club's story of a team you don't follow stays out of it (SportTeams).
+        val lanes = SportTeams.lanes(store.sources.value, store.followKindCache.value, store.followKindOverrides.value)
+        val teams = store.sportTeams.value
+        val teamFilter = if (lanes.isEmpty()) null else SportTeams.Filter(lanes, teams, teamFollows(), SportTeams.followedTeamIds(store.topicKinds()))
+        var teamHidden = 0
         val shown = items.filter {
-            (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId)) || it.sourceId in hunts) && !MuteWords.mutes(muted, it.title, it.summary)
+            (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId)) || it.sourceId in hunts) && !MuteWords.mutes(muted, it.title, it.summary) &&
+                !(teamFilter != null && teamFilter.hides(it)).also { hidden -> if (hidden) teamHidden++ }
         }
+        FeedDiagnostics.sportTeams = SportTeams.summary(teamHidden, lanes.size, teams)
         // Generic news gives way as the feed learns you (LearningMaturity), but never goes: the Top
         // stories card on automatic shrinks and moves down (and stays); top stories in the feed that
         // match nothing you read count for less, yet keep one card in ten; exploring spreads out a little.
@@ -759,9 +768,37 @@ class FeedRepository private constructor(private val context: Context) {
             if (fetched.isNotEmpty() && !viewLock.onScreen) saveView()
             // From your reading (ReadingAdds): only after a refresh, never on its own.
             if (fetched.isNotEmpty()) scope.launch(Dispatchers.IO) { ReadingAddsRunner.afterRefresh(context, store) }
-            // What kind each followed topic is (FollowKinds): any name not looked up yet, once, then kept.
-            if (fetched.isNotEmpty()) scope.launch(Dispatchers.IO) { FollowKindsRunner.run(context, store, FollowKinds.Trigger.REFRESH) }
+            // What kind each followed topic is (FollowKinds): any name not looked up yet, once, then kept;
+            // then the names in sport topics' headlines not looked up yet (SportTeams).
+            if (fetched.isNotEmpty()) {
+                val teamNames = teamCandidates(fetched)
+                scope.launch(Dispatchers.IO) {
+                    val clubs = store.sportTeams.value.clubs
+                    FollowKindsRunner.run(context, store, FollowKinds.Trigger.REFRESH, teamNames)
+                    if (store.sportTeams.value.clubs != clubs) withContext(Dispatchers.Main) { rerankOutOfSight() }
+                }
+            }
         }
+    }
+
+    /** The names in the sport topics' [fetched] headlines still to look up ([SportTeams.candidates]). */
+    private fun teamCandidates(fetched: List<FeedItem>): List<String> {
+        val lanes = SportTeams.lanes(store.sources.value, store.followKindCache.value, store.followKindOverrides.value)
+        if (lanes.isEmpty()) return emptyList()
+        return SportTeams.candidates(fetched.filter { it.sourceId in lanes }, store.sportTeams.value)
+    }
+
+    /**
+     * Newly known clubs ([SportTeams]) apply at once only out of sight: with the feed closed and no
+     * view held, the stored view is ranked again; otherwise they wait for the next ranking, so
+     * nothing on screen changes.
+     */
+    private suspend fun rerankOutOfSight() {
+        if (viewLock.onScreen || viewLock.locked || raw.isEmpty()) return
+        val ranked = withContext(Dispatchers.Default) { rerank(raw) }
+        if (viewLock.onScreen || viewLock.locked) return
+        _state.value = publish(ranked, force = true)
+        saveView()
     }
 
     /**

@@ -873,6 +873,25 @@ class FeedStore private constructor(private val context: Context) {
 
     private val _followKindOverrides = MutableStateFlow(FollowKinds.decodeOverrides(prefs.getString(KEY_FOLLOW_KIND_OVERRIDES, null)))
 
+    private val _sportTeams = MutableStateFlow(SportTeams.Cache.decode(prefs.getString(KEY_SPORT_TEAMS, null)))
+
+    /**
+     * The names read in sport topics' headlines that have been looked up ([SportTeams]): club,
+     * national team or neither, kept ([SportTeams.MAX_NAMES] at most). Changes take effect at the
+     * next ranking; nothing re-ranks because of them.
+     */
+    val sportTeams: StateFlow<SportTeams.Cache> = _sportTeams.asStateFlow()
+
+    /** Keeps what team lookups found, by [SportTeams.key]. */
+    fun recordSportTeams(entries: Map<String, SportTeams.Entry>) {
+        if (entries.isEmpty()) return
+        synchronized(this) {
+            val next = _sportTeams.value.plus(entries)
+            prefs.edit { putString(KEY_SPORT_TEAMS, next.encode()) }
+            _sportTeams.value = next
+        }
+    }
+
     /** Your corrections ("Move to Topics" / "Move to People & teams"), by [FollowKinds.key]; they always win. */
     val followKindOverrides: StateFlow<Map<String, FollowKinds.Group>> = _followKindOverrides.asStateFlow()
 
@@ -1255,6 +1274,7 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_READING_DAYS = "reading_days"
         private const val KEY_READING_ADDS = "reading_adds"
         const val KEY_FOLLOW_KINDS = "follow_kinds"
+        const val KEY_SPORT_TEAMS = "sport_teams"
         const val KEY_FOLLOW_KIND_OVERRIDES = "follow_kind_overrides"
         private const val KEY_READING_AUTO_ADD = "reading_auto_add"
         private const val KEY_TOP_STORIES_CARD_CHOICE = "top_stories_card_choice"

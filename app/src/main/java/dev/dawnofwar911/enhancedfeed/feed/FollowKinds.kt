@@ -390,8 +390,8 @@ object FollowKinds {
 
     private fun best(kinds: Collection<Kind>): Kind? = PRIORITY.firstOrNull { it in kinds }
 
-    /** One search result: the item, its label, and the label or alias the search matched. */
-    data class Candidate(val id: String, val label: String, val matchText: String)
+    /** One search result: the item, its label, the label or alias the search matched, and its description. */
+    data class Candidate(val id: String, val label: String, val matchText: String, val description: String = "")
 
     fun searchUrl(text: String, language: String): String =
         "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&type=item&limit=7" +
@@ -408,7 +408,12 @@ object FollowKinds {
             val o = arr!!.optJSONObject(i) ?: return@mapNotNull null
             val id = o.optString("id").takeIf { it.startsWith("Q") } ?: return@mapNotNull null
             val label = o.optString("label")
-            Candidate(id, label, o.optJSONObject("match")?.optString("text")?.takeIf { it.isNotBlank() } ?: label)
+            Candidate(
+                id,
+                label,
+                o.optJSONObject("match")?.optString("text")?.takeIf { it.isNotBlank() } ?: label,
+                o.optString("description"),
+            )
         }
     } catch (e: Exception) {
         emptyList()
@@ -443,6 +448,15 @@ object FollowKinds {
         }
         return candidates.mapNotNull { c -> rank(c)?.let { c to it } }.sortedBy { it.second }.map { it.first }
     }
+
+    private val TEAM_WORDS = Regex("(^|\\s)(club|team|f c|a f c|fc|afc|racing)(\\s|$)")
+    private val NATIONAL_WORD = Regex("(^|\\s)national(\\s|$)")
+
+    /** National team classes (national association football team, national sports team). */
+    private val NATIONAL_TEAM_CLASSES = setOf("Q6979593", "Q1194951")
+
+    /** Whether a search result reads like a team by its label or description ("Chelsea F.C.", "Italian Formula One team"). */
+    fun teamLike(c: Candidate): Boolean = TEAM_WORDS.containsMatchIn(fold(c.label + " " + c.matchText + " " + c.description))
 
     /** A name ending in a sport ("McLaren F1", "England football"): [base] before it, the [sport] words. */
     data class SportHint(val base: String, val sport: String, val national: Boolean, val motorsport: Boolean)
@@ -533,6 +547,7 @@ object FollowKinds {
         private suspend fun itemKind(id: String): Kind? {
             val json = get(claimsUrl(id, "P31")) ?: return null
             val p31 = parseClaims(json, "P31")
+            lastP31 = p31
             if (p31.isEmpty() || DISAMBIGUATION in p31) return null
             val direct = p31.mapNotNull { known(it) }
             val knownNow = best(direct)
@@ -543,6 +558,37 @@ object FollowKinds {
             // A league that is also a limited company ("Premier League") is a topic, not a company.
             return if ((kind == Kind.COMPANY || kind == Kind.PRODUCT) && Kind.TOPIC in direct) Kind.TOPIC else kind
         }
+
+        /** A headline name's answer for [SportTeams]: the team it is (null when none), and whether that is a national team. */
+        data class TeamAnswer(val team: Candidate?, val national: Boolean, val complete: Boolean)
+
+        /**
+         * Whether [name], read in a sport topic's headline, is a sports team ([SportTeams]). In a
+         * sport topic a name is a team before it is a place ("Liverpool", "Chelsea"), so the search
+         * results whose label or description reads like a team ([teamLike]: "Chelsea F.C.",
+         * "association football club", "Formula One team") are tried first, at most two; with none,
+         * only the best match is checked. A team is decided by its P31 classes as [classify] does;
+         * [TeamAnswer.national] when its label or description says "national" or its class is a
+         * national team. English first, then the edition's language when English has no match.
+         */
+        suspend fun team(name: String, languages: List<String>): TeamAnswer {
+            for (language in languages.distinct()) {
+                val matches = search(name, language)
+                if (matches.isEmpty()) continue
+                val looking = matches.filter { teamLike(it) }
+                for (c in if (looking.isNotEmpty()) looking.take(2) else matches.take(1)) {
+                    if (itemKind(c.id) == Kind.TEAM) return TeamAnswer(c, national(c), !exhausted)
+                }
+                return TeamAnswer(null, false, !exhausted)
+            }
+            return TeamAnswer(null, false, !exhausted)
+        }
+
+        private fun national(c: Candidate): Boolean =
+            NATIONAL_WORD.containsMatchIn(fold(c.label + " " + c.description)) || lastP31.any { it in NATIONAL_TEAM_CLASSES }
+
+        /** The P31 classes [itemKind] read last. */
+        private var lastP31: List<String> = emptyList()
 
         private suspend fun search(text: String, language: String): List<Candidate> {
             val json = get(searchUrl(text, language)) ?: return emptyList()

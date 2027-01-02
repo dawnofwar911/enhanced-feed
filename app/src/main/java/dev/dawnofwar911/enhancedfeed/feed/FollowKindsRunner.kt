@@ -98,10 +98,17 @@ object FollowKindsRunner {
         scope.launch { run(app, FeedStore.get(app), Trigger.REFRESH) }
     }
 
-    suspend fun run(context: Context, store: FeedStore, trigger: Trigger = Trigger.REFRESH): Outcome {
+    /**
+     * Looks up the followed names not known yet, then (after a refresh) up to
+     * [SportTeams.namesAllowed] of [teamNames], the names read in sport topics' headlines
+     * ([SportTeams.candidates]), with the same pacing and pause.
+     */
+    suspend fun run(context: Context, store: FeedStore, trigger: Trigger = Trigger.REFRESH, teamNames: List<String> = emptyList()): Outcome {
         if (!running.compareAndSet(false, true)) return Outcome.WAIT
         return try {
-            lookUp(context, store, trigger)
+            val outcome = lookUp(context, store, trigger)
+            if (teamNames.isNotEmpty()) lookUpTeams(context, store, teamNames)
+            outcome
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -159,6 +166,38 @@ object FollowKindsRunner {
             System.currentTimeMillis() < pausedUntil -> Outcome.WAIT
             else -> Outcome.MORE
         }
+    }
+
+    /** Whether each of [names] is a sports team ([SportTeams]), each answer kept; how many were answered. */
+    private suspend fun lookUpTeams(context: Context, store: FeedStore, names: List<String>): Int {
+        if (System.currentTimeMillis() < pausedUntil) return 0
+        val allowed = SportTeams.namesAllowed(network(context), store.lighterFeed.value)
+        val batch = names.filter { SportTeams.key(it) !in store.sportTeams.value.names }.take(allowed)
+        if (batch.isEmpty()) return 0
+        val languages = listOf("en", store.edition.value.language)
+        val fetch: suspend (String) -> String = { url -> paced(context, url, REQUEST_GAP_MS, yieldToAdded = true) }
+        var done = 0
+        for (name in batch) {
+            val lookup = FollowKinds.Lookup(fetch, store.followKindCache.value.classes, maxFetches = SportTeams.MAX_FETCHES)
+            val answer = try {
+                withTimeoutOrNull(NAME_TIMEOUT_MS) { lookup.team(name, languages) }
+            } catch (e: GlanceNet.HttpException) {
+                if (e.code == 429 || e.code == 403) pausedUntil = System.currentTimeMillis() + REFUSED_PAUSE_MS
+                Log.i(TAG, "sport teams: Wikidata answered HTTP ${e.code}; trying again later")
+                store.recordFollowKinds(emptyMap(), lookup.classes)
+                break
+            } catch (e: IOException) {
+                store.recordFollowKinds(emptyMap(), lookup.classes)
+                break
+            }
+            store.recordFollowKinds(emptyMap(), lookup.classes)
+            if (answer?.complete == true) {
+                store.recordSportTeams(mapOf(SportTeams.key(name) to SportTeams.entry(answer, System.currentTimeMillis())))
+                done++
+            }
+        }
+        Log.i(TAG, "sport teams: looked up $done of ${names.size} names in sport topics")
+        return done
     }
 
     /**

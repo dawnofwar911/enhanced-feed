@@ -63,6 +63,9 @@ object FeedDiagnostics {
     @Volatile var matchReportCardsHidden = -1
     @Volatile var stripCount = -1
 
+    /** Club stories of teams you don't follow left out of sport topics by the last ranking ([SportTeams]). Counts only. */
+    @Volatile var sportTeams = "team stories in sport topics: not ranked yet"
+
     /**
      * How the feed mixes generic news, exploring and related topics (docs/LEARNING.md): the learning
      * maturity, the generic share of the first cards, exploring cards by kind, the related-topic
@@ -183,6 +186,7 @@ object FeedDiagnostics {
                     else -> "match reports hidden (last ranking): $matchReportsHidden stories, $matchReportCardsHidden cards"
                 },
             )
+            appendLine(sportTeams)
             // Which followed topics are people or teams (FollowKinds): counts only, never the names.
             appendLine(safe { FollowKinds.summary(FeedStore.get(context).topicKinds()) })
             // Story pictures and Google News lookups: counts, skips and the last error (PictureHealth), no logcat needed.

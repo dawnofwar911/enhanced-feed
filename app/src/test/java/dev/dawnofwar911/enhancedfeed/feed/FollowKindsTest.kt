@@ -227,6 +227,29 @@ class FollowKindsTest {
     }
 
     @Test
+    fun teamInASportHeadline() = runBlocking {
+        // Lookup.team, for SportTeams: in a sport topic a name is a team before a place or a given
+        // name; results that read like a team (label or description) are tried first. Rows: name,
+        // the team's item (null: no team), national.
+        val rows = listOf(
+            Triple("Arsenal", "Q9617", false),
+            Triple("Liverpool", "Q1130849", false), // the city is the best match; the club reads like a team
+            Triple("Chelsea", "Q9616", false), // sixth result, its class two levels below sports team
+            Triple("Ferrari", "Q169898", false), // Scuderia Ferrari ("Ferrari F1 team"), not the car maker
+            Triple("England", "Q47762", true), // the national football team, not the country
+            Triple("Bukayo Saka", null, false), // a person: only the best match is checked
+        )
+        for ((name, id, national) in rows) {
+            val recorded = Recorded()
+            val answer = FollowKinds.Lookup({ recorded.fetch(it) }).team(name, listOf("en"))
+            assertTrue("$name: complete", answer.complete)
+            assertEquals(name, id, answer.team?.id)
+            assertEquals(name, national, answer.national)
+            assertTrue("$name: ${recorded.urls.size} requests", recorded.urls.size <= 4)
+        }
+    }
+
+    @Test
     fun budgetRunOutIsNotKept() = runBlocking {
         val recorded = Recorded()
         val result = FollowKinds.Lookup({ recorded.fetch(it) }, maxFetches = 2).classify("England football", listOf("en"))
@@ -266,6 +289,7 @@ class FollowKindsTest {
         val c = FollowKinds.parseSearch(resource("search_mclaren_f1.json")!!)
         assertEquals("Q849607", c.first().id)
         assertEquals("McLaren F1 team", c.first { it.id == "Q172030" }.matchText)
+        assertEquals("association football club in London, England", FollowKinds.parseSearch(resource("search_arsenal.json")!!).first().description)
         assertTrue(FollowKinds.parseSearch("not json").isEmpty())
     }
 
