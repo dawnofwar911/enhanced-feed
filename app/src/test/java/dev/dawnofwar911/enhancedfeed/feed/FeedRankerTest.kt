@@ -117,42 +117,6 @@ class FeedRankerTest {
         assertTrue("ranker_regression.json has no cases", cases.isNotEmpty())
     }
 
-    private fun load(name: String): JsonObject {
-        val stream = javaClass.classLoader?.getResourceAsStream(name)
-            ?: error("$name is not on the test classpath (app/src/test/resources)")
-        return Json.parseToJsonElement(stream.bufferedReader(Charsets.UTF_8).use { it.readText() }).jsonObject
-    }
-
-    private fun rank(case: JsonObject): JsonElement {
-        val items = case["items"]!!.jsonArray.map { e ->
-            val o = e.jsonObject
-            FeedItem(
-                id = o.str("id")!!,
-                sourceId = o.str("sourceId")!!,
-                topic = o.str("topic").orEmpty(),
-                title = o.str("title").orEmpty(),
-                link = o.str("link").orEmpty(),
-                publisher = o.str("publisher").orEmpty(),
-                publisherSite = o.str("publisherSite"),
-                publishedAt = o["publishedAt"]!!.jsonPrimitive.longOrNull!!,
-                imageUrl = o.str("imageUrl"),
-                fromGoogleNews = o.bool("fromGoogleNews"),
-                summary = o.str("summary"),
-            )
-        }
-        val weights = case.obj("weights").mapValues { it.value.jsonPrimitive.doubleOrNull!! }
-        val hidden = case.strings("hidden").toSet()
-        val now = case["now"]!!.jsonPrimitive.longOrNull!!
-        val cards = FeedRanker.rank(items, weights, hidden, now)
-        return JsonArray(cards.map { c -> JsonArray((listOf(c.lead) + c.others).map { JsonPrimitive(it.id) }) })
-    }
-
-    private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
-    private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false
-    private fun JsonObject.obj(key: String): JsonObject = this[key]?.jsonObject ?: JsonObject(emptyMap())
-    private fun JsonObject.strings(key: String): List<String> =
-        (this[key] as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList()
-
     @Test
     fun newerStoriesRankFirst() {
         val items = unrelated.mapIndexed { i, t -> item("i$i", t, hoursAgo = 1.0 + i * 6) }

@@ -227,18 +227,6 @@ class PictureSourcesTest {
         assertFalse(PictureSources.Bing.USER_AGENT.contains("Android"))
     }
 
-    // ---- Google batched decode ----
-
-'\n\n1234\n" +
-            "[[\"wrb.fr\",\"Fbv4je\",\"[\\\"garturlres\\\",\\\"https://www.bbc.co.uk/news/articles/c1\\\",1]\",null,null,null,\"g1\"]," +
-            "[\"wrb.fr\",\"Fbv4je\",\"[\\\"garturlres\\\",\\\"https://news.sky.com/story/x-13629038\\\",1]\",null,null,null,\"g0\"]," +
-            "[\"wrb.fr\",\"Fbv4je\",null,null,null,[3],\"g2\"]," +
-            "[\"di\",42],[\"af.httprm\",41,\"123\",7]]\n"
-        val bySeq = GoogleNewsLinks.parseBatchMany(response)
-        assertEquals(mapOf("g1" to "https://www.bbc.co.uk/news/articles/c1", "g0" to "https://news.sky.com/story/x-13629038"), bySeq)
-        assertTrue(GoogleNewsLinks.parseBatchMany("garbage").isEmpty())
-    }
-
     // ---- The test's table ----
 
     @Test

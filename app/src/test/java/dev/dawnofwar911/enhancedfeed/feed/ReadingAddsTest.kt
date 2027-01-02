@@ -171,3 +171,12 @@ class ReadingAddsTest {
         assertFalse("t:a" in d.declined)
     }
 
+    @Test fun coverageMatchesBySiteOrName() {
+        val sources = listOf(FeedSource.rss("https://feeds.example.org/all.xml", "Example Daily · World", "World news", "https://www.example.org"))
+        assertTrue(ReadingAdds.publicationCovered("Example Daily", null, sources))
+        assertTrue(ReadingAdds.publicationCovered("Other name", "https://example.org/", sources))
+        assertFalse(ReadingAdds.publicationCovered("Other name", "https://other.example", sources))
+        assertTrue(ReadingAdds.topicCovered("world news", sources))
+        assertFalse(ReadingAdds.topicCovered("Health", sources))
+    }
+}
