@@ -104,7 +104,7 @@
     <string name="feed_your_interests">Seus interesses</string>
     <string name="feed_your_interests_action">Interesses</string>
     <string name="feed_your_interests_description">O que o feed aprendeu que você gosta, e com que intensidade. Siga, silencie ou redefina qualquer coisa.</string>
-    <string name="feed_interests_intro">Aprendido só neste celular, a partir do que você abre, lê, curte e pula. O que é recente conta mais; um interesse que você para de ler vai sumindo em algumas semanas, a menos que você o siga. Cerca de uma em cada oito notícias explora algo novo.</string>
+    <string name="feed_interests_intro">Aprendido só neste celular, a partir do que você abre, lê, curte e pula. O que é recente conta mais; um interesse que você para de ler vai sumindo em algumas semanas, a menos que você o siga. Cerca de uma em cada cinco a sete notícias explora, principalmente assuntos relacionados ao que você lê.</string>
     <string name="feed_interests_empty">Nada aprendido ainda. Abra e curta algumas notícias, e elas aparecem aqui.</string>
     <string name="feed_interests_following">Seguindo</string>
     <string name="feed_interests_entities">Pessoas, times, empresas e lugares</string>

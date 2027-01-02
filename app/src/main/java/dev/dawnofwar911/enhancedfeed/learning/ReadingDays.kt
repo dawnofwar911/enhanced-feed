@@ -61,6 +61,12 @@ data class ReadingDays(val entries: Map<String, Entry> = emptyMap()) {
         return entries[key]?.days?.count { today - it in 0 until window } ?: 0
     }
 
+    /** On how many separate days of the last [WINDOW_DAYS] days you read anything at all. */
+    fun distinctDays(now: Long): Int {
+        val today = day(now)
+        return entries.values.flatMapTo(HashSet()) { e -> e.days.filter { today - it in 0 until WINDOW_DAYS } }.size
+    }
+
     /** Days older than the window dropped, empty entries gone, at most [MAX_ENTRIES] (the most recent kept). */
     fun pruned(now: Long): ReadingDays {
         val today = day(now)

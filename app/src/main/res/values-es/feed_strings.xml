@@ -104,7 +104,7 @@
     <string name="feed_your_interests">Tus intereses</string>
     <string name="feed_your_interests_action">Intereses</string>
     <string name="feed_your_interests_description">Lo que el feed ha aprendido que te gusta, y con qué intensidad. Sigue, silencia o restablece lo que quieras.</string>
-    <string name="feed_interests_intro">Aprendido solo en este teléfono, a partir de lo que abres, lees, marcas con corazón y saltas. Lo reciente cuenta más; un interés que dejas de leer se desvanece en unas semanas, salvo que lo sigas. Aproximadamente una de cada ocho noticias explora algo nuevo.</string>
+    <string name="feed_interests_intro">Aprendido solo en este teléfono, a partir de lo que abres, lees, marcas con corazón y saltas. Lo reciente cuenta más; un interés que dejas de leer se desvanece en unas semanas, salvo que lo sigas. Aproximadamente una de cada cinco a siete noticias explora, sobre todo temas relacionados con lo que lees.</string>
     <string name="feed_interests_empty">Aún no ha aprendido nada. Abre y marca con corazón algunas noticias y aparecerán aquí.</string>
     <string name="feed_interests_following">Siguiendo</string>
     <string name="feed_interests_entities">Personas, equipos, empresas y lugares</string>

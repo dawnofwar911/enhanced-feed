@@ -82,6 +82,7 @@ import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.MuteWords
 import dev.dawnofwar911.enhancedfeed.feed.NewBuiltIns
 import dev.dawnofwar911.enhancedfeed.feed.ReadingAdds
+import dev.dawnofwar911.enhancedfeed.feed.TopStories
 import dev.dawnofwar911.enhancedfeed.feed.TopicChips
 import dev.dawnofwar911.enhancedfeed.ui.rememberFeedHaptics
 import kotlinx.coroutines.CancellationException
@@ -183,11 +184,33 @@ fun TopicsSettings(navigator: SettingsNavigator) {
                 icon = Icons.Rounded.Newspaper,
                 modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES),
             )
-            SwitchPreference(
-                checked = topStories && topStoriesCard,
-                onCheckedChange = { store.setTopStoriesCard(it) },
+            // Automatic (the default) follows the learning; Always show and Off are your own choice.
+            val plan = remember(topStoriesCard) {
+                TopStories.cardPlan(TopStories.CardChoice.AUTO, store.maturity().progress)
+            }
+            ListPreference(
+                entries = listOf(
+                    ListPreferenceEntry(
+                        TopStories.CardChoice.AUTO,
+                        stringResource(R.string.settings_top_stories_card_auto),
+                        stringResource(R.string.settings_top_stories_card_auto_description),
+                    ),
+                    ListPreferenceEntry(TopStories.CardChoice.ON, stringResource(R.string.settings_top_stories_card_on)),
+                    ListPreferenceEntry(TopStories.CardChoice.OFF, stringResource(R.string.settings_top_stories_card_off)),
+                ),
+                value = topStoriesCard,
+                onValueChange = { store.setTopStoriesCardChoice(it) },
                 label = stringResource(R.string.settings_top_stories_card),
-                description = stringResource(R.string.settings_top_stories_card_description),
+                description = when (topStoriesCard) {
+                    TopStories.CardChoice.AUTO ->
+                        if (plan.show) {
+                            stringResource(R.string.settings_top_stories_card_auto_showing, plan.headlines)
+                        } else {
+                            stringResource(R.string.settings_top_stories_card_auto_hidden)
+                        }
+                    TopStories.CardChoice.ON -> stringResource(R.string.settings_top_stories_card_on)
+                    TopStories.CardChoice.OFF -> stringResource(R.string.settings_top_stories_card_off)
+                },
                 enabled = topStories,
                 icon = Icons.Rounded.ViewAgenda,
                 modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES_CARD),

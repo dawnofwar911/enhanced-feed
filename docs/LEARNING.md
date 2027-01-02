@@ -39,9 +39,14 @@ all three in a personal feed.
 4. **Quick to adapt, slow to forget, forgets eventually.** Two layers per interest: this week
    (half-life 3 days) and long term (half-life 60 days). A new obsession shows up the same day; an old
    one fades over a couple of months unless you keep reading it or follow it.
-5. **No filter bubble.** About one card in eight (8th, 16th, 24th...; every 5th in the first week)
-   is a good, recent story from a topic you have no opinion on yet, rotating topic by day. The ranker's diversity rules (one card
-   per event, an entity on at most two of the first 15 cards, no three in a row of one topic) stay.
+5. **No filter bubble, and no locked-down news set.** About one card in five while the feed is
+   new, one in six or seven once it knows you, smattered at varied positions (never two together),
+   explores: two in three something **related** to what you read ("Because you read about X"),
+   one in three something **new for you**. The ranker's diversity rules (one card per event, an
+   entity on at most two of the first 15 cards, no three in a row of one topic) stay.
+6. **Generic news gives way.** The region's top stories carry a new feed; as the feed learns you
+   ([Maturity](#maturity)) the Top stories card shrinks, moves down and hides by itself, and top
+   stories in the feed count for less unless they match what you read.
 
 ## 3. The model
 
@@ -100,9 +105,21 @@ earlier" line (at most 10, more when there is little new), dropped after 3 impre
 ones gone unless 2+ never-seen stories joined the event since. Kept as `seen_stories` (48 h, at most
 1,500 stories) on the phone only: not in backups or debug reports; Reset all learning clears it.
 
-**Exploration.** Candidates: lead has a picture, ≤ 24 h old, and its topic and every entity are
-within ±0.15 of neutral (nothing pinned or muted). Feeds of 12+ cards only. Slot 7, 15, 23…: the
-best candidate of the next topic in today's rotation that the diversity rules allow. With Top
+**Exploration (January 2027: smattered, adjacent first).** Feeds of 12+ cards only. Where:
+`Exploration.slots`, laid out once a day (seeded by the day, so re-ranks keep them): the first at
+the 4th to 6th card, then gaps of the average ±1.5 (rounded, never under 3, so two exploring cards
+are never adjacent), the average 5 while the feed is cold and 6.5 once it is mature, in between as
+it grows ([Maturity](#maturity)). What: two kinds take turns, adjacent, adjacent, new (two in three
+adjacent; each falls back to the other kind when it has no candidate the diversity rules allow):
+
+- **adjacent** ("Because you read about X" on the card, "Exploring: related to X" in Why this
+  story): a story none of whose names you follow or already know (±0.15), with a name (or its
+  neutral topic) linked at least 1.5 to one of your five strongest interests in the related-topic
+  graph, or a story the related-topic hunt fetched (below); lead with a picture (or from Google
+  News), ≤ 24 h old; the interests they relate to take turns;
+- **new for you** ("Exploring: *topic*" on the card, "New for you · Exploring: *topic*" in Why
+  this story): lead has a picture, ≤ 24 h old, and its topic and every entity are within ±0.15 of
+  neutral (nothing pinned or muted); the best candidate of the next topic in today's rotation. With Top
 stories on (`TopStories`: Google News headlines and sections in the edition), cards made only of
 top stories are candidates first and are labelled "Top stories · *topic*"; they show nowhere else
 (except the Top stories card), so exploring finally reaches beyond your own sources. With Top
@@ -125,15 +142,16 @@ stored as `defaults_gen`):
   first-run setup picked (suggestion chips: World news, Business, Technology, Science, Sport,
   Entertainment, Health; nothing pre-selected);
 - has every top strip pill off (Football, Formula 1, Weather; setup asks);
-- explores more while it learns: every 5th card for the first 7 days (`Exploration.every`, from
-  `learning_since`), then every 8th.
+- explores more while it learns: about one card in five while it is cold, spreading to one in six
+  or seven as it matures ([Maturity](#maturity), from `learning_since` and what you read).
 
 From there the learning works as above: opens, reading time, hearts, saves, shares, skips. An
 install that already had feed data (`DefaultsGen.LEGACY`: sources, learning, edition, strip or
 other feed keys stored) keeps exactly what it had: a saved list is never changed; one that never
 saved its list has the old starter set saved once (`FeedDefaults.legacySources`), strip pills stay
-on unless switched off, Top stories in your feed stays off, and there is no warm-up. **Reset all
-learning** starts a new 7-day warm-up and forgets reading days (below); it doesn't change sources.
+on unless switched off, and Top stories in your feed stays off. **Reset all learning** starts the
+maturity again from zero and forgets reading days and related topics (below); it doesn't change
+sources.
 
 **From your reading (January 2027).** What you keep reading becomes part of what you follow,
 instead of staying a hidden weight. `ReadingDays` (`reading_days`) notes, per topic, per name
@@ -169,6 +187,78 @@ Topics (and Publications) under "From your reading". Not now: not again for 30 d
 (until Reset all learning). Removing or switching off something added from your reading (or Undo)
 unfollows it and keeps it from being added again for 90 days. `reading_days` and `reading_adds`
 stay on the phone: not in backups, and the debug report shows only their length.
+
+### Maturity
+
+How well the feed knows you (`LearningMaturity`, January 2027), 0 to 1:
+
+    score = 0.6 × min(1, strong interests ÷ 10) + 0.4 × min(1, days of history ÷ 21)
+
+- a **strong interest** is a topic, a name (its tokens' long-term scores added) or an outlet with a
+  long-term score of at least 0.15, or one you follow; "Top stories" and anything muted never count;
+- **days of history**: days since the learning started (`learning_since`: a new install or Reset
+  all learning) or the days you really read something in the last 14 (`ReadingDays`), whichever is
+  more; an install whose learning predates cold start (no start recorded) counts as a full 21, so
+  an established install is judged by its interests (five strong ones make it mature).
+
+Cold below 0.3, growing below 0.7, **mature** from 0.7. *Progress* (score ÷ 0.7, at most 1) drives:
+
+| | Cold (0) | Growing | Mature (1) |
+| --- | --- | --- | --- |
+| Top stories card on automatic (`TopStories.cardPlan`) | 5 headlines, after the 2nd card | 5 → 3 headlines, moving down to after the 6th | hidden |
+| Top story in the feed that matches nothing you read (`TopStories.genericWeight`) | ×1 | ×1 → ×0.3 | ×0.3 |
+| Exploring: one card in (`Exploration.meanGap`) | 5 | 5 → 6.5 | 6.5 |
+
+A top story *matches* when Why this story would give it a learned reason (its log score ≥ 0.12, or
+its topic or a name followed); it then ranks like any of your own stories. The card's choice
+(`top_stories_card_choice`, Settings › Your feed › Topics › Top stories card): **Automatic** (the
+default) as above; **Always show** (5 headlines after the 2nd card) and **Off** are your own choice
+and always win. Turning the card off from its menu is Off, with Undo back to what it was. An install
+from before this: the old switch on (the default for new installs) becomes Automatic, so a feed
+that already knows you hides the card straight away; off stays Off.
+
+### Related topics
+
+Discover reaches just past what you read: the teammate of the driver you follow, the company behind
+the product. Enhanced Feed does it on the phone:
+
+- **The graph** (`RelatedGraph`, `related_graph`): every story you really engage with (read past a
+  glance, heart, save, share: the same moments as "From your reading") links each pair of its
+  subjects (its topic, never "Top stories", and its names) by 1, and each of its subjects to the
+  names of the other stories about the same event (its card's related coverage, Google News stories
+  included) by 0.5. Links fade with a 30-day half-life; at most 1,500 are kept.
+- **Adjacency** (`RelatedTopics.Adjacency`): for the five strongest interests (topics and names,
+  long-term ≥ 0.15 or followed), their links of at least 1.5; a story is adjacent when it names a
+  linked subject you have no opinion on yet and nothing you already know.
+- **The hunt** (`RelatedTopics.plan`, `RelatedHunt`): for those interests, the linked subjects you
+  don't follow or know yet (not muted, not a topic you follow), taking turns between interests, at
+  most **6 Google News searches** (free public RSS, in your edition). Their stories only ever fill
+  adjacent exploring slots, labelled "Because you read about X". A hunted story keeps the name it
+  was searched for as its first entity (its topic's words aren't taken out as for other sources),
+  so reading it teaches that name as usual, and one you keep reading is added to your topics by
+  "From your reading".
+- **Volume** (`RelatedTopics.volume`): a name you follow or read a lot that no topic of yours
+  covers and that fewer than 3 fetched stories mention gets its own search (at most **3**); those
+  stories rank as ordinary cards, so a feed with few sources isn't starved to generic news.
+- **Rate limits**: searches run only with a refresh; a new plan at most every 6 hours (`related_hunt`
+  keeps it); each search is read from the cache for 6 hours, so it reaches the network at most that
+  often. Lighter feed: none (and hunted stories leave the feed); a metered network: 3 + 2.
+  `related_graph` and `related_hunt` stay on the phone: not in backups, the debug report shows only
+  their length, and Reset all learning clears them.
+
+**Same-day adaptation.** The short-term layer (3-day half-life) is what makes a new interest show
+the same day: reading something new properly two or three times today (open plus a full read, about
++0.11 to its topic each time, a name's tokens likewise) lifts it by roughly ×1.5, which in a feed
+of ten even topics takes it from one of the first ten cards to three or more
+(`FeedRankerMaturityTest`). No extra boost was needed; volume searches keep a new name supplied
+with stories.
+
+**Diagnostics** (Settings › About › Copy feed diagnostics): the maturity score and stage with its
+strong interests and days, the generic share of the first 20 cards (and the card's choice and
+plan), exploring cards by kind, and the related and interest searches the last refresh ran (how
+many went to the network) with the graph's size. Counts only, never the topics.
+
+### Storage and migration
 
 **Storage.** `learning_v2` in FeedStore's `fold_feed` file, one line per interest; at most 2,000
 interests (over that, the ones closest to neutral go down to 1,800; pins and mutes never), faded

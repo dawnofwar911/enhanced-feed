@@ -103,7 +103,7 @@
     <string name="feed_your_interests">Je interesses</string>
     <string name="feed_your_interests_action">Interesses</string>
     <string name="feed_your_interests_description">Wat de feed heeft geleerd dat je leuk vindt, en hoe sterk. Volg, demp of reset alles wat je wilt.</string>
-    <string name="feed_interests_intro">Alleen op deze telefoon geleerd, uit wat je opent, leest, een hartje geeft en overslaat. Recent gelezen telt het zwaarst; een interesse die je niet meer leest, vervaagt in een paar weken, tenzij je hem volgt. Ongeveer één op de acht artikelen verkent iets nieuws.</string>
+    <string name="feed_interests_intro">Alleen op deze telefoon geleerd, uit wat je opent, leest, een hartje geeft en overslaat. Recent gelezen telt het zwaarst; een interesse die je niet meer leest, vervaagt in een paar weken, tenzij je hem volgt. Ongeveer één op de vijf tot zeven artikelen verkent, vooral dingen die verband houden met wat je leest.</string>
     <string name="feed_interests_empty">Nog niets geleerd. Open een paar artikelen en geef ze een hartje, dan verschijnen ze hier.</string>
     <string name="feed_interests_following">Gevolgd</string>
     <string name="feed_interests_entities">Mensen, teams, bedrijven en plaatsen</string>

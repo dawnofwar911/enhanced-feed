@@ -28,7 +28,7 @@ enum class SettingsOption(val route: SettingsRoute, val keywords: String, val pr
     TOPICS(SettingsRoute.TOPICS, "follow following suggested chips google news", listOf("sources")),
     ADD_TOPIC(SettingsRoute.TOPICS, "add topic search google news"),
     TOP_STORIES(SettingsRoute.TOPICS, "headlines top stories google news explore exploration discover trending", listOf("top_stories")),
-    TOP_STORIES_CARD(SettingsRoute.TOPICS, "headlines card top stories biggest news", listOf("top_stories_card")),
+    TOP_STORIES_CARD(SettingsRoute.TOPICS, "headlines card top stories biggest news automatic learning hide generic", listOf("top_stories_card")),
     TOP_STORIES_FEED(SettingsRoute.TOPICS, "headlines sections top stories in your feed mix ordinary cold start", listOf("top_stories_feed")),
     READING_AUTO_ADD(SettingsRoute.TOPICS, "automatic add from your reading learn topics publications auto", listOf("reading_auto_add")),
     READING_SUGGESTIONS(SettingsRoute.TOPICS, "suggested suggestions from your reading read a lot not now never"),

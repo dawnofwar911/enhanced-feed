@@ -934,6 +934,8 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                                 }
                                             },
                                             onTurnOff = {
+                                                // Your own choice, which wins over the automatic one; Undo puts back what it was.
+                                                val before = store.topStoriesCard.value
                                                 store.setTopStoriesCard(false)
                                                 scope.launch {
                                                     snackbar.currentSnackbarData?.dismiss()
@@ -942,7 +944,7 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                                                         actionLabel = context.getString(R.string.fold_feed_undo),
                                                         duration = SnackbarDuration.Long,
                                                     )
-                                                    if (result == SnackbarResult.ActionPerformed) store.setTopStoriesCard(true)
+                                                    if (result == SnackbarResult.ActionPerformed) store.setTopStoriesCardChoice(before)
                                                 }
                                             },
                                         )
@@ -1615,8 +1617,11 @@ private fun StoryCard(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (showImage) 12.dp else 16.dp),
                 ) {
                     Icon(Icons.Rounded.Explore, contentDescription = null, tint = palette.accent, modifier = Modifier.size(16.dp))
-                    // From the Top stories pool: says so ("Top stories · Science").
+                    // Adjacent: what of yours it relates to ("Because you read about X"). From the Top
+                    // stories pool: says so ("Top stories · Science").
+                    val related = cluster.related
                     val label = when {
+                        related != null -> stringResource(R.string.feed_related_because, related)
                         !TopStories.isPool(item.sourceId) -> stringResource(R.string.feed_exploring, topic)
                         topic.equals(TopStories.TOPIC, ignoreCase = true) -> stringResource(R.string.feed_top_stories_title)
                         else -> stringResource(R.string.feed_top_stories_exploring, topic)
@@ -2254,6 +2259,8 @@ private fun whyText(context: Context, reason: WhyThis.Reason): String = when (re
     WhyThis.Kind.EXPLORING -> context.getString(R.string.feed_exploring, reason.name)
     WhyThis.Kind.LATEST_FROM -> context.getString(R.string.why_latest_from, reason.name)
     WhyThis.Kind.TOP_STORIES -> context.getString(R.string.why_top_stories)
+    WhyThis.Kind.RELATED -> context.getString(R.string.why_related, reason.name)
+    WhyThis.Kind.NEW_FOR_YOU -> context.getString(R.string.why_new_for_you)
 }
 
 /**

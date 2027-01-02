@@ -28,16 +28,16 @@ package dev.dawnofwar911.enhancedfeed.feed
  *   addresses inside any value, or inside the log ([text]).
  * - Long values (the sources list, learning, saved stories, caches) show only their length: they
  *   describe what someone reads, and the report doesn't need them.
- * - What "From your reading" keeps ([READING_KEYS]) shows only its length, however short: it is
- *   what someone reads, day by day.
+ * - What "From your reading" and related topics keep ([READING_KEYS]) shows only its length,
+ *   however short: it is what someone reads, day by day.
  */
 object DebugRedaction {
     const val SECRET = "[redacted]"
     const val LOCATION = "[location redacted]"
     const val EMAIL_MASK = "[email redacted]"
 
-    /** FeedStore's reading days and additions ([ReadingAdds]): never shown. */
-    val READING_KEYS = setOf("reading_days", "reading_adds")
+    /** FeedStore's reading days and additions ([ReadingAdds]) and related topics ([dev.dawnofwar911.enhancedfeed.learning.RelatedGraph]): never shown. */
+    val READING_KEYS = setOf("reading_days", "reading_adds", "related_graph", "related_hunt")
 
     /** Values longer than this show as their length only. */
     const val MAX_VALUE_CHARS = 160

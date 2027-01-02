@@ -63,6 +63,16 @@ object FeedDiagnostics {
     @Volatile var matchReportCardsHidden = -1
     @Volatile var stripCount = -1
 
+    /**
+     * How the feed mixes generic news, exploring and related topics (docs/LEARNING.md): the learning
+     * maturity, the generic share of the first cards, exploring cards by kind, the related-topic
+     * searches the last refresh ran. Counts only, never the topics themselves.
+     */
+    @Volatile var maturity = "learning maturity: not ranked yet"
+    @Volatile var genericShare = "generic share: not ranked yet"
+    @Volatile var exploration = "exploring: not ranked yet"
+    @Volatile var related = "related searches: not run yet"
+
     /** What the last weather load did (FeedStrip), never the place. */
     @Volatile var weather = "weather: not loaded yet"
     @Volatile var recoveries = 0
@@ -153,6 +163,10 @@ object FeedDiagnostics {
             appendLine("last open attempt: ${time(lastOpenAt)}, last fully opened: ${time(lastOpenedAt)}")
             appendLine("last refresh: ${time(lastRefreshAt)} $lastRefreshResult")
             appendLine("stories: $storiesCount, cards: $cardsCount, strip items: $stripCount")
+            appendLine(maturity)
+            appendLine(genericShare)
+            appendLine(exploration)
+            appendLine(related)
             appendLine(
                 when {
                     matchReportsHidden == -2 -> "match reports hidden: setting off (showing all)"

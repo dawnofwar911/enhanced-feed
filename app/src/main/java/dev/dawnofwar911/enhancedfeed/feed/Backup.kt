@@ -68,6 +68,7 @@ object Backup {
         Key(FILE_FEED, "haptics", Type.BOOL),
         Key(FILE_FEED, "top_stories", Type.BOOL),
         Key(FILE_FEED, "top_stories_card", Type.BOOL),
+        Key(FILE_FEED, "top_stories_card_choice", Type.STRING),
         Key(FILE_FEED, "top_stories_feed", Type.BOOL),
         Key(FILE_FEED, "reading_auto_add", Type.BOOL),
         Key(FILE_FEED, "background_opacity", Type.INT),

@@ -2,9 +2,9 @@
 <!-- Top stories: Settings › Your feed › Topics and the Top stories card in the feed. -->
 <resources>
     <string name="settings_top_stories">Top stories</string>
-    <string name="settings_top_stories_description">Google News headlines in your edition, used to explore beyond your own sources (about one card in eight, marked)</string>
+    <string name="settings_top_stories_description">Google News headlines in your edition, used to explore beyond your own sources (about one card in five to seven, marked)</string>
     <string name="settings_top_stories_card">Top stories card</string>
-    <string name="settings_top_stories_card_description">The biggest headlines right now in one card near the top of the feed</string>
+    <string name="settings_top_stories_card_description">The biggest headlines right now in one card. On automatic it shrinks, moves down and hides as the feed learns what you read</string>
     <string name="feed_top_stories_title">Top stories</string>
     <string name="feed_top_stories_exploring">Top stories · %1$s</string>
     <string name="feed_top_stories_hide">Hide these headlines</string>
@@ -12,4 +12,14 @@
     <string name="feed_top_stories_hidden">Headlines hidden</string>
     <string name="feed_top_stories_off">Top stories card turned off</string>
     <string name="feed_top_stories_options">More options for Top stories</string>
+    <!-- Generic news gives way as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
+    <string name="settings_top_stories_card_auto">Automatic</string>
+    <string name="settings_top_stories_card_auto_description">Full while the feed is getting to know you, then shorter and lower, hidden once it knows what you read</string>
+    <string name="settings_top_stories_card_on">Always show</string>
+    <string name="settings_top_stories_card_off">Off</string>
+    <string name="settings_top_stories_card_auto_showing">Automatic · %1$d headlines for now</string>
+    <string name="settings_top_stories_card_auto_hidden">Automatic · hidden now: the feed knows what you read</string>
+    <string name="feed_related_because">Because you read about %1$s</string>
+    <string name="why_related">Exploring: related to %1$s</string>
+    <string name="why_new_for_you">New for you</string>
 </resources>

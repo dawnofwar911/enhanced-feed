@@ -79,7 +79,8 @@ class TopStoriesTest {
             assertNotNull("top story at $index explores", card.exploring)
         }
         // The first exploration slot is taken from the Top stories pool.
-        assertTrue(TopStories.isPool(ranked[7].lead.sourceId))
+        val first = dev.dawnofwar911.enhancedfeed.learning.Exploration.slots(0.0, dev.dawnofwar911.enhancedfeed.learning.Exploration.rotation(now)).first()
+        assertTrue(TopStories.isPool(ranked[first].lead.sourceId))
         assertEquals(16 + ranked.count { TopStories.isPool(it.lead.sourceId) }, ranked.size)
     }
 
@@ -106,9 +107,10 @@ class TopStoriesTest {
     }
 
     @Test fun explorationComesMoreOftenWhileTheLearningIsNew() {
-        val ranked = FeedRanker.rank(own() + top(6), model().scorer(now, exploreEvery = 5), emptySet(), now)
-        assertTrue(TopStories.isPool(ranked[4].lead.sourceId))
-        assertNotNull(ranked[4].exploring)
+        val cold = FeedRanker.rank(own() + top(6), model().scorer(now, maturityProgress = 0.0), emptySet(), now).take(16)
+        val mature = FeedRanker.rank(own() + top(6), model().scorer(now, maturityProgress = 1.0), emptySet(), now).take(16)
+        assertTrue(cold.count { it.exploring != null } >= mature.count { it.exploring != null })
+        assertTrue(cold.count { it.exploring != null } >= 2)
     }
 
     @Test fun withoutExplorationTopStoriesStayOut() {

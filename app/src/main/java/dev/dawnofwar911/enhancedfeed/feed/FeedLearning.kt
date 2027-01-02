@@ -21,6 +21,7 @@ import dev.dawnofwar911.enhancedfeed.learning.Dwell
 import dev.dawnofwar911.enhancedfeed.learning.ImpressionTracker
 import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
 import dev.dawnofwar911.enhancedfeed.learning.ReadingDays
+import dev.dawnofwar911.enhancedfeed.learning.RelatedGraph
 import dev.dawnofwar911.enhancedfeed.learning.Signal
 import dev.dawnofwar911.enhancedfeed.learning.StoryKeys
 import dev.dawnofwar911.enhancedfeed.learning.StorySubjects
@@ -75,7 +76,12 @@ object FeedLearning {
     private fun noteRead(store: FeedStore, item: FeedItem, story: StoryKeys? = null) {
         val skipTopic = item.topic.trim().equals(TopStories.TOPIC, ignoreCase = true)
         val site = item.publisherSite?.takeIf { item.fromGoogleNews }
-        store.noteReading(ReadingDays.marks(story ?: keys(store, item), site, skipTopic))
+        val keys = story ?: keys(store, item)
+        store.noteReading(ReadingDays.marks(keys, site, skipTopic))
+        // Related topics: what this story names, linked to each other and to the names in its
+        // related coverage (the other stories about the same event), for adjacent exploration.
+        val coverage = FeedRanker.coverage(item.id).flatMap { RelatedGraph.names(FeedRanker.storyKeys(it)) }
+        store.noteRelated(RelatedGraph.nodes(keys, skipTopic), coverage)
     }
 
     fun moreLikeThis(store: FeedStore, item: FeedItem) {
@@ -131,7 +137,7 @@ object FeedLearning {
 
     /** "Why this story?" for a card, as reasons the feed words in the app's language. */
     fun why(store: FeedStore, cluster: FeedCluster): List<WhyThis.Reason> =
-        WhyThis.reasons(keys(store, cluster.lead), store.interests.value, now(), cluster.exploring, TopStories.isPool(cluster.lead.sourceId))
+        WhyThis.reasons(keys(store, cluster.lead), store.interests.value, now(), cluster.exploring, TopStories.isPool(cluster.lead.sourceId), cluster.related)
 
     /**
      * What a card's menu offers to follow or mute ([StorySubjects]): the story's strongest entity
