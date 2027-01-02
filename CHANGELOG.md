@@ -8,6 +8,11 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### New
+- **A sport topic gives that sport's general news, not every club's.** Following Football, F1,
+  Cricket or another sport no longer fills the feed with stories about individual clubs you don't
+  follow: league-wide stories, tournaments, transfer round-ups and national teams stay, and the
+  teams you follow (People & teams, the football pill) keep their stories. The app learns which
+  names are clubs in the background, from Wikidata, a few at a time; nothing to set up.
 - **The feed refreshes in the background, like Google Discover.** About every 2 hours, and when you
   unlock your phone after half an hour or more, Enhanced Feed fetches new stories, ranks them and
   gets the top pictures ready, so opening the feed shows fresh stories straight away, with nothing

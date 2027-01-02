@@ -342,6 +342,17 @@ parts were replaced:
   `LookaheadScope`; the page is a scrolling Column, not a lazy list, so `animateItem` doesn't
   apply). Tested in `FollowKindsTest` (run limits, job plan, placement: guess, then the answer) and
   `FollowsAndMutesTest` (placements wiring).
+- [x] **Team stories in sport topics** (January 2027, Alex: following "Football" filled the feed
+  with clubs he doesn't follow): a general sport topic (every word sport vocabulary, not a person
+  or team) gives general news; a story from it whose headline names a club you don't follow is left
+  out before ranking (national teams, round-ups of 3+ clubs and followed teams stay). Clubs come
+  from Wikidata, looked up once per headline name after a refresh in `FollowKindsRunner` (same
+  pacing and pause, 25 names on Wi-Fi / 4 on mobile data), team-looking results first
+  (`FollowKinds.Lookup.team`), kept in `sport_teams`. No setting, no UI; newly known clubs apply at
+  the next ranking (out of sight at once), never under a feed on screen. Diagnostics: one counts
+  line in Copy feed diagnostics. `SportTeams`; tested in `SportTeamsTest` and `FollowKindsTest`
+  (recorded answers: Arsenal, Liverpool over the city, Chelsea, Scuderia Ferrari, England national
+  team, a person). See docs/SETTINGS.md, "Team stories in sport topics".
 - [x] **Design language** (January 2027): the shared
   [DESIGN.md](https://github.com/dawnofwar911/origami-core/blob/main/DESIGN.md) in origami-core is
   the rulebook for all UI (pointer in docs/DESIGN.md; read it before any UI work). Drift fixed where

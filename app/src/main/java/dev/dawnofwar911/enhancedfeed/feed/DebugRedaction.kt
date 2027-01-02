@@ -38,10 +38,10 @@ object DebugRedaction {
 
     /**
      * FeedStore's reading days and additions ([ReadingAdds]), related topics
-     * ([dev.dawnofwar911.enhancedfeed.learning.RelatedGraph]) and follow kinds ([FollowKinds], they
-     * name your topics): never shown.
+     * ([dev.dawnofwar911.enhancedfeed.learning.RelatedGraph]), follow kinds ([FollowKinds], they
+     * name your topics) and the teams read in your sport topics ([SportTeams]): never shown.
      */
-    val READING_KEYS = setOf("reading_days", "reading_adds", "related_graph", "related_hunt", "follow_kinds", "follow_kind_overrides")
+    val READING_KEYS = setOf("reading_days", "reading_adds", "related_graph", "related_hunt", "follow_kinds", "follow_kind_overrides", "sport_teams")
 
     /** Values longer than this show as their length only. */
     const val MAX_VALUE_CHARS = 160

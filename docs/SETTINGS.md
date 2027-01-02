@@ -533,6 +533,42 @@ report. "Less like this" isn't the tool for this: it cools football as a whole, 
 - **Diagnostics**: the debug report's header says how many match reports (stories and cards) the
   last ranking hid, or that the setting is off.
 
+## Team stories in sport topics
+
+A general sport topic gives general news (`feed/SportTeams.kt`, JVM-tested in `SportTeamsTest`;
+the Wikidata lookup in `FollowKindsTest`). No setting and nothing on screen: following "Football"
+no longer fills the feed with every club's stories.
+
+- **A sport topic**: a Google News topic you follow that isn't a person or a team (follow kinds,
+  above) and whose every word, news words aside ("news", "latest", "transfers", "women's"…), is
+  sport vocabulary: Football, Premier League, F1, Formula 1, Cricket, Rugby union, Tennis, Sport.
+  "Tottenham Hotspur" or "England cricket" are not. Its sport comes from the same words (football,
+  motorsport, cricket, rugby…; "Sport" is any sport).
+- **The rule**: a story from a sport topic whose headline names a club (not a national team) is left
+  out, unless it names a team you follow (by Wikidata item for a team in People & teams, or by name
+  as for match reports: the football pill, topics, Follow on a card, a strong liking) or names three
+  clubs or more (a league-wide round-up). League-wide stories, tournaments, transfers overviews and
+  national teams stay. A club of another sport doesn't count ("Hamilton" the football club in F1).
+  Only that topic's copy goes: the same story from a publication or Top stories still shows.
+- **Which names are clubs**: the names in sport topics' headlines (runs of capitalised words, at
+  most 4, from sentence-case headlines; a headline's first word only once it also shows mid-headline;
+  names made of sport words and "City"/"United" on their own never) are looked up once each on
+  Wikidata after a refresh (`FollowKindsRunner`, the same 1.2 s pacing and hour's pause after a
+  429/403 as follow kinds; 25 names a refresh on Wi-Fi, 4 on mobile data, none there with Lighter
+  feed on; at most 12 requests a name). In a sport topic a name is a team before a place: the search
+  results that read like a team ("Liverpool F.C.", "association football club", "Formula One team")
+  are checked first, by their P31 classes as for follow kinds; a label or description saying
+  "national" makes it a national team. Kept in `sport_teams` (`fold_feed`; not in backups, shown
+  only by length in debug logs), at most 3,000 names, oldest first out.
+- **Quick and invisible**: nothing is looked up while ranking. A name not looked up yet is not a
+  club, so its story shows until it is known. Newly known clubs apply at the next ranking; with
+  the feed closed and no view held the stored view is ranked again at once, and a feed on screen
+  never changes under you. Left-out stories are filtered before ranking, so they are never seen,
+  skipped or learned from, and strict dedupe runs on what is left.
+- **Diagnostics**: Copy feed diagnostics (Developer options › Troubleshooting) says how many stories
+  the last ranking left out, from how many sport topics, and how many names and clubs are known.
+  Counts only.
+
 ## Backup & restore
 
 About › Backup & restore writes one JSON file (`feed/Backup.kt`, `"format": "enhanced-feed-backup"`,
