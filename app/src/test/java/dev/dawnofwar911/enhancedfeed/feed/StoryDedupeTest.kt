@@ -179,8 +179,9 @@ class StoryDedupeTest {
         val hour = 60 * 60_000L
         val t = 1_800_000_000_000L
         val pic = "https://static0.anpoimages.com/wordpress/wp-content/uploads/wm/2025/10/qwerty-mini-keyboard-text.JPG"
+        // A Google News topic you follow, not the Top stories pool: ranked like your own feeds.
         fun story(id: String, title: String, publisher: String, image: String?, at: Long = t, summary: String? = null, google: Boolean = false) =
-            item(id, title, if (google) "https://news.google.com/rss/articles/CBMi$id" else "https://$id.example.com/a", publisher, google)
+            item(id, title, if (google) "https://news.google.com/rss/articles/CBMi$id" else "https://$id.example.com/a", publisher, google, source = "example")
                 .copy(imageUrl = if (google) null else image, publishedAt = at, summary = summary)
         data class Row(val name: String, val first: FeedItem, val second: FeedItem, val looked: String?, val kept: List<String>, val summary: String? = null)
         val rss = story("rss", "5 unconventional Android keyboards worth trying", "Android Police", pic, summary = "Typing, but make it weird")
