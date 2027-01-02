@@ -114,22 +114,20 @@ object FollowsAndMutes {
         }
 
     /**
-     * Where each topic you follow shows on Topics, people & teams, by its search in lower case
-     * ([FollowKinds.placement]): a name being looked up ([lookingUp], by [FollowKinds.key]) waits in
-     * Sorting… instead of showing in Topics and hopping to People & teams when Wikidata answers.
+     * The section each topic you follow shows in on Topics, people & teams, by its search in lower
+     * case ([FollowKinds.placement]): a name not answered yet is placed by the local guess straight
+     * away, never held back, and moves if the answer differs.
      */
     fun placements(
         model: InterestModel,
         sources: List<FeedSource>,
         cache: FollowKinds.Cache,
         overrides: Map<String, FollowKinds.Group>,
-        lookingUp: Set<String>,
-    ): Map<String, FollowKinds.Placement> =
+    ): Map<String, FollowKinds.Group> =
         topicKinds(model, sources, cache, overrides).associate { c ->
             c.name.trim().lowercase() to FollowKinds.placement(
                 c,
                 awaitingLookup = FollowKinds.needsLookup(c.name, cache),
-                lookingUp = FollowKinds.key(c.name) in lookingUp,
                 followedName = FollowKinds.followedAsName(c.name, model),
             )
         }

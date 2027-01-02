@@ -314,9 +314,13 @@ parts were replaced:
   teams on first open, nightly 243): sorting runs in the background, never on page open: a
   one-off `FollowKindsJob` after an update or first launch (Wi-Fi, then any network after 15 min,
   up to 40 names), after each refresh, and at once for a topic you follow (the Add field waits up
-  to 1.5 s). A name being looked up waits in **Sorting…**, never in Topics; arrivals fade in.
-  JobScheduler rather than WorkManager (the app's existing pattern, `UpdateCheckJob`; no new
-  dependency). Tested in `FollowKindsTest` (run limits, job plan, placement rule) and
+  to 1.5 s, no spinner). JobScheduler rather than WorkManager (the app's existing pattern,
+  `UpdateCheckJob`; no new dependency). Nightly 245's **Sorting…** group was removed the same day
+  (Alex: sorting should be quick and invisible): a name not answered yet is placed silently by the
+  local guess and, if the answer differs, its chip slides to its section (`ChipMotion`: each chip's
+  content kept across both sections with `movableContentOf` and `animateBounds` in a
+  `LookaheadScope`; the page is a scrolling Column, not a lazy list, so `animateItem` doesn't
+  apply). Tested in `FollowKindsTest` (run limits, job plan, placement: guess, then the answer) and
   `FollowsAndMutesTest` (placements wiring).
 - [x] **Design language** (January 2027): the shared
   [DESIGN.md](https://github.com/dawnofwar911/origami-core/blob/main/DESIGN.md) in origami-core is

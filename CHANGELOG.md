@@ -103,9 +103,11 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   update or the first launch (on Wi-Fi, or on mobile data after a short wait for this small one-off
   batch; Lighter feed keeps it to Wi-Fi), after each refresh for anything new, and straight away
   when you follow a topic. Opening the page no longer looks anything up. A topic you add from the
-  field waits up to a second and a half for its answer, so it lands in the right section first
-  time. While a topic is still being looked up it waits in a small **Sorting…** group instead of
-  sitting in Topics, then fades into its section.
+  field waits up to a second and a half for its answer (no spinner), so it lands in the right
+  section first time. Sorting is quick and invisible: there is no "Sorting…" group. In the rare
+  case a topic isn't known yet, it goes straight to the best guess (a name ending in a sport, a
+  name you already follow, what the feed has learned), and if the answer turns out different the
+  chip slides smoothly to its section, with the chips around it sliding to make room.
 - **Short choices look the same as in Origami.** Segmented buttons (Text size, Font, Line spacing,
   Time, Temperature, Glass style, Muted words › For, Backup's saved stories, Update channel) are now
   joined, filled buttons: the one you chose is filled with the accent colour and keeps its tick, the

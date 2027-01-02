@@ -20,7 +20,6 @@ import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Group
 import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.JobPlan
 import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Kind
 import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Network
-import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Placement
 import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Source
 import dev.dawnofwar911.enhancedfeed.feed.FollowKinds.Trigger
 import dev.dawnofwar911.enhancedfeed.learning.Interest
@@ -31,7 +30,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -316,37 +314,38 @@ class FollowKindsTest {
     }
 
     @Test
-    fun placementNeverShowsANameBeingLookedUpInTopics() {
+    fun placementGuessesFirstThenMovesToTheAnswer() {
         // Alex, 2 Jan 2027 (nightly 243): chips showed in Topics on first open, then hopped to People &
-        // teams when Wikidata answered. A name still being looked up waits in Sorting…; one waiting
-        // with no lookup running gets the local guess; an answer, a query or your choice decides.
+        // teams when Wikidata answered. Nightly 245 held names being looked up in a Sorting… group;
+        // Alex (2 Jan 2027) wants sorting quick and invisible instead: a name not answered yet is placed
+        // at once by the local guess (a sport word, a name you follow, the learning), looked up or not,
+        // and moves to the answer's section if that differs (the page animates the move). An answer,
+        // a query or your choice decides outright.
         val team = FollowKinds.Verdict(Kind.TEAM, "Q18741")
+        val person = FollowKinds.Verdict(Kind.PERSON, "Q1")
         val company = FollowKinds.Verdict(Kind.COMPANY, "Q26777551")
-        data class Row(val name: String, val verdict: FollowKinds.Verdict?, val lookingUp: Boolean, val followed: Boolean, val expected: Placement, val override: Group? = null)
+        val topic = FollowKinds.Verdict(Kind.TOPIC, null)
+        data class Row(val name: String, val answer: FollowKinds.Verdict, val followed: Boolean, val guess: Group, val answered: Group, val override: Group? = null)
         val rows = listOf(
-            Row("Tottenham Hotspur", null, lookingUp = true, followed = false, expected = Placement.SORTING),
-            Row("Electric cars", null, lookingUp = true, followed = false, expected = Placement.SORTING),
-            Row("Lando Norris", null, lookingUp = true, followed = true, expected = Placement.SORTING),
-            // Not being looked up (offline, Lighter feed): the local guess.
-            Row("McLaren F1", null, lookingUp = false, followed = false, expected = Placement.PEOPLE_TEAMS),
-            Row("Lando Norris", null, lookingUp = false, followed = true, expected = Placement.PEOPLE_TEAMS),
-            Row("Electric cars", null, lookingUp = false, followed = false, expected = Placement.TOPICS),
-            // Answered: where the answer says, even if a lookup is somehow marked running.
-            Row("Tottenham Hotspur", team, lookingUp = true, followed = false, expected = Placement.PEOPLE_TEAMS),
-            Row("JLR", company, lookingUp = false, followed = false, expected = Placement.TOPICS),
-            Row("Electric cars", FollowKinds.Verdict(Kind.TOPIC, null), lookingUp = false, followed = false, expected = Placement.TOPICS),
-            // Queries are never looked up; your choice always wins.
-            Row("Spurs OR Tottenham", null, lookingUp = true, followed = false, expected = Placement.TOPICS),
-            Row("Mazda", null, lookingUp = true, followed = false, expected = Placement.PEOPLE_TEAMS, override = Group.PEOPLE_TEAMS),
+            // Guess right first time: no move.
+            Row("McLaren F1", team, followed = false, guess = Group.PEOPLE_TEAMS, answered = Group.PEOPLE_TEAMS),
+            Row("Lando Norris", person, followed = true, guess = Group.PEOPLE_TEAMS, answered = Group.PEOPLE_TEAMS),
+            Row("Electric cars", topic, followed = false, guess = Group.TOPICS, answered = Group.TOPICS),
+            Row("JLR", company, followed = false, guess = Group.TOPICS, answered = Group.TOPICS),
+            // Guess wrong: placed in Topics, then moves to People & teams when Wikidata answers.
+            Row("Tottenham Hotspur", team, followed = false, guess = Group.TOPICS, answered = Group.PEOPLE_TEAMS),
+            // Queries are never looked up; your choice always wins, before and after an answer.
+            Row("Spurs OR Tottenham", topic, followed = false, guess = Group.TOPICS, answered = Group.TOPICS),
+            Row("Mazda", company, followed = false, guess = Group.PEOPLE_TEAMS, answered = Group.PEOPLE_TEAMS, override = Group.PEOPLE_TEAMS),
         )
         rows.forEach { r ->
-            val cache = FollowKinds.Cache(names = r.verdict?.let { mapOf(FollowKinds.key(r.name) to it) } ?: emptyMap())
             val overrides = r.override?.let { mapOf(FollowKinds.key(r.name) to it) } ?: emptyMap()
-            val c = FollowKinds.classify(r.name, cache, overrides, learnedName = r.followed)
-            val got = FollowKinds.placement(c, FollowKinds.needsLookup(r.name, cache), r.lookingUp, r.followed)
-            assertEquals(r.toString(), r.expected, got)
-            // The rule itself: no unclassified chip being looked up is shown in Topics.
-            if (r.lookingUp && r.override == null && FollowKinds.needsLookup(r.name, cache)) assertNotEquals(r.toString(), Placement.TOPICS, got)
+            fun placed(cache: FollowKinds.Cache) =
+                FollowKinds.placement(FollowKinds.classify(r.name, cache, overrides, learnedName = r.followed), FollowKinds.needsLookup(r.name, cache), r.followed)
+            // Not answered yet (being looked up or not, there is no "sorting" state): the guess, a real section.
+            assertEquals("$r guess", r.guess, placed(FollowKinds.Cache()))
+            // Answered: the answer's section (a move when it differs from the guess).
+            assertEquals("$r answered", r.answered, placed(FollowKinds.Cache(names = mapOf(FollowKinds.key(r.name) to r.answer))))
         }
     }
 

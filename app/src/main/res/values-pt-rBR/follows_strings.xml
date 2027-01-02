@@ -64,8 +64,6 @@
     <string name="settings_people_teams_note">Pessoas e times esportivos que você segue. Toque em um para deixar de seguir.</string>
     <string name="settings_move_to_people_teams">Mover para Pessoas e times</string>
     <string name="settings_move_to_topics">Mover para Tópicos</string>
-    <string name="settings_topics_sorting">Organizando…</string>
-    <string name="settings_topics_sorting_note">Verificando em qual seção eles ficam</string>
     <string name="follow_kinds_heading">Tipos de tópico</string>
     <string name="follow_kinds_title">Como seus tópicos são organizados</string>
     <string name="follow_kinds_copied">Tipos copiados</string>

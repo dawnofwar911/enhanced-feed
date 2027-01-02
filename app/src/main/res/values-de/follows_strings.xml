@@ -58,8 +58,6 @@
     <string name="settings_people_teams_note">Personen und Sportteams, denen du folgst. Tippe darauf, um nicht mehr zu folgen.</string>
     <string name="settings_move_to_people_teams">Zu Personen &amp; Teams</string>
     <string name="settings_move_to_topics">Zu Themen</string>
-    <string name="settings_topics_sorting">Wird sortiert…</string>
-    <string name="settings_topics_sorting_note">Wir prüfen, wohin diese gehören</string>
     <string name="follow_kinds_heading">Art der Themen</string>
     <string name="follow_kinds_title">So werden deine Themen sortiert</string>
     <string name="follow_kinds_copied">Themenarten kopiert</string>
