@@ -124,4 +124,12 @@ class BackupTest {
         val result = Backup.mergeSaved(listOf(older, story), listOf(same))
         assertEquals(listOf("A story (again)", "Older"), result.map { it.title })
     }
+
+    @Test
+    fun readingSettingsAreBackedUp() {
+        val keys = Backup.SETTINGS.filter { it.file == Backup.FILE_FEED }.associate { it.key to it.type }
+        assertEquals(Backup.Type.STRING, keys["reading_font"])
+        assertEquals(Backup.Type.STRING, keys["line_spacing"])
+        assertEquals(Backup.Type.BOOL, keys["high_contrast"])
+    }
 }

@@ -82,6 +82,9 @@ class TopStoriesTest {
         val first = dev.dawnofwar911.enhancedfeed.learning.Exploration.slots(0.0, dev.dawnofwar911.enhancedfeed.learning.Exploration.rotation(now)).first()
         assertTrue(TopStories.isPool(ranked[first].lead.sourceId))
         assertEquals(16 + ranked.count { TopStories.isPool(it.lead.sourceId) }, ranked.size)
+        // v1 weights don't explore: top stories alone never make a card.
+        val v1 = FeedRanker.rank(own() + top(6), emptyMap(), emptySet(), now)
+        assertTrue(v1.none { TopStories.isPool(it.lead.sourceId) })
     }
 
     @Test fun aColdStartFeedIsTopStoriesAlone() {
@@ -94,7 +97,14 @@ class TopStoriesTest {
         assertTrue(FeedRanker.rank(top(6) + sections, InterestModel().scorer(now), emptySet(), now).isEmpty())
     }
 
-    @Test fun inTheFeedTheCardKeepsTheBiggestHeadlines() {
+    @Test fun theCardTakesTheFirstHeadlinesInGooglesOrderNearTheTop() {
+        // The card alone: one card, at its position, the first headlines in Google's order.
+        val alone = FeedRanker.rank(own() + top(8), model().scorer(now, explore = false), emptySet(), now, topStoriesCard = true)
+        val only = alone[TopStories.CARD_POSITION]
+        assertTrue(only.topStories)
+        assertEquals((0 until TopStories.CARD_MAX).map { "top$it" }, only.items.map { it.id })
+        assertEquals(1, alone.count { it.topStories })
+        // With top stories in the feed too, the card keeps the biggest headlines.
         val ranked = FeedRanker.rank(own() + top(8), model().scorer(now, explore = false), emptySet(), now, topStoriesCard = true, topStoriesInFeed = true)
         val card = ranked[TopStories.CARD_POSITION]
         assertTrue(card.topStories)
@@ -112,22 +122,6 @@ class TopStoriesTest {
         val mature = FeedRanker.rank(own() + top(6), model().scorer(now, maturityProgress = 1.0), emptySet(), now).take(16)
         assertTrue(cold.count { it.exploring != null } >= mature.count { it.exploring != null })
         assertTrue(cold.count { it.exploring != null } >= 2)
-    }
-
-    @Test fun withoutExplorationTopStoriesStayOut() {
-        // v1 weights don't explore: top stories alone never make a card.
-        val ranked = FeedRanker.rank(own() + top(6), emptyMap(), emptySet(), now)
-        assertTrue(ranked.none { TopStories.isPool(it.lead.sourceId) })
-    }
-
-    @Test fun theTopStoriesCardGroupsHeadlinesNearTheTop() {
-        val ranked = FeedRanker.rank(own() + top(8), model().scorer(now, explore = false), emptySet(), now, topStoriesCard = true)
-        val card = ranked[TopStories.CARD_POSITION]
-        assertTrue(card.topStories)
-        assertEquals(TopStories.CARD_MAX, card.items.size)
-        // In Google's order.
-        assertEquals((0 until TopStories.CARD_MAX).map { "top$it" }, card.items.map { it.id })
-        assertEquals(1, ranked.count { it.topStories })
     }
 
     @Test fun noTopStoriesCardWithTooFewHeadlines() {
@@ -232,5 +226,61 @@ class TopStoriesTest {
         // Off, they only explore.
         val off = FeedRanker.rank(mixed(30) + tops, model().scorer(now, explore = false, maturityProgress = 1.0), emptySet(), now)
         assertTrue(off.none { TopStories.isPool(it.lead.sourceId) })
+    }
+
+    @Test fun theAutomaticCardShrinksMovesDownAndStays() {
+        val cold = TopStories.cardPlan(TopStories.CardChoice.AUTO, 0.0)
+        assertEquals(TopStories.CardPlan(true, TopStories.CARD_MAX, TopStories.CARD_POSITION), cold)
+        val growing = TopStories.cardPlan(TopStories.CardChoice.AUTO, 0.5)
+        assertTrue(growing.show && growing.headlines in TopStories.CARD_MIN until TopStories.CARD_MAX && growing.position > TopStories.CARD_POSITION)
+        var last = cold
+        for (p in 1..9) {
+            val plan = TopStories.cardPlan(TopStories.CardChoice.AUTO, p / 10.0)
+            assertTrue(plan.headlines <= last.headlines && plan.position >= last.position)
+            last = plan
+        }
+        // Once the feed knows you the card stays, compact and lower; only Off hides it.
+        assertEquals(TopStories.CardPlan(true, TopStories.CARD_MIN, TopStories.AUTO_LAST_POSITION), TopStories.cardPlan(TopStories.CardChoice.AUTO, 1.0))
+        // A stored "auto" (what installs whose setting is Automatic have) keeps seeing the card.
+        assertTrue(TopStories.cardPlan(TopStories.CardChoice.fromKey("auto")!!, 1.0).show)
+        // Your own choice wins over the learning.
+        assertEquals(TopStories.CardPlan(true, TopStories.CARD_MAX, TopStories.CARD_POSITION), TopStories.cardPlan(TopStories.CardChoice.ON, 1.0))
+        assertFalse(TopStories.cardPlan(TopStories.CardChoice.OFF, 0.0).show)
+    }
+
+    @Test fun anExistingSwitchBecomesAChoice() {
+        assertEquals(TopStories.CardChoice.AUTO, TopStories.CardChoice.migrate(true))
+        assertEquals(TopStories.CardChoice.OFF, TopStories.CardChoice.migrate(false))
+        assertEquals(TopStories.CardChoice.AUTO, TopStories.CardChoice.migrate(null))
+        TopStories.CardChoice.entries.forEach { assertEquals(it, TopStories.CardChoice.fromKey(it.key)) }
+    }
+
+    @Test fun theRankerPlacesAShorterCardLower() {
+        val plan = TopStories.cardPlan(TopStories.CardChoice.AUTO, 0.6)
+        val ranked = FeedRanker.rank(
+            own() + top(8), model().scorer(now, explore = false), emptySet(), now,
+            topStoriesCard = true, cardHeadlines = plan.headlines, cardPosition = plan.position,
+        )
+        val card = ranked[plan.position]
+        assertTrue(card.topStories)
+        assertEquals(plan.headlines, card.items.size)
+        // Placed after freshness ordering too.
+        val placed = TopStories.place(FeedFreshness.Result(ranked.filterNot { it.topStories }, emptySet()), card, plan.position)
+        assertEquals(plan.position, placed.items.indexOf(card))
+    }
+
+    @Test fun genericTopStoriesFadeUnlessTheyMatchWhatYouRead() {
+        assertEquals(1.0, TopStories.genericWeight(0.0), 1e-9)
+        assertEquals(TopStories.GENERIC_FLOOR, TopStories.genericWeight(1.0), 1e-9)
+        // A top story matching nothing vs a Sport section story (a topic you read).
+        val generic = item("generic", distinct(500), 0.5, "Business", source = "top:business", google = true)
+        val sport = item("sportsec", distinct(501), 0.5, "Sport", source = "top:sports", google = true)
+        val mine = (0 until 12).map { item("mine$it", distinct(600 + it), 1.5 + it * 0.1, "Local") }
+        fun position(weight: Double, id: String) = FeedRanker.rank(
+            mine + generic + sport, model().scorer(now, explore = false), emptySet(), now,
+            topStoriesInFeed = true, genericWeight = weight,
+        ).indexOfFirst { it.lead.id == id }
+        assertTrue(position(TopStories.GENERIC_FLOOR, "generic") > position(1.0, "generic"))
+        assertEquals(position(1.0, "sportsec"), position(TopStories.GENERIC_FLOOR, "sportsec"))
     }
 }

@@ -7,15 +7,13 @@ import org.junit.Test
 
 class FeedClockTest {
     @Test
-    fun ticksJustAfterMidnight() {
+    fun waitsUntilJustAfterTheNextHour() {
+        // 30 s before midnight: ticks 1 s into the new day.
         val now = LocalDateTime.of(2026, 12, 31, 23, 59, 30)
         val ms = FeedClock.millisUntilNextHour(now)
         assertEquals(31_000L, ms)
         assertEquals(1, now.plusNanos(ms * 1_000_000).toLocalDate().dayOfMonth)
-    }
-
-    @Test
-    fun onTheHourWaitsAWholeHour() {
+        // On the hour: waits a whole hour.
         assertEquals(3_601_000L, FeedClock.millisUntilNextHour(LocalDateTime.of(2026, 6, 1, 11, 0, 0)))
     }
 

@@ -16,11 +16,11 @@
 package dev.dawnofwar911.enhancedfeed.feed
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadingStyleTest {
+
     @Test
     fun keysRoundTripAndUnknownIsDefault() {
         for (f in ReadingFont.entries) assertEquals(f, ReadingFont.fromKey(f.key))
@@ -28,34 +28,27 @@ class ReadingStyleTest {
         assertEquals(ReadingFont.DEFAULT, ReadingFont.fromKey(null))
         assertEquals(ReadingFont.DEFAULT, ReadingFont.fromKey("comic"))
         assertEquals(LineSpacing.DEFAULT, LineSpacing.fromKey("double"))
+        assertEquals(TextSize.DEFAULT, TextSize.fromKey(null))
+        assertEquals(TextSize.DEFAULT, TextSize.fromKey("huge"))
+        assertEquals(TextSize.LARGE, TextSize.fromKey("large"))
+        assertTrue(TextSize.SMALL.scale < TextSize.DEFAULT.scale && TextSize.DEFAULT.scale < TextSize.LARGE.scale)
     }
 
+    /** One table for font size and line height: (style, font px, line px) to (font px, line px). */
     @Test
-    fun defaultStyleLeavesSizesAlone() {
-        val s = ReadingStyle()
-        assertEquals(20f, s.fontSize(20f), 0.001f)
-        assertEquals(26f, s.lineHeight(20f, 26f), 0.001f)
-        assertFalse(s.highContrast)
-    }
-
-    @Test
-    fun sizeAndSpacingMultiply() {
-        val s = ReadingStyle(size = TextSize.LARGE, spacing = LineSpacing.LOOSE)
-        assertEquals(20f * 1.15f, s.fontSize(20f), 0.001f)
-        assertEquals(26f * 1.15f * 1.4f, s.lineHeight(20f, 26f), 0.001f)
+    fun sizeAndSpacingMultiplyAndLineHeightNeverFallsBelowTheFont() {
+        data class Row(val name: String, val style: ReadingStyle, val font: Float, val line: Float, val wantFont: Float, val wantLine: Float)
+        val rows = listOf(
+            // The default style leaves sizes alone.
+            Row("default", ReadingStyle(), 20f, 26f, 20f, 26f),
+            Row("large, loose", ReadingStyle(size = TextSize.LARGE, spacing = LineSpacing.LOOSE), 20f, 26f, 20f * 1.15f, 26f * 1.15f * 1.4f),
+            // A line height below the font size is raised to it.
+            Row("line below font", ReadingStyle(), 30f, 20f, 30f, 30f),
+        )
+        for (r in rows) {
+            assertEquals(r.name, r.wantFont, r.style.fontSize(r.font), 0.001f)
+            assertEquals(r.name, r.wantLine, r.style.lineHeight(r.font, r.line), 0.001f)
+        }
         assertTrue(ReadingStyle(spacing = LineSpacing.RELAXED).lineHeight(14f, 20f) > 20f)
-    }
-
-    @Test
-    fun lineHeightNeverBelowFontSize() {
-        assertEquals(30f, ReadingStyle().lineHeight(30f, 20f), 0.001f)
-    }
-
-    @Test
-    fun readingSettingsAreBackedUp() {
-        val keys = Backup.SETTINGS.filter { it.file == Backup.FILE_FEED }.associate { it.key to it.type }
-        assertEquals(Backup.Type.STRING, keys["reading_font"])
-        assertEquals(Backup.Type.STRING, keys["line_spacing"])
-        assertEquals(Backup.Type.BOOL, keys["high_contrast"])
     }
 }

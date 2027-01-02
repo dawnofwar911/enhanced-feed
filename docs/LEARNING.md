@@ -339,7 +339,7 @@ matches it by name. Places, products and plain topics stay topic follows only. I
 the same day: reading something new properly two or three times today (open plus a full read, about
 +0.11 to its topic each time, a name's tokens likewise) lifts it by roughly ×1.5, which in a feed
 of ten even topics takes it from one of the first ten cards to three or more
-(`FeedRankerMaturityTest`). No extra boost was needed; volume searches keep a new name supplied
+(`FeedRankerTest`). No extra boost was needed; volume searches keep a new name supplied
 with stories.
 
 **Diagnostics** (Settings › About › Copy feed diagnostics): the maturity score and stage with its
@@ -365,5 +365,5 @@ now on), 0 stays a mute, 1.0 is dropped. v1's `weights` key is left untouched (r
 Enhanced Feed is the single source of truth for feed behaviour; there is no other implementation to
 keep in step with. v1 (multiplicative per-source-topic weights, no decay) survives only as the
 migration input above and as `WeightsScorer`, which ranks a v1 weights map exactly as v1 did so the
-ranker regression set (`FeedRankerRegressionTest`, `ranker_regression.json`) keeps guarding the
+ranker regression set (`FeedRankerTest.rankerRegressionCases`, `ranker_regression.json`) keeps guarding the
 ranking and clustering themselves.

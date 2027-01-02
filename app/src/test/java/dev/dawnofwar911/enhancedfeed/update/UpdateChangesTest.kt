@@ -20,7 +20,6 @@ import dev.dawnofwar911.enhancedfeed.update.UpdateChanges.Why
 import dev.dawnofwar911.enhancedfeed.update.UpdateVersion.BuildId
 import java.time.Instant
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,19 +37,6 @@ class UpdateChangesTest {
             UpdateChanges.compareUrl("dawnofwar911", "enhanced-feed", range),
         )
         assertEquals("16780ec...619582e", range.cacheKey)
-    }
-
-    @Test
-    fun shaParsingIsCaseInsensitiveAndRejectsNonHex() {
-        assertEquals("abcdef1", UpdateVersion.installed(200, "1.0.0-ABCDEF1").sha)
-        assertEquals("", UpdateVersion.installed(200, "1.0.0-local").sha)
-        // Nightlies after 1.1.1 are named after it (gradle.properties appVersion): still a nightly, same sha.
-        val named = UpdateVersion.installed(194, "1.1.1-2b9a32a")
-        assertEquals("2b9a32a", named.sha)
-        assertEquals(194, named.build)
-        assertFalse(named.isStable)
-        assertEquals("abcdef1", UpdateVersion.parseAsset("EnhancedFeed-main-201-ABCDEF1.apk")!!.sha)
-        assertNull(UpdateVersion.parseAsset("EnhancedFeed-main-201-xyz1234.apk"))
     }
 
     @Test

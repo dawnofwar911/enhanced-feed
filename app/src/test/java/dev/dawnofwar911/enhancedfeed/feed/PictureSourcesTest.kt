@@ -16,7 +16,6 @@
 
 package dev.dawnofwar911.enhancedfeed.feed
 
-import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -226,51 +225,6 @@ class PictureSourcesTest {
         assertEquals("https://cdn.example.com/a.jpg", PictureSources.Bing.image("//cdn.example.com/a.jpg"))
         assertNull(PictureSources.Bing.image("th?id=X"))
         assertFalse(PictureSources.Bing.USER_AGENT.contains("Android"))
-    }
-
-    // ---- Google batched decode ----
-
-    @Test
-    fun aBatchIsOneArrayOfEveryEntryNotOneArrayEach() {
-        val e1 = GoogleNewsLinks.batchEntry("CBMiAAA", "1798806508", "AcrgZTB1", "GB:en", "g0")
-        val e2 = GoogleNewsLinks.batchEntry("CBMiBBB", "1798806509", "AcrgZTB2", "GB:en", "g1")
-        val req = JSONArray(GoogleNewsLinks.batchRequestMany(listOf(e1, e2)))
-        assertEquals(1, req.length())
-        val entries = req.getJSONArray(0)
-        assertEquals(2, entries.length())
-        val first = entries.getJSONArray(0)
-        assertEquals("Fbv4je", first.getString(0))
-        assertTrue(first.isNull(2))
-        assertEquals("g0", first.getString(3))
-        val inner = JSONArray(first.getString(1))
-        assertEquals("garturlreq", inner.getString(0))
-        assertEquals("GB:en", inner.getJSONArray(1).getJSONArray(0).getString(7))
-        assertEquals("CBMiAAA", inner.getString(2))
-        assertEquals(1798806508L, inner.getLong(3))
-        assertEquals("AcrgZTB1", inner.getString(4))
-        assertEquals("g1", entries.getJSONArray(1).getString(3))
-        val body = GoogleNewsLinks.batchBodyMany(listOf(e1, e2))
-        assertTrue(body.startsWith("f.req="))
-        assertEquals(GoogleNewsLinks.batchRequestMany(listOf(e1, e2)), URLDecoder.decode(body.removePrefix("f.req="), "UTF-8"))
-    }
-
-    @Test
-    fun batchAnswersAreMatchedBySeqNotOrder() {
-        val response = ")]}'\n\n1234\n" +
-            "[[\"wrb.fr\",\"Fbv4je\",\"[\\\"garturlres\\\",\\\"https://www.bbc.co.uk/news/articles/c1\\\",1]\",null,null,null,\"g1\"]," +
-            "[\"wrb.fr\",\"Fbv4je\",\"[\\\"garturlres\\\",\\\"https://news.sky.com/story/x-13629038\\\",1]\",null,null,null,\"g0\"]," +
-            "[\"wrb.fr\",\"Fbv4je\",null,null,null,[3],\"g2\"]," +
-            "[\"di\",42],[\"af.httprm\",41,\"123\",7]]\n"
-        val bySeq = GoogleNewsLinks.parseBatchMany(response)
-        assertEquals(mapOf("g1" to "https://www.bbc.co.uk/news/articles/c1", "g0" to "https://news.sky.com/story/x-13629038"), bySeq)
-        assertTrue(GoogleNewsLinks.parseBatchMany("garbage").isEmpty())
-    }
-
-    @Test
-    fun ceidComesFromTheEditionParams() {
-        assertEquals("GB:en", GoogleNewsLinks.ceidOf("hl=en-GB&gl=GB&ceid=GB:en"))
-        assertEquals("BR:pt-419", GoogleNewsLinks.ceidOf("hl=pt-BR&gl=BR&ceid=BR%3Apt-419"))
-        assertEquals("US:en", GoogleNewsLinks.ceidOf("hl=en"))
     }
 
     // ---- The test's table ----

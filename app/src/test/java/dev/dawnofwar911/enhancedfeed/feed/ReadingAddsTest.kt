@@ -171,12 +171,6 @@ class ReadingAddsTest {
         assertFalse("t:a" in d.declined)
     }
 
-    @Test fun theDebugReportNeverShowsWhatYouRead() {
-        val days = ReadingDays().record(listOf(ReadingDays.Mark("t:science", "Science")), start).encode()
-        assertEquals("(" + days.length + " chars, not included)", DebugRedaction.value("reading_days", days))
-        assertFalse(DebugRedaction.value("reading_adds", "{}").contains("{"))
-    }
-
     @Test fun coverageMatchesBySiteOrName() {
         val sources = listOf(FeedSource.rss("https://feeds.example.org/all.xml", "Example Daily · World", "World news", "https://www.example.org"))
         assertTrue(ReadingAdds.publicationCovered("Example Daily", null, sources))

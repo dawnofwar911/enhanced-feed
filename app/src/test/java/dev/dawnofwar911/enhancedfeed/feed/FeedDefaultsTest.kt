@@ -17,6 +17,7 @@ package dev.dawnofwar911.enhancedfeed.feed
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -96,5 +97,69 @@ class FeedDefaultsTest {
         val plain = FeedSource.googleNews("Climate")
         assertFalse(plain.toJson().has("fromReading"))
         assertEquals(plain, FeedSource.fromJson(plain.toJson()))
+    }
+
+    @Test
+    fun ukListIsThePublicationCatalogue() {
+        // Jan 2027: only publications ship (no built-in Google News topics), all switched off.
+        val uk = FeedDefaults.sources(Edition.UK)
+        assertEquals(FeedDefaults.sources(), uk)
+        // No topics and nothing switched on: aNewInstallFollowsNothing (every edition).
+        assertTrue(uk.any { it.title == "BBC News" })
+        assertFalse(uk.any { it.title == "NPR News" || it.title == "tagesschau" })
+        assertEquals(20, uk.size)
+        assertEquals(6, uk.count { it.id !in FILM_GAMING_IDS })
+    }
+
+    @Test
+    fun filmTvAndGamingBuiltInsShipOffWithTheirRegionTags() {
+        val uk = FeedDefaults.sources(Edition.UK)
+        val us = FeedDefaults.sources(Edition.US)
+        val de = FeedDefaults.sources(Edition.DE)
+        // Every Film & TV and Gaming publication is off, counts towards its topic.
+        val filmTv = uk.filter { it.kind == FeedSource.Kind.RSS && it.topic == FeedDefaults.FILM_TV }
+        val gaming = uk.filter { it.kind == FeedSource.Kind.RSS && it.topic == FeedDefaults.GAMING }
+        assertEquals(
+            listOf("Collider", "IGN · Movies", "Empire", "Deadline", "Variety", "The Hollywood Reporter", "Screen Rant", "/Film",
+                "BBC News · Entertainment & Arts", "BBC Culture", "The Guardian · Film"),
+            filmTv.map { it.title },
+        )
+        assertEquals(listOf("IGN · Games", "Eurogamer", "VGC"), gaming.map { it.title })
+        (filmTv + gaming).forEach {
+            assertFalse("${it.title} ships off", it.enabled)
+            assertTrue(it.builtIn)
+            assertTrue(it.url.startsWith("https://"))
+        }
+        // UK-only: Empire, the BBC and the Guardian, Eurogamer; the rest are international.
+        val ukOnly = setOf("Empire", "BBC News · Entertainment & Arts", "BBC Culture", "The Guardian · Film", "Eurogamer")
+        (filmTv + gaming).forEach {
+            if (it.title in ukOnly) {
+                assertEquals(setOf(Edition.UK), FeedDefaults.regionsOf(it.id))
+                assertFalse("${it.title} not in US", us.any { s -> s.id == it.id })
+            } else {
+                assertNull(FeedDefaults.regionsOf(it.id))
+                assertTrue("${it.title} in DE", de.any { s -> s.id == it.id })
+            }
+        }
+    }
+
+    @Test
+    fun everyEditionHasItsOwnNewsAndTheInternationalSites() {
+        for (e in Edition.entries) {
+            val list = FeedDefaults.sources(e)
+            assertTrue("$e has The Verge", list.any { it.title == "The Verge" })
+            assertTrue("$e has a regional publication", list.any { FeedDefaults.regionsOf(it.id)?.contains(e) == true })
+            assertEquals("$e ids unique", list.size, list.map { it.id }.toSet().size)
+            assertTrue("$e ships nothing switched on", list.none { it.enabled })
+            assertTrue("$e ids are all known", FeedDefaults.ALL_IDS.containsAll(list.map { it.id }))
+        }
+    }
+
+    private companion object {
+        val FILM_GAMING_IDS: Set<String> by lazy {
+            FeedDefaults.sources(Edition.UK)
+                .filter { it.topic == FeedDefaults.FILM_TV || it.topic == FeedDefaults.GAMING }
+                .mapTo(HashSet()) { it.id }
+        }
     }
 }

@@ -78,6 +78,11 @@ and diagnostics (M3) and feed learning v2. What changed: [CHANGELOG.md](CHANGELO
 it shares with launchers is in [docs/CONTRACT.md](docs/CONTRACT.md). See [docs/PLAN.md](docs/PLAN.md)
 for the launcher compatibility table.
 
+Tests (shared rules with Origami and Enhanced Glance, **Tests: edit before you add**; read before
+adding a test): origami-core
+[TESTING.md](https://github.com/dawnofwar911/origami-core/blob/main/TESTING.md). This repo's audit
+against them: [docs/TESTS_AUDIT.md](docs/TESTS_AUDIT.md).
+
 Licensed under the Apache License 2.0. Contains code derived from Origami and AOSP Launcher3; see
 [NOTICE](NOTICE).
 

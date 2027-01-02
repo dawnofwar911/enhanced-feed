@@ -139,6 +139,14 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   seen only reorders the next view, built while the feed is closed. Copy feed diagnostics counts
   open calls and refreshes coalesced and rebuilds deferred.
 
+### Internal
+- **Tests: edit before you add.** The test suite follows the testing rules shared with Origami and
+  Enhanced Glance (origami-core TESTING.md; linked from the README and docs/PLAN.md) and was audited
+  against them (docs/TESTS_AUDIT.md): 580 tests in 76 files became 553 in 75 with nothing left
+  unchecked. The ranker's hand-written cases that repeated the regression fixture run from it, the
+  ranker's and Top stories' tests each sit in one file, one-rule-many-inputs tests became tables, and
+  single checks moved to their class's file.
+
 ## 1.1.4 (1 January 2027)
 
 ### Fixes

@@ -16,6 +16,7 @@
 
 package dev.dawnofwar911.enhancedfeed.feed
 
+import dev.dawnofwar911.enhancedfeed.learning.ReadingDays
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -73,5 +74,11 @@ class DebugRedactionTest {
             text,
         )
         assertEquals("(no stored settings)\n", DebugRedaction.dump(emptyMap()))
+    }
+
+    @Test fun theDebugReportNeverShowsWhatYouRead() {
+        val days = ReadingDays().record(listOf(ReadingDays.Mark("t:science", "Science")), 1_767_225_600_000L).encode()
+        assertEquals("(" + days.length + " chars, not included)", DebugRedaction.value("reading_days", days))
+        assertFalse(DebugRedaction.value("reading_adds", "{}").contains("{"))
     }
 }

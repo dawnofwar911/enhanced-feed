@@ -1,7 +1,6 @@
 package dev.dawnofwar911.enhancedfeed.ui
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -9,27 +8,21 @@ class FeedDarknessTest {
     private val black = 0xFF000000.toInt()
     private val white = 0xFFFFFFFF.toInt()
 
-    @Test
-    fun followsTheSystemWithoutAHost() {
-        assertTrue(FeedDarkness.resolve(systemDark = true, hostDark = null, glass = true, tint = null))
-        assertFalse(FeedDarkness.resolve(systemDark = false, hostDark = null, glass = false, tint = null))
-    }
+    private data class Row(val name: String, val systemDark: Boolean, val hostDark: Boolean?, val glass: Boolean, val tint: Int?, val dark: Boolean)
 
+    /** One table for [FeedDarkness.resolve]: a glass tint decides by its lightness, else the host theme, else the system. */
     @Test
-    fun hostThemeWinsOverTheSystem() {
-        assertTrue(FeedDarkness.resolve(systemDark = false, hostDark = true, glass = true, tint = null))
-        assertFalse(FeedDarkness.resolve(systemDark = true, hostDark = false, glass = false, tint = null))
-    }
-
-    @Test
-    fun aGlassTintDecidesByItsLightness() {
-        assertTrue(FeedDarkness.resolve(systemDark = false, hostDark = false, glass = true, tint = black))
-        assertFalse(FeedDarkness.resolve(systemDark = true, hostDark = true, glass = true, tint = white))
-    }
-
-    @Test
-    fun aTintWithoutGlassIsIgnored() {
-        assertTrue(FeedDarkness.resolve(systemDark = false, hostDark = true, glass = false, tint = white))
+    fun darkFromTintThenHostThenSystem() {
+        val rows = listOf(
+            Row("no host follows the system (dark)", systemDark = true, hostDark = null, glass = true, tint = null, dark = true),
+            Row("no host follows the system (light)", systemDark = false, hostDark = null, glass = false, tint = null, dark = false),
+            Row("host dark wins over system light", systemDark = false, hostDark = true, glass = true, tint = null, dark = true),
+            Row("host light wins over system dark", systemDark = true, hostDark = false, glass = false, tint = null, dark = false),
+            Row("black glass tint is dark", systemDark = false, hostDark = false, glass = true, tint = black, dark = true),
+            Row("white glass tint is light", systemDark = true, hostDark = true, glass = true, tint = white, dark = false),
+            Row("a tint without glass is ignored", systemDark = false, hostDark = true, glass = false, tint = white, dark = true),
+        )
+        for (r in rows) assertEquals(r.name, r.dark, FeedDarkness.resolve(r.systemDark, r.hostDark, r.glass, r.tint))
     }
 
     @Test

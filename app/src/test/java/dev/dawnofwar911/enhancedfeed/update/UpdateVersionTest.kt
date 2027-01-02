@@ -30,6 +30,8 @@ class UpdateVersionTest {
         assertNull(UpdateVersion.parseAsset("EnhancedFeed-main-66.apk"))
         assertNull(UpdateVersion.parseAsset("Other-main-66-34fdfd8.apk"))
         assertNull(UpdateVersion.parseAsset("EnhancedFeed-main-66-34fdfd8.apk.idsig"))
+        // The sha must be hex.
+        assertNull(UpdateVersion.parseAsset("EnhancedFeed-main-201-xyz1234.apk"))
     }
 
     @Test
@@ -45,6 +47,9 @@ class UpdateVersionTest {
     @Test
     fun readsTheInstalledBuild() {
         assertEquals(BuildId(66, "34fdfd8"), UpdateVersion.installed(66, "0.1.0-34fdfd8"))
+        // An upper-case sha is read lower-case; "-local" has none, whatever the build number.
+        assertEquals("abcdef1", UpdateVersion.installed(200, "1.0.0-ABCDEF1").sha)
+        assertEquals("", UpdateVersion.installed(200, "1.0.0-local").sha)
         assertEquals(BuildId(0, ""), UpdateVersion.installed(1, "0.1.0-local"))
         assertEquals("local", UpdateVersion.installed(1, "0.1.0-local").label)
         assertEquals("66 · 34fdfd8", BuildId(66, "34fdfd8").label)
@@ -162,6 +167,11 @@ class UpdateVersionTest {
         assertFalse(nightly.isStable)
         assertEquals("build 151 · ddf3db9", nightly.display)
         assertEquals("1.0.0-ddf3db9 (151)", UpdateVersion.versionText(151, "1.0.0-ddf3db9"))
+        // Nightlies after 1.1.1 are named after it (gradle.properties appVersion): still a nightly, same sha.
+        val named = UpdateVersion.installed(194, "1.1.1-2b9a32a")
+        assertEquals("2b9a32a", named.sha)
+        assertEquals(194, named.build)
+        assertFalse(named.isStable)
         assertEquals("local build", UpdateVersion.installed(1, "1.0.0-local").display)
         // versionCode 1 is a local build, even with a plain version
         assertEquals(BuildId(0, ""), UpdateVersion.installed(1, "1.0.0"))
