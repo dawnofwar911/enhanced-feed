@@ -110,16 +110,18 @@ class FollowsAndMutesTest {
     }
 
     @Test
-    fun placementsHoldNamesBeingLookedUp() {
-        // The wiring for Topics, people & teams (the rule is FollowKindsTest's): the lookingUp set
-        // and the cache reach FollowKinds.placement by each topic's search in lower case.
+    fun placementsGuessThenFollowTheAnswer() {
+        // The wiring for Topics, people & teams (the rule is FollowKindsTest's): the cache reaches
+        // FollowKinds.placement by each topic's search in lower case; a name not answered yet gets
+        // the local guess (a section, never held back) and the answer's section once it is kept.
         val club = FeedSource.googleNews("Example Rovers")
         val pending = FeedSource.googleNews("Example Thing")
         val cache = FollowKinds.Cache(names = mapOf(FollowKinds.key("Example Rovers") to FollowKinds.Verdict(FollowKinds.Kind.TEAM, "Q1")))
-        val placements = FollowsAndMutes.placements(InterestModel(), listOf(club, pending), cache, emptyMap(), setOf(FollowKinds.key("Example Thing")))
-        assertEquals(FollowKinds.Placement.PEOPLE_TEAMS, placements["example rovers"])
-        assertEquals(FollowKinds.Placement.SORTING, placements["example thing"])
-        assertEquals(FollowKinds.Placement.TOPICS, FollowsAndMutes.placements(InterestModel(), listOf(pending), cache, emptyMap(), emptySet())["example thing"])
+        val placements = FollowsAndMutes.placements(InterestModel(), listOf(club, pending), cache, emptyMap())
+        assertEquals(FollowKinds.Group.PEOPLE_TEAMS, placements["example rovers"])
+        assertEquals(FollowKinds.Group.TOPICS, placements["example thing"])
+        val answered = FollowKinds.Cache(names = cache.names + (FollowKinds.key("Example Thing") to FollowKinds.Verdict(FollowKinds.Kind.PERSON, "Q2")))
+        assertEquals(FollowKinds.Group.PEOPLE_TEAMS, FollowsAndMutes.placements(InterestModel(), listOf(pending), answered, emptyMap())["example thing"])
     }
 
     @Test

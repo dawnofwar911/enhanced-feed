@@ -36,10 +36,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -57,8 +53,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Free and keyless (Wikidata's public API, with the app's user agent); each name is looked up once
  * and the answer kept for good. Gentle: batch requests one every [REQUEST_GAP_MS] (a topic you just
  * followed goes first, [ADDED_GAP_MS] apart), limits per run from [FollowKinds.namesAllowed], and
- * an hour's pause after Wikidata refuses (429/403). [lookingUp] is what is being looked up now, so
- * the page holds those chips in Sorting… ([FollowKinds.placement]).
+ * an hour's pause after Wikidata refuses (429/403). Nothing on screen waits for a lookup: a name
+ * not answered yet is placed by the local guess ([FollowKinds.placement]) and moves if the answer differs.
  */
 object FollowKindsRunner {
     private const val TAG = FeedDiagnostics.FEED_TAG
@@ -95,11 +91,6 @@ object FollowKindsRunner {
     private var lastRequestAt = 0L
     private val added = AtomicInteger(0)
     private val single = HashMap<String, Deferred<Boolean>>()
-
-    private val _lookingUp = MutableStateFlow<Set<String>>(emptySet())
-
-    /** The names ([FollowKinds.key]) being looked up now: queued in a run, or just followed. */
-    val lookingUp: StateFlow<Set<String>> = _lookingUp.asStateFlow()
 
     /** Looks up what isn't known yet, in the background (Developer options). */
     fun kick(context: Context) {
@@ -148,27 +139,17 @@ object FollowKindsRunner {
             return Outcome.WAIT
         }
         val batch = waiting.take(allowed)
-        val keys = batch.map { FollowKinds.key(it) }.toSet()
-        _lookingUp.update { it + keys }
         var done = 0
-        var stopped = false
-        try {
-            for (name in batch) {
-                val key = FollowKinds.key(name)
-                val mine = synchronized(single) { key !in single }
-                if (mine && FollowKinds.needsLookup(name, store.followKindCache.value)) {
-                    when (lookUpOne(context, store, name, REQUEST_GAP_MS, yieldToAdded = true)) {
-                        true -> done++
-                        false -> Unit
-                        null -> stopped = true
-                    }
+        for (name in batch) {
+            val key = FollowKinds.key(name)
+            val mine = synchronized(single) { key !in single }
+            if (mine && FollowKinds.needsLookup(name, store.followKindCache.value)) {
+                when (lookUpOne(context, store, name, REQUEST_GAP_MS, yieldToAdded = true)) {
+                    true -> done++
+                    false -> Unit
+                    null -> break
                 }
-                if (mine) _lookingUp.update { it - key }
-                if (stopped) break
             }
-        } finally {
-            val ownedElsewhere = synchronized(single) { single.keys.toSet() }
-            _lookingUp.update { it - (keys - ownedElsewhere) }
         }
         Log.i(TAG, "follow kinds: looked up $done of ${waiting.size} waiting ($trigger)")
         val left = waiting(store).size
@@ -208,12 +189,10 @@ object FollowKindsRunner {
                 } finally {
                     added.decrementAndGet()
                     synchronized(single) { single.remove(key) }
-                    _lookingUp.update { it - key }
                 }
             }
             single[key] = job
             added.incrementAndGet()
-            _lookingUp.update { it + key }
             job.start()
             return job
         }

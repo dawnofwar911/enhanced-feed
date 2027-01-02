@@ -58,8 +58,6 @@
     <string name="settings_people_teams_note">People and sports teams you follow. Tap one to stop following it.</string>
     <string name="settings_move_to_people_teams">Move to People &amp; teams</string>
     <string name="settings_move_to_topics">Move to Topics</string>
-    <string name="settings_topics_sorting">Sorting…</string>
-    <string name="settings_topics_sorting_note">Checking which section these belong in</string>
     <string name="follow_kinds_heading">Follow kinds</string>
     <string name="follow_kinds_title">How your topics are sorted</string>
     <string name="follow_kinds_copied">Follow kinds copied</string>

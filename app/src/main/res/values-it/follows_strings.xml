@@ -64,8 +64,6 @@
     <string name="settings_people_teams_note">Persone e squadre sportive che segui. Toccane una per non seguirla più.</string>
     <string name="settings_move_to_people_teams">Sposta in Persone e squadre</string>
     <string name="settings_move_to_topics">Sposta in Argomenti</string>
-    <string name="settings_topics_sorting">Ordinamento…</string>
-    <string name="settings_topics_sorting_note">Verifico in quale sezione vanno</string>
     <string name="follow_kinds_heading">Tipi di argomento</string>
     <string name="follow_kinds_title">Come vengono ordinati i tuoi argomenti</string>
     <string name="follow_kinds_copied">Tipi copiati</string>

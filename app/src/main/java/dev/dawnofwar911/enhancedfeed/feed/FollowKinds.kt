@@ -258,7 +258,7 @@ object FollowKinds {
     /** Names a refresh looks up on mobile data (the rest wait for Wi-Fi, in [jobsFor]'s job). */
     const val REFRESH_METERED_NAMES = 1
 
-    /** How long the Add field waits for a new topic's lookup before showing its chip (Sorting… after that). */
+    /** How long the Add field waits for a new topic's lookup before adding its chip (then placed by the local guess). */
     const val ADD_WAIT_MS = 1_500L
 
     /** How long the one-off job after an update waits for Wi-Fi before it may use mobile data. */
@@ -292,11 +292,6 @@ object FollowKinds {
         Trigger.REFRESH, Trigger.ADDED -> listOf(JobPlan(unmeteredOnly = true, delayMs = 0L))
     }
 
-    /** Where a chip shows on Topics, people & teams: one of the two sections, or Sorting… while it is looked up. */
-    enum class Placement { TOPICS, PEOPLE_TEAMS, SORTING }
-
-    private fun Group.asPlacement(): Placement = if (this == Group.PEOPLE_TEAMS) Placement.PEOPLE_TEAMS else Placement.TOPICS
-
     /** Whether you follow [name] as a name already (every word's entity key pinned, say from a card's "Follow <name>"). */
     fun followedAsName(name: String, model: InterestModel): Boolean {
         val keys = entityKeys(name)
@@ -304,17 +299,18 @@ object FollowKinds {
     }
 
     /**
-     * Where [c] shows. Your choice, a query and anything Wikidata has answered: its [Classification.group].
-     * A name still waiting for Wikidata ([needsLookup]) is never put in a section it may leave: while
-     * it is being looked up ([lookingUp]) it waits in Sorting…; otherwise (offline, Lighter feed) a
-     * cheap local guess places it: a name ending in a sport ([sportHint]) or one you follow as a
-     * name ([followedName]) in People & teams, the rest in Topics.
+     * The section [c] shows in on Topics, people & teams. Your choice, a query and anything
+     * Wikidata has answered: its [Classification.group]. A name still waiting for Wikidata
+     * ([awaitingLookup], looked up or not right now) is placed straight away, silently, by the best
+     * local guess: a name ending in a sport ([sportHint]) or one you follow as a name already
+     * ([followedName]) in People & teams, otherwise where the learning puts it (a name it has read,
+     * or a topic: Topics). There is no "being looked up" state on screen; if Wikidata's answer
+     * differs, the chip moves to its section (animated while the page is open).
      */
-    fun placement(c: Classification, awaitingLookup: Boolean, lookingUp: Boolean, followedName: Boolean = false): Placement = when {
-        c.source == Source.OVERRIDE || c.source == Source.QUERY || !awaitingLookup -> c.group.asPlacement()
-        lookingUp -> Placement.SORTING
-        followedName || sportHint(c.name) != null -> Placement.PEOPLE_TEAMS
-        else -> c.group.asPlacement()
+    fun placement(c: Classification, awaitingLookup: Boolean, followedName: Boolean = false): Group = when {
+        c.source == Source.OVERRIDE || c.source == Source.QUERY || !awaitingLookup -> c.group
+        followedName || sportHint(c.name) != null -> Group.PEOPLE_TEAMS
+        else -> c.group
     }
 
     // ---- Wikidata ----
