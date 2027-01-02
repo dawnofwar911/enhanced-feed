@@ -1228,9 +1228,9 @@ private fun ownerFirstName(context: Context): String? {
  * text (measured unbounded, no wrapping), so no text is cut inside a pill.
  *
  * Swiping it sideways never moves the page: the feed panel keeps a horizontal drag here to the pills
- * (PanelGesture.STRIP_SWIPE), so the row's fling hands the story list no velocity. At either end the
- * row stops with the platform's one soft overscroll stretch, straight away; it used to wait for the
- * list's borrowed fling to finish first, so the pills stopped dead, then stretched and sprang back.
+ * (PanelGesture.STRIP_SWIPE), so the row's fling hands the story list no velocity. (The page moving
+ * even a few px also faded in the status-bar band, darkening the top of the screen.) The row keeps
+ * the platform's overscroll stretch at either end, unchanged.
  */
 @Composable
 private fun PillRow(
