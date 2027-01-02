@@ -140,6 +140,10 @@ object FeedImages {
     private const val BING_PER_HOUR = 120
     private const val BING_PAUSE_MS = 30 * 60_000L
     private const val PREFS = "fold_feed_pictures"
+    private const val KEY_CARD_SIZES = "card_sizes"
+
+    /** How long the background refresh waits for the top cards' pictures. */
+    private const val WARM_TIMEOUT_MS = 30_000L
     private const val KEY_BING = "bing"
     /** The removed Google News pages setting, cleared on load. */
     private const val KEY_OLD_GOOGLE_PAGES = "google_pages"
@@ -268,6 +272,35 @@ object FeedImages {
                 markSettled(item.id)
             }
         }
+    }
+
+    /** The feed's picture sizes in px (lead card, lane card), as last laid out; for [warm] out of sight. */
+    @Volatile private var cardSizes: IntArray? = null
+
+    /** The feed laid its cards out at these sizes (FeedScreen); kept so the background refresh decodes at the same size. */
+    fun noteCardSizes(context: Context, leadW: Int, leadH: Int, laneW: Int, laneH: Int) {
+        val sizes = intArrayOf(leadW, leadH, laneW, laneH)
+        if (cardSizes?.contentEquals(sizes) == true || sizes.any { it <= 0 }) return
+        cardSizes = sizes
+        pictureSettings(context).edit().putString(KEY_CARD_SIZES, sizes.joinToString(",")).apply()
+    }
+
+    /**
+     * The background refresh (FeedPrefetch): gets the pictures of [leads] (the top cards, in order)
+     * ready as [prefetch] does when they come into view, at the sizes the feed last used, and waits
+     * up to [timeoutMs] for them to settle. Returns how many settled. Nothing before the feed has
+     * been laid out once (no sizes yet).
+     */
+    suspend fun warm(context: Context, leads: List<FeedItem>, timeoutMs: Long = WARM_TIMEOUT_MS): Int {
+        val sizes = cardSizes ?: pictureSettings(context).getString(KEY_CARD_SIZES, null)
+            ?.split(',')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 4 }?.toIntArray()?.also { cardSizes = it }
+            ?: return 0
+        leads.forEachIndexed { i, item ->
+            if (i == 0) prefetch(context, item, sizes[0], sizes[1], i) else prefetch(context, item, sizes[2], sizes[3], i)
+        }
+        val until = SystemClock.elapsedRealtime() + timeoutMs
+        while (SystemClock.elapsedRealtime() < until && leads.any { it.id !in settledIds }) delay(250)
+        return leads.count { it.id in settledIds }
     }
 
     /** Stories whose skipped lookup is already counted this session. */

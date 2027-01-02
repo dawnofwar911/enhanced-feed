@@ -41,19 +41,18 @@ class FeedViewLockTest {
         assertTrue(lock.locked)
     }
 
-    @Test fun oneBackgroundRefreshPerViewAndOverlappingTriggersMerge() {
+    @Test fun onScreenOnlyAPullFetchesAndAPullDuringOneJoinsIt() {
         val lock = FeedViewLock(keep)
+        // Closed: the background refresh (FeedPrefetch) runs.
+        assertEquals(FeedViewLock.Refresh.START, lock.refresh(user = false, inFlight = false))
         lock.shown(0)
-        assertEquals(FeedViewLock.Refresh.START, lock.refresh(user = false, inFlight = false, stale = true))
-        // The open, the timer and a pull while it runs: merged into it; the pull shows its result.
-        assertEquals(FeedViewLock.Refresh.COALESCE, lock.refresh(user = false, inFlight = true, stale = true))
-        assertEquals(FeedViewLock.Refresh.COALESCE, lock.refresh(user = true, inFlight = true, stale = false))
+        // On screen: nothing but a pull fetches (Alex, 2 Jan 2027: no fetch on open, no timer).
+        assertEquals(FeedViewLock.Refresh.SKIP, lock.refresh(user = false, inFlight = false))
+        assertEquals(FeedViewLock.Refresh.START, lock.refresh(user = true, inFlight = false))
+        // A pull while a (background) refresh runs joins it and shows its result.
+        assertEquals(FeedViewLock.Refresh.COALESCE, lock.refresh(user = true, inFlight = true))
         assertTrue(lock.userWaiting)
-        // Done, but still stale (say it failed): no second background refresh in this view.
-        assertEquals(FeedViewLock.Refresh.SKIP, lock.refresh(user = false, inFlight = false, stale = true))
-        assertEquals(3, lock.refreshesCoalesced)
-        // A pull is always yours.
-        assertEquals(FeedViewLock.Refresh.START, lock.refresh(user = true, inFlight = false, stale = false))
+        assertEquals(1, lock.refreshesCoalesced)
     }
 
     @Test fun aRefreshDuringTheViewKeepsTheVisibleCardsAndTheirOrder() {
@@ -86,11 +85,9 @@ class FeedViewLockTest {
         assertTrue(lock.newViewDue(6_000 + keep))
         lock.startNewView()
         assertFalse(lock.locked)
-        assertFalse(lock.refreshedThisView)
-        // The next open locks it again, with a refresh allowed.
+        // The next open locks it again.
         assertTrue(lock.shown(6_000 + keep + 10))
         assertTrue(lock.locked)
-        assertEquals(FeedViewLock.Refresh.START, lock.refresh(user = false, inFlight = false, stale = true))
         // Never rebuilt while it shows.
         lock.startNewView()
         assertTrue(lock.locked)

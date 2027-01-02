@@ -780,6 +780,8 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                 SideEffect {
                     dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics.lanes = lanes
                     if (host.lanes != lanes) host.onLanes(lanes)
+                    // The background refresh gets the top pictures ready at these sizes (FeedPrefetch).
+                    FeedImages.noteCardSizes(context, leadW, leadH, laneW, laneH)
                 }
                 val baseFling = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
                 val maxFling = remember(context) { android.view.ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat() }

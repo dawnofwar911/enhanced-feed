@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,12 +49,14 @@ import androidx.compose.ui.unit.sp
 import dev.dawnofwar911.enhancedfeed.R
 import dev.dawnofwar911.enhancedfeed.feed.FeedDiagnostics
 import dev.dawnofwar911.enhancedfeed.feed.FeedImages
+import dev.dawnofwar911.enhancedfeed.feed.FeedPrefetchJob
 import dev.dawnofwar911.enhancedfeed.feed.FeedRepository
 import dev.dawnofwar911.enhancedfeed.feed.FeedStore
 import dev.dawnofwar911.enhancedfeed.feed.FollowKinds
 import dev.dawnofwar911.enhancedfeed.feed.FollowKindsRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -200,7 +203,34 @@ private fun TroubleshootingGroup() {
                     }
                 },
             )
+            BackgroundRefreshRow()
     }
+}
+
+/**
+ * Developer options › Troubleshooting › Background refresh: when the last one ran and how it went
+ * (FeedPrefetch), read again every few seconds while the page is open; a tap asks for one now (the
+ * same job, so the same rules: a network, not while the feed shows).
+ */
+@Composable
+private fun BackgroundRefreshRow() {
+    val context = LocalContext.current
+    var line by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            line = withContext(Dispatchers.IO) { FeedPrefetchJob.lastRunLine(context) }
+            delay(3_000)
+        }
+    }
+    ClickablePreference(
+        label = stringResource(R.string.background_refresh_title),
+        subtitle = line ?: stringResource(R.string.background_refresh_never),
+        icon = Icons.Rounded.Refresh,
+        onClick = {
+            FeedPrefetchJob.soon(context)
+            Toast.makeText(context, R.string.background_refresh_started, Toast.LENGTH_SHORT).show()
+        },
+    )
 }
 
 /**

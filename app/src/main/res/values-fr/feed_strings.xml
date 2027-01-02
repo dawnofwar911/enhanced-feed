@@ -144,4 +144,8 @@
     <string name="feed_saved_row">%1$s · enregistré %2$s</string>
     <string name="feed_saved_remove_story">Retirer %1$s des enregistrés</string>
     <string name="feed_open_story">ouvrir l’article</string>
+    <!-- Developer options › Troubleshooting: the last background refresh (FeedPrefetch); tap runs one. -->
+    <string name="background_refresh_title">Actualisation en arrière-plan</string>
+    <string name="background_refresh_never">Pas encore exécutée</string>
+    <string name="background_refresh_started">Actualisation en arrière-plan lancée</string>
 </resources>

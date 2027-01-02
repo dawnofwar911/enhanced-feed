@@ -1182,6 +1182,21 @@ class FeedStore private constructor(private val context: Context) {
         }
     }
 
+    // ---- Stored view (FeedPrefetch) ----
+
+    private val viewFile get() = File(context.filesDir, "feed_view_v1.json")
+
+    /** The view stored by the last background refresh or out-of-sight rebuild ([FeedPrefetch.encodeView]), or null. */
+    fun readView(): String? = runCatching { viewFile.takeIf { it.exists() }?.readText() }.getOrNull()
+
+    fun writeView(json: String) {
+        runCatching {
+            val tmp = File(context.filesDir, "feed_view_v1.json.tmp")
+            tmp.writeText(json)
+            tmp.renameTo(viewFile)
+        }
+    }
+
     // ---- Strip cache ----
 
     private val stripCacheFile get() = File(context.filesDir, "fold_feed_strip.json")
