@@ -105,7 +105,7 @@
     <string name="feed_your_interests">Twoje zainteresowania</string>
     <string name="feed_your_interests_action">Zainteresowania</string>
     <string name="feed_your_interests_description">Czego kanał dowiedział się o tym, co lubisz, i jak bardzo. Obserwuj, wyciszaj lub resetuj, co chcesz.</string>
-    <string name="feed_interests_intro">Uczone tylko na tym telefonie, na podstawie tego, co otwierasz, czytasz, oznaczasz serduszkiem i pomijasz. Najwięcej znaczy to, co ostatnio; zainteresowanie, o którym przestajesz czytać, słabnie w ciągu kilku tygodni, chyba że je obserwujesz. Mniej więcej co ósmy artykuł odkrywa coś nowego.</string>
+    <string name="feed_interests_intro">Uczone tylko na tym telefonie, na podstawie tego, co otwierasz, czytasz, oznaczasz serduszkiem i pomijasz. Najwięcej znaczy to, co ostatnio; zainteresowanie, o którym przestajesz czytać, słabnie w ciągu kilku tygodni, chyba że je obserwujesz. Mniej więcej co piąty do siódmego artykuł odkrywa coś, zwykle związanego z tym, co czytasz.</string>
     <string name="feed_interests_empty">Jeszcze niczego się nie nauczył. Otwórz kilka artykułów i oznacz je serduszkiem, a pojawią się tutaj.</string>
     <string name="feed_interests_following">Obserwowane</string>
     <string name="feed_interests_entities">Osoby, drużyny, firmy i miejsca</string>

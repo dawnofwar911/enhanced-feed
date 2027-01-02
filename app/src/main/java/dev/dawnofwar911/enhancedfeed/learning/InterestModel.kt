@@ -106,11 +106,29 @@ data class InterestModel(
     }
 
     /**
-     * A [StoryScorer] for the ranker, frozen at [now]; [exploreEvery] is how often a card explores
-     * ([Exploration.every]: more often while the learning is new).
+     * A [StoryScorer] for the ranker, frozen at [now]. [maturityProgress] (0 cold … 1 mature,
+     * [LearningMaturity.Reading.progress]) spreads exploration out ([Exploration.slots]); [graph]
+     * and [hunts] (hunted source id to the interest it is for) find adjacent stories
+     * ([RelatedTopics.Adjacency]).
      */
-    fun scorer(now: Long, explore: Boolean = true, exploreEvery: Int = Exploration.EVERY): StoryScorer =
-        ModelScorer(this, now, explore, exploreEvery)
+    fun scorer(
+        now: Long,
+        explore: Boolean = true,
+        maturityProgress: Double = 0.0,
+        graph: RelatedGraph = RelatedGraph(),
+        hunts: Map<String, String> = emptyMap(),
+    ): StoryScorer = ModelScorer(this, now, explore, maturityProgress, RelatedTopics.Adjacency(this, graph, hunts, now))
+
+    /**
+     * Whether the learning has a positive reason for [story] (what "Why this story?" would name:
+     * [WhyThis.REASON_LOG] or more, or something followed). Generic news that matches counts fully.
+     */
+    fun learnedMatch(story: StoryKeys, now: Long): Boolean {
+        val log = storyLog(story, now) ?: return false
+        if (log >= WhyThis.REASON_LOG) return true
+        if (interests[story.topicKey]?.pinned == true) return true
+        return story.entities.any { e -> e.tokens.any { interests[InterestKeys.entity(it)]?.pinned == true } }
+    }
 
     // ---- Learning ----
 
@@ -385,8 +403,14 @@ interface StoryScorer {
     /** Rotates which topic exploration offers first (changes daily). */
     val rotation: Int get() = 0
 
-    /** Every this many cards, one explores ([Exploration.every]). */
-    val exploreEvery: Int get() = Exploration.EVERY
+    /** How well the feed knows you, 0 cold … 1 mature ([LearningMaturity]): spreads exploration out. */
+    val exploreProgress: Double get() = 0.0
+
+    /** The interest [story] is adjacent to ([RelatedTopics.Adjacency]), or null. */
+    fun adjacentTo(story: StoryKeys): String? = null
+
+    /** Whether the learning has a positive reason for [story] ([InterestModel.learnedMatch]). */
+    fun learnedMatch(story: StoryKeys): Boolean = true
 }
 
 /**
@@ -406,7 +430,8 @@ private class ModelScorer(
     private val model: InterestModel,
     private val now: Long,
     explore: Boolean,
-    override val exploreEvery: Int = Exploration.EVERY,
+    override val exploreProgress: Double,
+    private val adjacency: RelatedTopics.Adjacency,
 ) : StoryScorer {
     override fun keyMultiplier(key: String) = model.multiplier(key, now)
 
@@ -415,6 +440,10 @@ private class ModelScorer(
     override val explores: Boolean = explore
 
     override fun unexplored(story: StoryKeys) = model.unexplored(story, now)
+
+    override fun adjacentTo(story: StoryKeys): String? = adjacency.anchorFor(story)
+
+    override fun learnedMatch(story: StoryKeys): Boolean = model.learnedMatch(story, now)
 
     override val rotation: Int = Exploration.rotation(now)
 }

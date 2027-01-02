@@ -2,9 +2,9 @@
 <!-- AI-written translation of values/top_stories_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories">Notizie principali</string>
-    <string name="settings_top_stories_description">I titoli di Google News della tua edizione, per esplorare oltre le tue fonti (circa una scheda su otto, segnalata)</string>
+    <string name="settings_top_stories_description">I titoli di Google News della tua edizione, per esplorare oltre le tue fonti (circa una scheda ogni cinque-sette, segnalata)</string>
     <string name="settings_top_stories_card">Scheda Notizie principali</string>
-    <string name="settings_top_stories_card_description">I titoli più importanti del momento in una scheda in cima al feed</string>
+    <string name="settings_top_stories_card_description">I titoli più importanti del momento in una scheda. In automatico si accorcia, scende e scompare man mano che il feed impara cosa leggi</string>
     <string name="feed_top_stories_title">Notizie principali</string>
     <string name="feed_top_stories_exploring">Notizie principali · %1$s</string>
     <string name="feed_top_stories_hide">Nascondi questi titoli</string>
@@ -12,4 +12,14 @@
     <string name="feed_top_stories_hidden">Titoli nascosti</string>
     <string name="feed_top_stories_off">Scheda Notizie principali disattivata</string>
     <string name="feed_top_stories_options">Altre opzioni per Notizie principali</string>
+    <!-- Generic news gives way as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
+    <string name="settings_top_stories_card_auto">Automatico</string>
+    <string name="settings_top_stories_card_auto_description">Completa mentre il feed ti conosce, poi più corta e più in basso, nascosta quando sa cosa leggi</string>
+    <string name="settings_top_stories_card_on">Mostra sempre</string>
+    <string name="settings_top_stories_card_off">Disattivata</string>
+    <string name="settings_top_stories_card_auto_showing">Automatico · %1$d titoli per ora</string>
+    <string name="settings_top_stories_card_auto_hidden">Automatico · nascosta ora: il feed sa cosa leggi</string>
+    <string name="feed_related_because">Perché leggi di %1$s</string>
+    <string name="why_related">Esplorazione: collegato a %1$s</string>
+    <string name="why_new_for_you">Nuovo per te</string>
 </resources>

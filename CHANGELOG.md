@@ -8,6 +8,26 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### New
+- **The feed gets more personal as it learns you, like Discover.** How well the feed knows you
+  (strong long-term interests and days of reading) now decides how much generic news it carries.
+  The **Top stories card** is full while the feed is new, then shorter and further down, and hides
+  by itself once the feed knows what you read; Settings › Your feed › Topics › **Top stories card**
+  is now Automatic (the default), Always show or Off, and your own choice always wins. Top stories
+  in the feed that match nothing you read count for less as it learns, while ones about your
+  interests rank as usual. An existing install that already knows you hides the card straight away
+  unless you choose Always show.
+- **Exploring, smattered through the feed and related to what you read.** Instead of every 8th
+  card, about one card in five (new feed) to one in six or seven (once it knows you) explores, at
+  varying positions and never two together. Two in three are **related** to what you read (a name
+  that keeps turning up next to one you follow, marked "Because you read about X"), one in three is
+  **new for you**. Why this story says "Exploring: related to X" or "New for you".
+- **Related topics.** The feed notes which names and topics turn up together in what you read and
+  their related coverage, and after a refresh runs a few free Google News searches for related ones
+  you don't follow yet (at most 6, plus up to 3 for interests of yours that your sources barely
+  cover, each at most every 6 hours; none with Lighter feed, fewer on mobile data). Reading them
+  teaches the feed as usual, and ones you keep reading are added from your reading. Kept on the
+  phone; Reset all learning clears it. Copy feed diagnostics shows the learning maturity, the
+  generic share, exploring counts and the searches run.
 - **Match reports only for teams you follow.** Football scores and match reports of teams you
   don't follow ("Blackpool 2-2 Doncaster", "LIVE: X vs Y", "X player ratings vs Y") no longer fill
   the feed, while your own teams' reports still show: the teams in the top strip's football pill,
@@ -21,8 +41,8 @@ On the rolling `feed-nightly` pre-release only; not in a stable release yet.
   or boosted outlets, and the top strip's pills off until setup turns them on. The first feed is
   **Top stories in your feed**: your edition's Google News headlines and sections, ranked like any
   other story, plus any broad topics you pick in setup (World news, Business, Technology, Science,
-  Sport, Entertainment, Health). For the first week every 5th card explores (then every 8th), so the
-  feed samples widely while it learns. Existing installs keep everything they had.
+  Sport, Entertainment, Health). While it is new about every 5th card explores, so the feed samples
+  widely while it learns. Existing installs keep everything they had.
 - **Added from your reading.** A topic, a name or an outlet you keep reading (a strong long-term
   interest, read on 3 or more days in two weeks) is added to your topics or publications for you,
   marked "Added from your reading", with a one-time "Added X to your topics" and Undo. An outlet's

@@ -198,6 +198,11 @@ data class FeedCluster(
     val others: List<FeedItem> = emptyList(),
     val exploring: String? = null,
     val topStories: Boolean = false,
+    /**
+     * Set when it fills an adjacent exploration slot: the interest of yours it is related to
+     * ("Because you read about X"; docs/LEARNING.md, "Exploration").
+     */
+    val related: String? = null,
 ) {
     val id: String get() = lead.id
     val items: List<FeedItem> get() = listOf(lead) + others

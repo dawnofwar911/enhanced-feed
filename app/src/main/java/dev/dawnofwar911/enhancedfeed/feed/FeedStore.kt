@@ -25,7 +25,10 @@ import dev.dawnofwar911.enhancedfeed.learning.InterestCodec
 import dev.dawnofwar911.enhancedfeed.learning.InterestKeys
 import dev.dawnofwar911.enhancedfeed.learning.InterestMigration
 import dev.dawnofwar911.enhancedfeed.learning.InterestModel
+import dev.dawnofwar911.enhancedfeed.learning.LearningMaturity
 import dev.dawnofwar911.enhancedfeed.learning.ReadingDays
+import dev.dawnofwar911.enhancedfeed.learning.RelatedGraph
+import dev.dawnofwar911.enhancedfeed.learning.RelatedTopics
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,7 +62,7 @@ class FeedStore private constructor(private val context: Context) {
         if (stored == null) {
             prefs.edit {
                 putInt(KEY_DEFAULTS_GEN, gen.value)
-                // A new install's learning starts now: the exploration warm-up runs from here.
+                // A new install's learning starts now: its maturity (LearningMaturity) counts from here.
                 if (gen == DefaultsGen.NEUTRAL) putLong(KEY_LEARNING_SINCE, System.currentTimeMillis())
             }
         }
@@ -67,8 +70,8 @@ class FeedStore private constructor(private val context: Context) {
     }
 
     /**
-     * When the learning started (a new install, or Reset all learning), for the exploration
-     * warm-up ([dev.dawnofwar911.enhancedfeed.learning.Exploration.every]); 0 on an older install.
+     * When the learning started (a new install, or Reset all learning), for how well the feed knows
+     * you ([LearningMaturity], [maturity]); 0 on an install from before cold start.
      */
     fun learningSince(): Long = prefs.getLong(KEY_LEARNING_SINCE, 0L)
 
@@ -99,10 +102,28 @@ class FeedStore private constructor(private val context: Context) {
         _topStoriesFeed.value = on
     }
 
-    private val _topStoriesCard = MutableStateFlow(loadNewInstallSwitch(KEY_TOP_STORIES_CARD))
+    private val _topStoriesCard = MutableStateFlow(loadCardChoice())
 
-    /** Settings › Your feed › Topics › Top stories card: the biggest headlines in one card near the top. */
-    val topStoriesCard: StateFlow<Boolean> = _topStoriesCard.asStateFlow()
+    /**
+     * Settings › Your feed › Topics › Top stories card: the biggest headlines in one card near the
+     * top. [TopStories.CardChoice.AUTO] (the default) follows the learning: full while the feed is
+     * cold, shorter and lower as it learns, hidden once it knows you ([TopStories.cardPlan]); On and
+     * Off are your own choice, which always wins.
+     */
+    val topStoriesCard: StateFlow<TopStories.CardChoice> = _topStoriesCard.asStateFlow()
+
+    /**
+     * The card choice, stored as "top_stories_card_choice". An install from before it had only the
+     * on/off switch ("top_stories_card", saved on first read): on becomes automatic, off stays off
+     * ([TopStories.CardChoice.migrate]). Saved on first read.
+     */
+    private fun loadCardChoice(): TopStories.CardChoice {
+        TopStories.CardChoice.fromKey(prefs.getString(KEY_TOP_STORIES_CARD_CHOICE, null))?.let { return it }
+        val old = if (prefs.contains(KEY_TOP_STORIES_CARD)) prefs.getBoolean(KEY_TOP_STORIES_CARD, true) else null
+        val choice = TopStories.CardChoice.migrate(old)
+        prefs.edit { putString(KEY_TOP_STORIES_CARD_CHOICE, choice.key) }
+        return choice
+    }
 
     /**
      * A switch that is on for a new install and off for an install that already had its sources
@@ -120,9 +141,16 @@ class FeedStore private constructor(private val context: Context) {
         _topStories.value = on
     }
 
-    fun setTopStoriesCard(on: Boolean) {
-        prefs.edit { putBoolean(KEY_TOP_STORIES_CARD, on) }
-        _topStoriesCard.value = on
+    /** Your own choice for the Top stories card (on or off), which wins over the automatic one. */
+    fun setTopStoriesCard(on: Boolean) = setTopStoriesCardChoice(if (on) TopStories.CardChoice.ON else TopStories.CardChoice.OFF)
+
+    fun setTopStoriesCardChoice(choice: TopStories.CardChoice) {
+        // The old switch is kept in step, so an older version reads something sensible.
+        prefs.edit {
+            putString(KEY_TOP_STORIES_CARD_CHOICE, choice.key)
+            putBoolean(KEY_TOP_STORIES_CARD, choice != TopStories.CardChoice.OFF)
+        }
+        _topStoriesCard.value = choice
     }
 
     private val _sources = MutableStateFlow(loadSources())
@@ -304,7 +332,9 @@ class FeedStore private constructor(private val context: Context) {
         _lighterFeed.value = prefs.getBoolean(KEY_LIGHTER_FEED, false)
         _haptics.value = prefs.getBoolean(KEY_HAPTICS, true)
         _topStories.value = prefs.getBoolean(KEY_TOP_STORIES, _topStories.value)
-        _topStoriesCard.value = prefs.getBoolean(KEY_TOP_STORIES_CARD, _topStoriesCard.value)
+        _topStoriesCard.value = TopStories.CardChoice.fromKey(values[KEY_TOP_STORIES_CARD_CHOICE] as? String)
+            ?: (values[KEY_TOP_STORIES_CARD] as? Boolean)?.let { TopStories.CardChoice.migrate(it) }?.also { c -> prefs.edit { putString(KEY_TOP_STORIES_CARD_CHOICE, c.key) } }
+            ?: _topStoriesCard.value
         _topStoriesFeed.value = prefs.getBoolean(KEY_TOP_STORIES_FEED, _topStoriesFeed.value)
         _autoAdd.value = prefs.getBoolean(KEY_READING_AUTO_ADD, _autoAdd.value)
         _backgroundOpacity.value = prefs.getInt(KEY_BACKGROUND_OPACITY, -1)
@@ -527,6 +557,41 @@ class FeedStore private constructor(private val context: Context) {
         }
     }
 
+    /**
+     * How well the feed knows you now ([LearningMaturity]): the learned interests, the days you read
+     * and when the learning started.
+     */
+    fun maturity(now: Long = System.currentTimeMillis()): LearningMaturity.Reading =
+        LearningMaturity.of(_interests.value, readingDays.distinctDays(now), learningSince(), now)
+
+    // ---- Related topics ([RelatedGraph], [RelatedTopics], docs/LEARNING.md) ----
+
+    @Volatile private var relatedGraph: RelatedGraph = RelatedGraph.decode(prefs.getString(KEY_RELATED_GRAPH, null)).pruned(System.currentTimeMillis())
+
+    /** Which subjects turn up together in what you read, for adjacent exploration and the hunt. */
+    fun relatedGraph(): RelatedGraph = relatedGraph
+
+    /** A story you engaged with: its subjects [story] and the names of its related coverage [coverage]. */
+    fun noteRelated(story: List<RelatedGraph.Node>, coverage: List<RelatedGraph.Node>) {
+        if (story.isEmpty()) return
+        synchronized(this) {
+            relatedGraph = relatedGraph.record(story, coverage, System.currentTimeMillis())
+            prefs.edit { putString(KEY_RELATED_GRAPH, relatedGraph.encode()) }
+        }
+    }
+
+    @Volatile private var relatedHunt: RelatedTopics.State = RelatedTopics.State.decode(prefs.getString(KEY_RELATED_HUNT, null))
+
+    /** The related-topic and interest searches in use, and what the last refresh ran ([RelatedHunt]). */
+    fun relatedHunt(): RelatedTopics.State = relatedHunt
+
+    fun saveRelatedHunt(state: RelatedTopics.State) {
+        synchronized(this) {
+            relatedHunt = state
+            prefs.edit { putString(KEY_RELATED_HUNT, state.encode()) }
+        }
+    }
+
     /** What you read a lot and don't follow yet, strongest first ([ReadingAdds.candidates]). */
     fun readingCandidates(now: Long = System.currentTimeMillis()): List<ReadingAdds.Candidate> =
         ReadingAdds.candidates(readingDays, _interests.value, _sources.value, _readingAdds.value, now)
@@ -672,12 +737,18 @@ class FeedStore private constructor(private val context: Context) {
 
     /** "Reset all learning": every interest, pin and mute, plus hidden, liked and seen stories. */
     fun resetLearning() {
-        // The learning starts again: a new exploration warm-up, and what you read is forgotten
+        // The learning starts again (its maturity from zero, LearningMaturity), and what you read is forgotten
         // (what was added from it stays; the count of automatic additions too).
         prefs.edit { putLong(KEY_LEARNING_SINCE, System.currentTimeMillis()) }
         synchronized(this) {
             readingDays = ReadingDays()
-            prefs.edit { remove(KEY_READING_DAYS) }
+            relatedGraph = RelatedGraph()
+            relatedHunt = RelatedTopics.State()
+            prefs.edit {
+                remove(KEY_READING_DAYS)
+                remove(KEY_RELATED_GRAPH)
+                remove(KEY_RELATED_HUNT)
+            }
         }
         changeReadingAdds { ReadingAdds.State(added = it.added) }
         saveInterests(InterestModel())
@@ -927,6 +998,9 @@ class FeedStore private constructor(private val context: Context) {
         private const val KEY_READING_DAYS = "reading_days"
         private const val KEY_READING_ADDS = "reading_adds"
         private const val KEY_READING_AUTO_ADD = "reading_auto_add"
+        private const val KEY_TOP_STORIES_CARD_CHOICE = "top_stories_card_choice"
+        private const val KEY_RELATED_GRAPH = "related_graph"
+        private const val KEY_RELATED_HUNT = "related_hunt"
 
         /** Additions you accepted yourself kept in the log (automatic ones are all kept, for the cap). */
         private const val MAX_READING_LOG = 20
@@ -1119,7 +1193,7 @@ object FeedDefaults {
  * stored ("defaults_gen"): [LEGACY] for an install that already had feed data (its settings keep
  * the old defaults: strip pills on, the old starter publications), [NEUTRAL] for a new one (cold
  * start: nothing followed, strip pills off until setup turns them on, Top stories in the feed, a
- * 7-day exploration warm-up). Pure, unit tested (FeedDefaultsTest).
+ * learning that starts cold, LearningMaturity). Pure, unit tested (FeedDefaultsTest).
  */
 enum class DefaultsGen(val value: Int) {
     LEGACY(1),

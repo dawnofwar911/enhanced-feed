@@ -58,16 +58,19 @@ class FeedRankerLearningTest {
         return m
     }
 
-    @Test fun exploringFillsEveryEighthSlotWithANeutralTopic() {
+    @Test fun exploringFillsTheDaysSlotsWithANeutralTopic() {
         val ranked = FeedRanker.rank(feed(), model().scorer(now), emptySet(), now)
         val explored = ranked.withIndex().filter { it.value.exploring != null }
         assertTrue("something explored", explored.isNotEmpty())
+        val slots = Exploration.slots(0.0, Exploration.rotation(now))
         explored.forEach { (index, card) ->
-            assertTrue("slot $index", Exploration.isSlot(index))
+            assertTrue("slot $index", index in slots)
             assertEquals(card.lead.topic, card.exploring)
             assertTrue(card.lead.topic != "Sport")
+            // Nothing related is known: new for you, not adjacent.
+            assertNull(card.related)
         }
-        assertNotNull(ranked[7].exploring)
+        assertNotNull(ranked[slots.first()].exploring)
         // The diversity rule still holds around it
         val topics = ranked.map { it.lead.topic }
         for (i in 2 until topics.size) {

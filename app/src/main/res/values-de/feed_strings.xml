@@ -103,7 +103,7 @@
     <string name="feed_your_interests">Deine Interessen</string>
     <string name="feed_your_interests_action">Interessen</string>
     <string name="feed_your_interests_description">Was der Feed über deine Vorlieben gelernt hat, und wie stark. Folge, schalte stumm oder setze alles zurück.</string>
-    <string name="feed_interests_intro">Nur auf diesem Telefon gelernt, aus dem, was du öffnest, liest, mit Herz markierst und überspringst. Neues zählt am meisten; ein Interesse, das du nicht mehr liest, verblasst über ein paar Wochen, außer du folgst ihm. Etwa jeder achte Artikel erkundet etwas Neues.</string>
+    <string name="feed_interests_intro">Nur auf diesem Telefon gelernt, aus dem, was du öffnest, liest, mit Herz markierst und überspringst. Neues zählt am meisten; ein Interesse, das du nicht mehr liest, verblasst über ein paar Wochen, außer du folgst ihm. Etwa jeder fünfte bis siebte Artikel erkundet, meist Verwandtes zu dem, was du liest.</string>
     <string name="feed_interests_empty">Noch nichts gelernt. Öffne ein paar Artikel und markiere sie mit Herz, dann erscheinen sie hier.</string>
     <string name="feed_interests_following">Gefolgt</string>
     <string name="feed_interests_entities">Personen, Teams, Firmen und Orte</string>

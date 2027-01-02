@@ -22,7 +22,9 @@ package dev.dawnofwar911.enhancedfeed.learning
  * is about) for the feed to word in the app's language; [text] is the English wording.
  * - an entity you follow or read about ("Because you follow / read about Ada Lovelace"),
  * - else its topic, else its outlet ("Because you often read The Athletic"),
- * - "Exploring: <topic>" when it fills an exploration slot,
+ * - "Exploring: related to <interest>" when it fills an adjacent exploration slot ([related]:
+ *   the interest of yours it relates to), or "New for you · Exploring: <topic>" for one outside
+ *   everything you read,
  * - with no learned reason: "Latest from <source>, one of your sources", or, for a story from Top
  *   stories, "From Top stories".
  */
@@ -30,7 +32,7 @@ object WhyThis {
     /** A reason needs at least ×1.13. */
     const val REASON_LOG = 0.12
 
-    enum class Kind { FOLLOW, READ_ABOUT, OFTEN_READ, EXPLORING, LATEST_FROM, TOP_STORIES }
+    enum class Kind { FOLLOW, READ_ABOUT, OFTEN_READ, EXPLORING, LATEST_FROM, TOP_STORIES, RELATED, NEW_FOR_YOU }
 
     /** One reason: what kind it is and the name it is about (an entity, topic, outlet or source). */
     data class Reason(val kind: Kind, val name: String)
@@ -41,6 +43,7 @@ object WhyThis {
         now: Long,
         exploring: String? = null,
         topStories: Boolean = false,
+        related: String? = null,
     ): List<Reason> {
         val out = ArrayList<Reason>()
         val entity = story.entities
@@ -56,7 +59,14 @@ object WhyThis {
             publisher?.pinned == true -> out += Reason(Kind.FOLLOW, story.publisher.trim())
             model.score(story.publisherKey, now) >= REASON_LOG -> out += Reason(Kind.OFTEN_READ, story.publisher.trim())
         }
-        if (!exploring.isNullOrBlank()) out += Reason(Kind.EXPLORING, exploring.trim())
+        if (!related.isNullOrBlank()) {
+            // Adjacent: the related interest says it all (a reason naming the same thing goes).
+            out.removeAll { it.name.equals(related.trim(), ignoreCase = true) }
+            out += Reason(Kind.RELATED, related.trim())
+        } else if (!exploring.isNullOrBlank()) {
+            out += Reason(Kind.NEW_FOR_YOU, "")
+            out += Reason(Kind.EXPLORING, exploring.trim())
+        }
         if (out.isEmpty()) {
             out += if (topStories) Reason(Kind.TOP_STORIES, "") else Reason(Kind.LATEST_FROM, (story.sourceLabel ?: story.topic).trim())
         }
@@ -71,8 +81,16 @@ object WhyThis {
         Kind.EXPLORING -> "Exploring: ${reason.name}"
         Kind.LATEST_FROM -> "Latest from ${reason.name}, one of your sources"
         Kind.TOP_STORIES -> "From Top stories, headlines beyond your sources"
+        Kind.RELATED -> "Exploring: related to ${reason.name}"
+        Kind.NEW_FOR_YOU -> "New for you"
     }
 
-    fun text(story: StoryKeys, model: InterestModel, now: Long, exploring: String? = null, topStories: Boolean = false): String =
-        reasons(story, model, now, exploring, topStories).joinToString(" \u00B7 ") { english(it) }
+    fun text(
+        story: StoryKeys,
+        model: InterestModel,
+        now: Long,
+        exploring: String? = null,
+        topStories: Boolean = false,
+        related: String? = null,
+    ): String = reasons(story, model, now, exploring, topStories, related).joinToString(" \u00B7 ") { english(it) }
 }

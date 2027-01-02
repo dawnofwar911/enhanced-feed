@@ -16,6 +16,9 @@
 
 package dev.dawnofwar911.enhancedfeed.feed
 
+import dev.dawnofwar911.enhancedfeed.learning.LearningMaturity
+import kotlin.math.roundToInt
+
 /**
  * Enhanced Feed: the built-in "Top stories" source (Settings › Your feed › Topics), Google News'
  * own headlines and section feeds in the current [Edition], read from Google's free public RSS.
@@ -23,9 +26,12 @@ package dev.dawnofwar911.enhancedfeed.feed
  * explore inside the sources you already chose.
  *
  * Top stories never fill the feed by themselves. Their stories are the exploration pool (feed
- * learning v2: about one card in eight, labelled, [dev.dawnofwar911.enhancedfeed.learning.Exploration])
+ * learning v2: about one card in five to seven, labelled, [dev.dawnofwar911.enhancedfeed.learning.Exploration])
  * and, when "Top stories card" is on, the headlines of the [CARD_MIN]–[CARD_MAX] biggest stories
- * grouped into one card near the top ([CARD_POSITION]). A top story about the same event as one of
+ * grouped into one card near the top ([CARD_POSITION]). Generic news gives way as the feed learns
+ * you ([LearningMaturity]): left on automatic ([CardChoice.AUTO]), the card is full while the feed
+ * is cold, then shorter and lower, and hidden once it is mature ([cardPlan]); top stories in the
+ * feed count for less ([genericWeight]) unless they match what you read. A top story about the same event as one of
  * your own stories joins that card as more coverage. The sources are built from the edition on
  * every refresh, never stored, so they never show in the Topics or Publications lists. Pure
  * Kotlin, unit tested (TopStoriesTest).
@@ -45,6 +51,66 @@ object TopStories {
 
     /** Where the Top stories card goes: after the first two cards. */
     const val CARD_POSITION = 2
+
+    /** On automatic, the card moves down to here as the feed learns you, before it hides. */
+    const val AUTO_LAST_POSITION = 6
+
+    /** On automatic, top stories in the feed that match nothing you read count this much once the feed is mature. */
+    const val GENERIC_FLOOR = 0.3
+
+    /**
+     * Settings › Your feed › Topics › Top stories card ("top_stories_card_choice"): [AUTO] (the
+     * default) follows the learning ([cardPlan]); [ON] and [OFF] are your own choice, which always wins.
+     */
+    enum class CardChoice(val key: String) {
+        AUTO("auto"),
+        ON("on"),
+        OFF("off"),
+        ;
+
+        companion object {
+            fun fromKey(key: String?): CardChoice? = entries.firstOrNull { it.key == key }
+
+            /**
+             * The choice for an install from before it existed, from the old on/off switch: on was
+             * mostly the default for new installs, so it becomes [AUTO] (and a mature feed hides the
+             * card); off (the default for older installs, or switched off) stays [OFF]; none: [AUTO].
+             */
+            fun migrate(oldSwitch: Boolean?): CardChoice = if (oldSwitch == false) OFF else AUTO
+        }
+    }
+
+    /** What the Top stories card does now: shown or not, how many headlines, where. */
+    data class CardPlan(val show: Boolean, val headlines: Int, val position: Int)
+
+    /**
+     * The card for [choice] at [maturityProgress] (0 cold … 1 mature, [LearningMaturity.Reading.progress]).
+     * [CardChoice.ON]: full, at [CARD_POSITION]. [CardChoice.AUTO]: [CARD_MAX] headlines at
+     * [CARD_POSITION] when cold, down to [CARD_MIN] at [AUTO_LAST_POSITION] as it grows, hidden
+     * once mature.
+     */
+    fun cardPlan(choice: CardChoice, maturityProgress: Double): CardPlan = when (choice) {
+        CardChoice.ON -> CardPlan(true, CARD_MAX, CARD_POSITION)
+        CardChoice.OFF -> CardPlan(false, 0, CARD_POSITION)
+        CardChoice.AUTO -> {
+            val t = maturityProgress.coerceIn(0.0, 1.0)
+            if (t >= 1.0) {
+                CardPlan(false, 0, AUTO_LAST_POSITION)
+            } else {
+                CardPlan(
+                    show = true,
+                    headlines = (CARD_MAX - t * (CARD_MAX - CARD_MIN)).roundToInt().coerceIn(CARD_MIN, CARD_MAX),
+                    position = (CARD_POSITION + t * (AUTO_LAST_POSITION - CARD_POSITION)).roundToInt(),
+                )
+            }
+        }
+    }
+
+    /**
+     * What a card made only of top stories is multiplied by in the feed when it matches nothing you
+     * read: 1 when cold, down to [GENERIC_FLOOR] once mature.
+     */
+    fun genericWeight(maturityProgress: Double): Double = 1.0 - (1.0 - GENERIC_FLOOR) * maturityProgress.coerceIn(0.0, 1.0)
 
     /**
      * Google News sections, each with the topic its stories count towards, named like the feed's
@@ -74,12 +140,12 @@ object TopStories {
             Section.entries.map { s -> source(PREFIX + s.code.lowercase(), "$TITLE · ${s.topic}", sectionUrl(s, edition), s.topic) }
 
     /**
-     * Puts the Top stories [card] back after [FeedFreshness] has ordered the rest: at
-     * [CARD_POSITION], but never below the "Seen earlier" line (at the top when nothing else is new).
+     * Puts the Top stories [card] back after [FeedFreshness] has ordered the rest: at [position]
+     * ([cardPlan]), but never below the "Seen earlier" line (at the top when nothing else is new).
      */
-    fun place(result: FeedFreshness.Result, card: FeedCluster?): FeedFreshness.Result {
+    fun place(result: FeedFreshness.Result, card: FeedCluster?, position: Int = CARD_POSITION): FeedFreshness.Result {
         if (card == null || result.items.isEmpty()) return result
-        val at = CARD_POSITION.coerceAtMost(result.freshCount)
+        val at = position.coerceAtLeast(0).coerceAtMost(result.freshCount)
         return result.copy(items = result.items.toMutableList().apply { add(at, card) })
     }
 

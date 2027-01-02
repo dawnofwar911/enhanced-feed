@@ -249,6 +249,22 @@ parts were replaced:
   suggestions; Undo, Not now 30 days, Never, removed 90 days), outlets' feeds found by
   `FeedDiscovery` after a refresh on Wi-Fi. docs/LEARNING.md. Tested in `FeedDefaultsTest`,
   `ReadingAddsTest`, `FeedDiscoveryTest`, `TopStoriesTest`, `ExplorationAndWhyTest`.
+- [x] **Less generic news as the feed learns, smattered exploring, related topics** (January 2027):
+  `LearningMaturity` (strong long-term interests + days of history, 0–1; mature at 0.7) scales the
+  generic share: the Top stories card has a choice (`top_stories_card_choice`: automatic / always /
+  off; on becomes automatic, off stays off) and on automatic goes from 5 headlines at position 2
+  to 3 at position 6 and hides once mature (`TopStories.cardPlan`); top stories in the feed that
+  match nothing you read are multiplied by 1 → 0.3 (`TopStories.genericWeight`). Exploring moves
+  from fixed every-8th slots to `Exploration.slots` (average gap 5 cold → 6.5 mature, varied,
+  never adjacent), two in three **adjacent** (a name linked to a strong interest in `RelatedGraph`,
+  the co-occurrence of subjects in stories you engaged with and their related coverage, or a story
+  from the related-topic hunt) and one in three **new for you**. `RelatedTopics` + `RelatedHunt`:
+  at most 6 Google News searches for related subjects and 3 for interests the feed is short of per
+  refresh, a new plan every 6 h, answers cached 6 h, none with Lighter feed, half on a metered
+  network. Why this story says "Exploring: related to X" / "New for you"; the card chip "Because
+  you read about X"; diagnostics show maturity, generic share, exploring counts and searches run.
+  Tested in `LearningMaturityTest`, `RelatedTopicsTest`, `FeedRankerMaturityTest`,
+  `ExplorationAndWhyTest`, `TopStoriesTest`.
   Next (review order): learned freshness per topic, publisher page / Favourites, "Tell your feed",
   Full coverage, reader mode with word count, background top-up.
 

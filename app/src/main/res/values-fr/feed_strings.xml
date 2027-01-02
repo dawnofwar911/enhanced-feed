@@ -104,7 +104,7 @@
     <string name="feed_your_interests">Vos centres d’intérêt</string>
     <string name="feed_your_interests_action">Intérêts</string>
     <string name="feed_your_interests_description">Ce que le fil a appris de vos goûts, et avec quelle force. Suivez, masquez ou réinitialisez ce que vous voulez.</string>
-    <string name="feed_interests_intro">Appris uniquement sur ce téléphone, à partir de ce que vous ouvrez, lisez, aimez et ignorez. Les lectures récentes comptent le plus ; un intérêt que vous ne lisez plus s’estompe en quelques semaines, sauf si vous le suivez. Environ un article sur huit explore quelque chose de nouveau.</string>
+    <string name="feed_interests_intro">Appris uniquement sur ce téléphone, à partir de ce que vous ouvrez, lisez, aimez et ignorez. Les lectures récentes comptent le plus ; un intérêt que vous ne lisez plus s’estompe en quelques semaines, sauf si vous le suivez. Environ un article sur cinq à sept explore, surtout des sujets liés à ce que vous lisez.</string>
     <string name="feed_interests_empty">Rien d’appris pour l’instant. Ouvrez et aimez quelques articles, ils apparaîtront ici.</string>
     <string name="feed_interests_following">Suivis</string>
     <string name="feed_interests_entities">Personnes, équipes, entreprises et lieux</string>

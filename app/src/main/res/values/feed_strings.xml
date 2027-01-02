@@ -131,7 +131,7 @@
     <string name="feed_your_interests">Your interests</string>
     <string name="feed_your_interests_action">Interests</string>
     <string name="feed_your_interests_description">What the feed has learned you like, and how strongly. Follow, mute or reset any of it.</string>
-    <string name="feed_interests_intro">Learned on this phone only, from what you open, read, heart and skip. Recent reads count most; an interest you stop reading fades back over a few weeks unless you follow it. About one story in eight explores something new.</string>
+    <string name="feed_interests_intro">Learned on this phone only, from what you open, read, heart and skip. Recent reads count most; an interest you stop reading fades back over a few weeks unless you follow it. About one story in five to seven explores, mostly things related to what you read.</string>
     <string name="feed_interests_empty">Nothing learned yet. Open and heart a few stories and they appear here.</string>
     <string name="feed_interests_following">Following</string>
     <string name="feed_interests_entities">People, teams, companies and places</string>

@@ -24,7 +24,7 @@ import dev.dawnofwar911.enhancedfeed.glance.GlanceFootball
 import dev.dawnofwar911.enhancedfeed.glance.GlanceFootballTeams
 import dev.dawnofwar911.enhancedfeed.glance.GlanceNet
 import dev.dawnofwar911.enhancedfeed.learning.InterestModel
-import dev.dawnofwar911.enhancedfeed.learning.Exploration
+import dev.dawnofwar911.enhancedfeed.learning.RelatedTopics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -244,9 +244,17 @@ class FeedRepository private constructor(private val context: Context) {
         return store.weight(FeedStore.publisherKey(lead.publisher)) > 0.0
     }
 
-    /** Whether stories from [sourceId] may show: a source switched on, or Top stories while it is on. */
-    private fun sourceOn(sourceId: String): Boolean =
-        if (TopStories.isPool(sourceId)) store.topStories.value else store.sources.value.any { it.id == sourceId && it.enabled }
+    /**
+     * Whether stories from [sourceId] may show: a source switched on, Top stories while it is on, or
+     * one of the related-topic hunt's searches in use ([RelatedHunt]) while Lighter feed is off.
+     */
+    private fun sourceOn(sourceId: String): Boolean = when {
+        TopStories.isPool(sourceId) -> store.topStories.value
+        RelatedTopics.isHunt(sourceId) -> huntOn(sourceId)
+        else -> store.sources.value.any { it.id == sourceId && it.enabled }
+    }
+
+    private fun huntOn(sourceId: String): Boolean = !store.lighterFeed.value && store.relatedHunt().anchors.containsKey(sourceId)
 
     /** The sources a refresh fetches: those switched on, plus Top stories in the current edition when on. */
     private fun fetchSources(): List<FeedSource> =
@@ -361,6 +369,10 @@ class FeedRepository private constructor(private val context: Context) {
                 _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
             }
         }.launchIn(scope)
+        // Lighter feed switched: the related-topic hunt's stories go (or come back).
+        store.lighterFeed.drop(1).onEach {
+            _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
+        }.launchIn(scope)
         // Top stories in your feed switched: the same stories, ranked again.
         store.topStoriesFeed.drop(1).onEach {
             _state.value = publish(withContext(Dispatchers.Default) { rerank(raw) })
@@ -408,17 +420,29 @@ class FeedRepository private constructor(private val context: Context) {
         val now = System.currentTimeMillis()
         // Settings › Your feed › Muted words: a story whose title or summary has one never shows.
         val muted = MuteWords.matcher(store.mutedWords.value, now)
+        // The related-topic hunt's searches in use (none with Lighter feed on).
+        val hunts = if (store.lighterFeed.value) emptyMap() else store.relatedHunt().anchors
         val shown = items.filter {
-            (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId))) && !MuteWords.mutes(muted, it.title, it.summary)
+            (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId)) || it.sourceId in hunts) && !MuteWords.mutes(muted, it.title, it.summary)
         }
+        // Generic news gives way as the feed learns you (LearningMaturity): the Top stories card on
+        // automatic shrinks, moves down and hides; top stories in the feed that match nothing you
+        // read count for less; exploring spreads out a little.
+        val maturity = store.maturity(now)
+        val choice = store.topStoriesCard.value
+        val plan = TopStories.cardPlan(choice, maturity.progress)
+        val genericWeight = TopStories.genericWeight(maturity.progress)
         val cards = FeedRanker.rank(
             shown,
-            // While the learning is new (7 days from a new install or Reset), exploring comes more often.
-            store.interests.value.scorer(now, exploreEvery = Exploration.every(store.learningSince(), now)),
+            // Only the related searches' stories are adjacent; interest searches rank as your own.
+            store.interests.value.scorer(now, maturityProgress = maturity.progress, graph = store.relatedGraph(), hunts = hunts.filterKeys(RelatedTopics::isRelated)),
             store.hidden.value,
             now,
-            topStoriesCard = top && store.topStoriesCard.value,
+            topStoriesCard = top && plan.show,
             topStoriesInFeed = top && store.topStoriesFeed.value,
+            cardHeadlines = plan.headlines,
+            cardPosition = plan.position,
+            genericWeight = genericWeight,
         )
         // Settings › Your feed › Match reports: a card of only match reports of teams you don't follow goes (MatchReports).
         val follows = matchFollows()
@@ -435,7 +459,28 @@ class FeedRepository private constructor(private val context: Context) {
         FeedImages.noteShown(ranked.filter { !it.topStories }.map { it.lead }, borrowed)
         // The Top stories card isn't a story you've seen or not: it keeps its place among the new cards.
         val card = ranked.firstOrNull { it.topStories }
-        return TopStories.place(FeedFreshness.order(if (card == null) ranked else ranked - card, seenAtView), card)
+        noteMix(ranked, maturity, choice, plan, genericWeight)
+        return TopStories.place(FeedFreshness.order(if (card == null) ranked else ranked - card, seenAtView), card, plan.position)
+    }
+
+    /** Settings › About › Copy feed diagnostics: how much of the feed is generic, exploring, related. */
+    private fun noteMix(
+        ranked: List<FeedCluster>,
+        maturity: dev.dawnofwar911.enhancedfeed.learning.LearningMaturity.Reading,
+        choice: TopStories.CardChoice,
+        plan: TopStories.CardPlan,
+        genericWeight: Double,
+    ) {
+        val first = ranked.take(GENERIC_WINDOW)
+        val generic = first.count { c -> c.topStories || c.items.all { TopStories.isPool(it.sourceId) } }
+        FeedDiagnostics.maturity = "learning maturity: ${"%.2f".format(java.util.Locale.US, maturity.score)} " +
+            "(${maturity.stage.name.lowercase()}; ${maturity.strongInterests} strong interests, ${maturity.historyDays} days of history)"
+        FeedDiagnostics.genericShare = "generic share: ${if (first.isEmpty()) 0 else generic * 100 / first.size}% of the first ${first.size} cards " +
+            "(Top stories card: ${choice.key}, ${if (ranked.any { it.topStories }) "shown, ${plan.headlines} headlines at ${plan.position}" else "hidden"}; " +
+            "generic weight ×${"%.2f".format(java.util.Locale.US, genericWeight)})"
+        val explored = ranked.filter { it.exploring != null }
+        FeedDiagnostics.exploration = "exploring: ${explored.size} cards (${explored.count { it.related != null }} adjacent, " +
+            "${explored.count { it.related == null }} new for you)"
     }
 
     /**
@@ -463,9 +508,16 @@ class FeedRepository private constructor(private val context: Context) {
             // A pull to refresh asks the sources again unless they answered in the last minute (the
             // 10-minute reuse made a pull soon after the last one return exactly the same stories).
             val maxAge = if (userInitiated) USER_REFRESH_MAX_AGE_MS else SOURCE_MAX_AGE_MS
-            val fetched = fetchAll(enabledSources, failures, failedIds, maxAge)
-            // Top stories aren't in the sources list, so the health check doesn't track them.
-            store.noteFetch(enabledSources.map { it.id }.filterNot(TopStories::isPool), failedIds.filterNot(TopStories::isPool))
+            // Related topics and interests the feed is short of (RelatedHunt): a few Google News
+            // searches, rate limited (6 h), none with Lighter feed on.
+            val huntSources = runCatching { huntSources() }.getOrDefault(emptyList())
+            val fetched = coroutineScope {
+                val hunted = async { fetchAll(huntSources, failures, failedIds, RelatedTopics.CACHE_MS) }
+                fetchAll(enabledSources, failures, failedIds, maxAge) + hunted.await()
+            }
+            // Top stories and the hunt's searches aren't in the sources list, so the health check doesn't track them.
+            fun tracked(id: String) = !TopStories.isPool(id) && !RelatedTopics.isHunt(id)
+            store.noteFetch(enabledSources.map { it.id }.filter(::tracked), failedIds.filter(::tracked))
             val strip = stripLoad.await()?.let { acceptStrip(it) }
             noteRefresh(enabledSources.size, fetched.size, failures, userInitiated)
             val newIds = if (fetched.isNotEmpty()) PendingStories.newStories(raw, fetched) else emptySet()
@@ -580,6 +632,28 @@ class FeedRepository private constructor(private val context: Context) {
         return loaded
     }
 
+    /**
+     * The related-topic hunt's searches for this refresh ([RelatedHunt.plan]), saved with what will
+     * reach the network, for "Why this story?" and the diagnostics.
+     */
+    private fun huntSources(): List<FeedSource> {
+        val now = System.currentTimeMillis()
+        val budget = RelatedHunt.budget(context, store)
+        val graphSize = store.relatedGraph().size
+        if (budget.total == 0) {
+            FeedDiagnostics.related = "related searches: none (Lighter feed on); graph $graphSize links"
+            return emptyList()
+        }
+        val state = RelatedHunt.plan(store, raw, budget, now)
+        val sources = state.queries.map { RelatedHunt.source(it, store.edition.value) }
+        val network = RelatedHunt.networkCount(context, sources, now)
+        store.saveRelatedHunt(state.copy(lastRun = sources.size, lastNetwork = network, lastRunAt = now))
+        val related = state.queries.count { it.kind == RelatedTopics.Kind.RELATED }
+        FeedDiagnostics.related = "related searches: $related related + ${sources.size - related} interest " +
+            "($network from the network, the rest cached up to 6 h; budget ${budget.related}+${budget.volume}); graph $graphSize links"
+        return sources
+    }
+
     private suspend fun fetchAll(
         sources: List<FeedSource>,
         failures: MutableMap<String, String>,
@@ -681,6 +755,9 @@ class FeedRepository private constructor(private val context: Context) {
         /** A cached strip older than this isn't shown at all (scores and weather would mislead). */
         const val STRIP_CACHE_MAX_MS = 12 * 60 * 60_000L
         const val STALE_MS = 60 * 60_000L
+
+        /** The diagnostics' generic share counts the first this many cards. */
+        private const val GENERIC_WINDOW = 20
 
         /** A source fetched this recently is read from the cache by a background refresh. */
         const val SOURCE_MAX_AGE_MS = 10 * 60_000L
