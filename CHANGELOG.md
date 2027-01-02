@@ -8,6 +8,15 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### Fixed
+- **Sport topics really give general news now.** Following Football, Premier League or Sport left
+  other clubs' stories in, because the app never got to learn which names are clubs when the feed
+  only refreshes in the background. It now knows the clubs of the main English, Scottish and
+  European leagues from the start, with no network, and keeps learning others during the
+  background refresh. Teams you follow keep their stories.
+- **General topics are no longer mistaken for places or products.** Topics such as Gaming, Space,
+  Football or Technology were sorted as a town, a video game or a name, because a place or a game
+  shares the word. They are topics again after the update; a company, team or person of the same
+  name (Jaguar, Tesla) is still recognised.
 - **Swiping the top strip's pills no longer scrolls the feed.** A sideways swipe on the pills (the
   match, race and weather row under the greeting) moves only the pills; an up or down swipe that
   starts on them still scrolls the page, and the top of the screen no longer darkens as the pills

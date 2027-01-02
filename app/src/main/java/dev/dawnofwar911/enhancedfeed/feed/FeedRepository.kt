@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Fold Launcher: loads the feed. Fetches every enabled source in parallel (four at a time), keeps
@@ -91,6 +92,9 @@ class FeedRepository private constructor(private val context: Context) {
 
     @Volatile private var raw: List<FeedItem> = emptyList()
     private var refreshJob: Job? = null
+
+    /** The Wikidata lookups the last refresh started (FollowKinds, SportTeams); the background refresh waits for them. */
+    @Volatile private var lookupJob: Job? = null
 
     /** The offline cache (and the stored view) has been read, so [fetchIfNoView] can tell there is nothing. */
     @Volatile private var cacheChecked = false
@@ -563,14 +567,15 @@ class FeedRepository private constructor(private val context: Context) {
         val hunts = if (store.lighterFeed.value) emptyMap() else store.relatedHunt().anchors
         // A general sport topic ("Football", "F1") gives general news: a club's story of a team you don't follow stays out of it (SportTeams).
         val lanes = SportTeams.lanes(store.sources.value, store.followKindCache.value, store.followKindOverrides.value)
-        val teams = store.sportTeams.value
+        val looked = store.sportTeams.value
+        val teams = SportTeams.withSeed(looked)
         val teamFilter = if (lanes.isEmpty()) null else SportTeams.Filter(lanes, teams, teamFollows(), SportTeams.followedTeamIds(store.topicKinds()))
         var teamHidden = 0
         val shown = items.filter {
             (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId)) || it.sourceId in hunts) && !MuteWords.mutes(muted, it.title, it.summary) &&
                 !(teamFilter != null && teamFilter.hides(it)).also { hidden -> if (hidden) teamHidden++ }
         }
-        FeedDiagnostics.sportTeams = SportTeams.summary(teamHidden, lanes.size, teams)
+        FeedDiagnostics.sportTeams = SportTeams.summary(teamHidden, lanes.size, looked)
         // Generic news gives way as the feed learns you (LearningMaturity), but never goes: the Top
         // stories card on automatic shrinks and moves down (and stays); top stories in the feed that
         // match nothing you read count for less, yet keep one card in ten; exploring spreads out a little.
@@ -686,7 +691,13 @@ class FeedRepository private constructor(private val context: Context) {
             refreshJob
         } ?: return SKIPPED_ON_SCREEN
         job.join()
-        val result = FeedDiagnostics.lastRefreshResult.removePrefix("(background) ").removePrefix("(pull) ")
+        // The lookups the fetch started run before the job ends (Android may stop the process once it
+        // does): follow kinds and the clubs in sport topics' headlines, paced and limited as ever.
+        val clubNames = store.sportTeams.value.names.size
+        withTimeoutOrNull(FeedPrefetch.LOOKUP_WAIT_MS) { lookupJob?.join() }
+        val looked = store.sportTeams.value.names.size - clubNames
+        val result = FeedDiagnostics.lastRefreshResult.removePrefix("(background) ").removePrefix("(pull) ") +
+            if (looked > 0) "; $looked team names looked up" else ""
         if (store.lighterFeed.value) return result
         // The top cards' pictures, so they show at once (Coil's caches). Google lookups keep their lanes' limits.
         val s = _state.value
@@ -772,7 +783,7 @@ class FeedRepository private constructor(private val context: Context) {
             // then the names in sport topics' headlines not looked up yet (SportTeams).
             if (fetched.isNotEmpty()) {
                 val teamNames = teamCandidates(fetched)
-                scope.launch(Dispatchers.IO) {
+                lookupJob = scope.launch(Dispatchers.IO) {
                     val clubs = store.sportTeams.value.clubs
                     FollowKindsRunner.run(context, store, FollowKinds.Trigger.REFRESH, teamNames)
                     if (store.sportTeams.value.clubs != clubs) withContext(Dispatchers.Main) { rerankOutOfSight() }
@@ -785,7 +796,7 @@ class FeedRepository private constructor(private val context: Context) {
     private fun teamCandidates(fetched: List<FeedItem>): List<String> {
         val lanes = SportTeams.lanes(store.sources.value, store.followKindCache.value, store.followKindOverrides.value)
         if (lanes.isEmpty()) return emptyList()
-        return SportTeams.candidates(fetched.filter { it.sourceId in lanes }, store.sportTeams.value)
+        return SportTeams.candidates(fetched.filter { it.sourceId in lanes }, SportTeams.withSeed(store.sportTeams.value))
     }
 
     /**

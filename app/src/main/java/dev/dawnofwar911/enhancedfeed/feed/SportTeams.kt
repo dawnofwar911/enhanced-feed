@@ -32,11 +32,15 @@ import org.json.JSONObject
  *   "Premier League", "Formula 1", "Rugby union", "Women's football"). "Tottenham Hotspur" or
  *   "England cricket" are not. No sport is hard-coded beyond the vocabulary.
  * - **A team in a headline**: the names in its headline ([runs]: runs of capitalised words) are
- *   matched against the names already looked up ([Cache], longest first). A name is looked up once on
- *   Wikidata ([FollowKinds.Lookup.team], in [FollowKindsRunner] after a refresh, rate-limited with
- *   the follow kinds, at most [namesAllowed] per refresh) and kept ([MAX_NAMES] at most): a club,
- *   a national team, or neither. Nothing is looked up while ranking; a name not looked up yet counts
- *   as not a team, so a story shows until its team is known.
+ *   matched against the clubs known ([withSeed], longest first): the football clubs built in
+ *   ([SportTeamsSeed], known from the first ranking, offline) and the names already looked up
+ *   ([Cache]). A built-in name counts only where it ends its run of capitals ("Monaco" in "Monaco
+ *   Grand Prix" is the race, "Newcastle" in "Newcastle Falcons" the rugby club). A name is looked up
+ *   once on Wikidata ([FollowKinds.Lookup.team], in [FollowKindsRunner] after every refresh, the
+ *   background refresh included, which waits for it: rate-limited with the follow kinds, at most
+ *   [namesAllowed] per refresh) and kept ([MAX_NAMES] at most): a club, a national team, or neither.
+ *   Nothing is looked up while ranking; a name not known yet counts as not a team, so a story shows
+ *   until its team is known.
  * - **The rule** ([Filter.hides]): a story from a sport topic whose headline names a club (not a
  *   national team) is left out unless it names a team you follow, or names [ROUNDUP_CLUBS] clubs or
  *   more (a league-wide round-up). Applied before ranking, so a left-out story is never seen, skipped
@@ -58,8 +62,11 @@ object SportTeams {
         }
     }
 
-    /** One name's answer: the verdict, the Wikidata item and sport ([sportOf] its description) for a team, when. */
-    data class Entry(val verdict: Verdict, val id: String? = null, val at: Long = 0L, val sport: String? = null)
+    /**
+     * One name's answer: the verdict, the Wikidata item and sport ([sportOf] its description) for a
+     * team, when; [builtIn] for a club from [SportTeamsSeed] (never stored).
+     */
+    data class Entry(val verdict: Verdict, val id: String? = null, val at: Long = 0L, val sport: String? = null, val builtIn: Boolean = false)
 
     /** Names kept at most; past that the oldest answers go (and are looked up again if they come back). */
     const val MAX_NAMES = 3_000
@@ -123,6 +130,21 @@ object SportTeams {
             }
         }
     }
+
+    /** The built-in clubs ([SportTeamsSeed]) by [key]. */
+    val SEED: Cache by lazy {
+        val names = LinkedHashMap<String, Entry>()
+        for ((id, all) in SportTeamsSeed.CLUBS) {
+            for (name in all) names[key(name)] = Entry(Verdict.CLUB, id, 0L, SportTeamsSeed.SPORT, builtIn = true)
+        }
+        Cache(names)
+    }
+
+    /** The clubs built in: how many ([SportTeamsSeed]). */
+    val seedClubs: Int get() = SportTeamsSeed.CLUBS.size
+
+    /** The names known for matching: the built-in clubs, then [looked] up (a looked-up answer wins). */
+    fun withSeed(looked: Cache): Cache = Cache(SEED.names + looked.names)
 
     /** The answer kept for a lookup. */
     fun entry(answer: FollowKinds.Lookup.TeamAnswer, now: Long): Entry = when {
@@ -241,11 +263,21 @@ object SportTeams {
         "he", "she", "they", "his", "her", "their", "our", "my", "if", "but", "and", "or", "so", "no", "not", "why", "more",
     )
 
-    private fun clean(word: String): String {
+    /** One headline word, its punctuation gone, and whether it was possessive ("Arsenal's", "Spurs'"), which ends a name. */
+    private data class Word(val text: String, val possessive: Boolean)
+
+    private fun clean(word: String): Word {
         var w = EDGE_PUNCT.replace(word, "")
-        if (w.endsWith("'s") || w.endsWith("\u2019s")) w = w.dropLast(2)
-        if (w.endsWith("'") || w.endsWith("\u2019")) w = w.dropLast(1)
-        return w
+        var possessive = false
+        if (w.endsWith("'s") || w.endsWith("\u2019s")) {
+            w = w.dropLast(2)
+            possessive = true
+        }
+        if (w.endsWith("'") || w.endsWith("\u2019")) {
+            w = w.dropLast(1)
+            possessive = true
+        }
+        return Word(w, possessive)
     }
 
     private fun capitalised(w: String) = w.isNotEmpty() && w[0].isUpperCase()
@@ -253,9 +285,11 @@ object SportTeams {
     /** One run of capitalised words and whether it starts its segment (where sentence case capitalises any word). */
     data class Run(val words: List<String>, val atStart: Boolean)
 
-    private fun segments(title: String): List<List<String>> =
-        StoryClusterer.stripOutlet(title).split(SEGMENT_BREAK).map { seg -> seg.trim().split(SPACES).map(::clean).filter { it.isNotEmpty() } }
+    private fun words(title: String): List<List<Word>> =
+        StoryClusterer.stripOutlet(title).split(SEGMENT_BREAK).map { seg -> seg.trim().split(SPACES).map(::clean).filter { it.text.isNotEmpty() } }
             .filter { it.isNotEmpty() }
+
+    private fun segments(title: String): List<List<String>> = words(title).map { seg -> seg.map { it.text } }
 
     private fun shouting(title: String) = title.any { it.isLetter() } && title.uppercase() == title
 
@@ -266,11 +300,15 @@ object SportTeams {
         return words.count(::capitalised).toDouble() / words.size > 0.6
     }
 
-    /** The runs of capitalised words in [title] (connectors inside a run kept), its outlet left out. */
+    /**
+     * The runs of capitalised words in [title] (connectors inside a run kept), its outlet left out.
+     * A possessive word ends its run ("Arsenal's Saka" is Arsenal, then Saka).
+     */
     fun runs(title: String): List<Run> {
         if (shouting(title)) return emptyList()
         val out = ArrayList<Run>()
-        for (seg in segments(title)) {
+        for (words in words(title)) {
+            val seg = words.map { it.text }
             var i = 0
             while (i < seg.size) {
                 if (!capitalised(seg[i])) {
@@ -280,7 +318,7 @@ object SportTeams {
                 val start = i
                 val run = arrayListOf(seg[i])
                 i++
-                while (i < seg.size) {
+                while (i < seg.size && !words[i - 1].possessive) {
                     val w = seg[i]
                     if (capitalised(w)) {
                         run += w
@@ -340,7 +378,14 @@ object SportTeams {
     /** One name found in a headline: how the headline writes it and its answer. */
     data class Found(val text: String, val entry: Entry)
 
-    /** The names in [title] that [cache] knows, longest first at each place (so "Manchester City" isn't also "Manchester"). */
+    /** Words that may follow a built-in club's name in its run ("Liverpool FC"). */
+    private val CLUB_SUFFIXES = setOf("fc", "afc", "cf")
+
+    /**
+     * The names in [title] that [cache] knows, longest first at each place (so "Manchester City"
+     * isn't also "Manchester"). A built-in club ([Entry.builtIn]) only where its name ends its run
+     * (a club suffix aside): "Monaco Grand Prix" and "Newcastle Falcons" name no football club.
+     */
     fun known(title: String, cache: Cache): List<Found> {
         if (cache.names.isEmpty()) return emptyList()
         val out = ArrayList<Found>()
@@ -352,7 +397,9 @@ object SportTeams {
                 var found = false
                 while (len >= 1) {
                     val text = words.subList(i, i + len).joinToString(" ")
-                    val entry = cache.names[key(text)]
+                    val entry = cache.names[key(text)]?.takeIf { e ->
+                        !e.builtIn || words.subList(i + len, words.size).all { it.lowercase() in CLUB_SUFFIXES }
+                    }
                     if (entry != null) {
                         out += Found(text, entry)
                         found = true
@@ -396,12 +443,15 @@ object SportTeams {
         }
     }
 
-    /** One line for Copy feed diagnostics: counts only, never the names. */
-    fun summary(hidden: Int, lanes: Int, cache: Cache): String =
+    /**
+     * One line for Copy feed diagnostics: counts only, never the names. [looked] is what lookups
+     * found (not the built-in clubs), so "clubs known" says where the filter's clubs came from.
+     */
+    fun summary(hidden: Int, lanes: Int, looked: Cache): String =
         if (lanes == 0) {
             "team stories in sport topics: no sport topics followed"
         } else {
             "team stories left out of sport topics (last ranking): $hidden from $lanes topics; " +
-                "${cache.names.size} names looked up, ${cache.clubs} clubs"
+                "clubs known: $seedClubs built in, ${looked.clubs} looked up (${looked.names.size} names looked up)"
         }
 }

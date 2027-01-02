@@ -142,12 +142,28 @@ class FollowKindsTest {
     }
 
     @Test
-    fun jaguarIsTheCarMarqueNotTheCat() {
-        // Same-case label first: "Jaguar" (the marque), not "jaguar" (the animal).
-        val v = lookup("Jaguar")
-        assertEquals(Kind.COMPANY, v.kind)
-        assertEquals("Q21170490", v.id)
-        assertEquals(Group.TOPICS, classify("Jaguar", v).group)
+    fun generalConceptIsATopicUnlessTheNameIsAPersonTeamOrCompany() {
+        // Lookup.readings: a name Wikidata also knows as a general concept (written in lower case) is
+        // that topic, unless the leading proper noun of the name is a person, team or company. Rows:
+        // name, kind, item. EF 1.2.0 report, 2 Jan 2027 (Developer options › Follow kinds): the old "same case first" rule
+        // took the capitalised label, so "Gaming" was a place (Q676290, a town in Austria), "Space"
+        // a product (Q61977583, a 2014 game), "Football" and "Technology" video games.
+        data class Row(val name: String, val kind: Kind, val id: String)
+        val rows = listOf(
+            Row("Gaming", Kind.TOPIC, "Q11416"), // "gaming" (an alias); the town is a place, not an entity
+            Row("Space", Kind.TOPIC, "Q1"), // "space" (the universe); the game is a product
+            Row("Football", Kind.TOPIC, "Q2736"), // association football, not the 1986 game
+            Row("Technology", Kind.TOPIC, "Q11016"), // not the 1994 game
+            Row("Jaguar", Kind.COMPANY, "Q21170490"), // the marque (a company) beats "jaguar" the cat
+        )
+        for (r in rows) {
+            val v = lookup(r.name)
+            assertEquals(r.name, r.kind, v.kind)
+            assertEquals(r.name, r.id, v.id)
+            // An answer with an item: the learning's guess ("name") never outranks it.
+            assertEquals(r.name, Source.WIKIDATA, classify(r.name, v, learned = true).source)
+            assertEquals(r.name, Group.TOPICS, classify(r.name, v).group)
+        }
     }
 
     @Test
@@ -301,6 +317,9 @@ class FollowKindsTest {
         )
         assertEquals(cache, FollowKinds.Cache.decode(cache.encode()))
         assertEquals(FollowKinds.Cache(), FollowKinds.Cache.decode("{broken"))
+        // Kept by older rules (no "lookup" version, 2 Jan 2027: "Gaming" a place): asked again, people and teams aside.
+        val old = JSONObject(cache.encode()).apply { remove("lookup") }.toString()
+        assertEquals(cache.copy(names = cache.names.filterKeys { it == "tottenham hotspur" }), FollowKinds.Cache.decode(old))
         val overrides = mapOf("mazda" to Group.PEOPLE_TEAMS, "spurs" to Group.TOPICS)
         assertEquals(overrides, FollowKinds.decodeOverrides(FollowKinds.encodeOverrides(overrides)))
         assertEquals(FollowKinds.key("Tottenham  Hotspur!"), FollowKinds.key("tottenham hotspur"))

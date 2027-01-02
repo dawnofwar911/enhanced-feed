@@ -56,6 +56,13 @@ object FeedPrefetch {
     /** Pictures got ready for this many of the top cards (the first screen and the next few). */
     const val WARM_CARDS = 8
 
+    /**
+     * How long the background refresh waits for the Wikidata lookups its fetch started (follow
+     * kinds, and the clubs in sport topics' headlines, [SportTeams]) before the job ends: they are
+     * paced a request every 1.2 s, and a job that ends lets Android stop the process before they run.
+     */
+    const val LOOKUP_WAIT_MS = 4 * 60_000L
+
     enum class Trigger { PERIODIC, UNLOCK, SOURCES }
 
     enum class Decision(val label: String) {
