@@ -492,6 +492,12 @@ object FeedImages {
             ?: GoogleNewsLinks.oldStyleUrl(id)
     }
 
+    /**
+     * The story's picture as known now (no network): its feed's, else the one a lookup found. For
+     * [StoryDedupe]'s same-outlet, same-picture check; null before a lookup or when it found none.
+     */
+    fun knownPicture(item: FeedItem): String? = item.imageUrl ?: cache[item.id]?.ifEmpty { null }
+
     /** The link to open or share: the publisher's article when it is known, else the story's link. */
     fun shareLink(item: FeedItem): String = knownArticle(item) ?: item.link
 

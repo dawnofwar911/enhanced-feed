@@ -37,6 +37,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -135,6 +136,10 @@ class FeedRepository private constructor(private val context: Context) {
      */
     private val shownInCard = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
     private val shownInFeed = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+
+    /** Repeats [dropLateRepeats] removed since the last ranking, by reason. */
+    private val lateDropped = java.util.EnumMap<StoryDedupe.Reason, Int>(StoryDedupe.Reason::class.java)
+    @Volatile private var lastDropped: Map<StoryDedupe.Reason, Int> = emptyMap()
 
     /** The feed showed (the panel opened, the app resumed). Calling it again while shown changes nothing. */
     fun feedShown() {
@@ -434,6 +439,13 @@ class FeedRepository private constructor(private val context: Context) {
     @Volatile private var stripLoadedAt = 0L
 
     init {
+        // Pictures arriving can reveal a repeat the ranking couldn't see (StoryDedupe, dropLateRepeats).
+        scope.launch {
+            FeedImages.arrivals.drop(1).collectLatest {
+                delay(LATE_DEDUPE_MS)
+                dropLateRepeats()
+            }
+        }
         // The strip first: it is small, and it is what shows at the very top of the feed.
         scope.launch {
             val (time, cached) = withContext(Dispatchers.IO) { store.readStripCache() }
@@ -609,7 +621,10 @@ class FeedRepository private constructor(private val context: Context) {
         }
         // One story shows once: a repeat (same publisher article, Google News story, same or near-identical
         // headline) on a later card goes, and a story seen in the Top stories card never comes back as a feed card (StoryDedupe).
-        val deduped = StoryDedupe.dedupe(filtered, TopStories.CARD_MIN, FeedImages::knownArticle, shownInCard = synchronized(shownInCard) { HashSet(shownInCard) })
+        val deduped = StoryDedupe.dedupe(
+            filtered, TopStories.CARD_MIN, FeedImages::knownArticle,
+            shownInCard = synchronized(shownInCard) { HashSet(shownInCard) }, picture = FeedImages::knownPicture,
+        )
         val ranked = deduped.cards
         noteDedupes(deduped.dropped)
         FeedImages.noteShown(ranked.filter { !it.topStories }.map { it.lead }, borrowed)
@@ -626,12 +641,41 @@ class FeedRepository private constructor(private val context: Context) {
         return { item -> StoryDedupe.keys(item, FeedImages::knownArticle).any { it in feed } }
     }
 
-    /** Settings › About › Copy feed diagnostics: repeats removed by the last ranking, by reason. */
-    private fun noteDedupes(dropped: Map<StoryDedupe.Reason, Int>) {
+    /**
+     * Pictures arrived (a Google News copy's lookup also learns its publisher URL): the cards showing
+     * are checked for repeats again, since a Google News copy of a story from your own feed often
+     * carries a different headline and is only recognised by its article or picture once known. A
+     * repeat goes from the list like a hidden card, in place; nothing else moves.
+     */
+    private suspend fun dropLateRepeats() {
+        val before = _state.value
+        if (before.items.isEmpty()) return
+        val result = withContext(Dispatchers.Default) {
+            StoryDedupe.dedupe(before.items, TopStories.CARD_MIN, FeedImages::knownArticle, picture = FeedImages::knownPicture)
+        }
+        if (result.cards == before.items || _state.value !== before) return
+        val after = HashMap<FeedCluster, FeedCluster?>()
+        before.items.forEachIndexed { i, c -> after[c] = result.byInput[i] }
+        heldOrder = heldOrder?.mapNotNull { c -> if (c in after) after[c] else c }
+        _state.value = before.copy(items = result.cards)
+        synchronized(lateDropped) { result.dropped.forEach { (r, n) -> lateDropped[r] = (lateDropped[r] ?: 0) + n } }
+        noteDedupes(null)
+        Log.i(FEED_TAG, "dedupe: ${before.items.size - result.cards.size} cards went as repeats after pictures arrived (${result.dropped})")
+    }
+
+    /** Settings › About › Copy feed diagnostics: repeats removed by the last ranking, by reason ([dropped] null: unchanged). */
+    private fun noteDedupes(dropped: Map<StoryDedupe.Reason, Int>?) {
+        if (dropped != null) {
+            lastDropped = dropped
+            synchronized(lateDropped) { lateDropped.clear() }
+        }
+        val late = synchronized(lateDropped) { HashMap(lateDropped) }
         val events = FeedRanker.lastEventDedupes
-        val parts = StoryDedupe.Reason.entries.mapNotNull { r -> dropped[r]?.takeIf { it > 0 }?.let { "${r.label} $it" } } +
-            listOfNotNull(events.takeIf { it > 0 }?.let { "same event $it cards" })
-        FeedDiagnostics.dedupes = "duplicates removed (last ranking): " + if (parts.isEmpty()) "none" else parts.joinToString(", ")
+        fun partsOf(m: Map<StoryDedupe.Reason, Int>) = StoryDedupe.Reason.entries.mapNotNull { r -> m[r]?.takeIf { it > 0 }?.let { "${r.label} $it" } }
+        val parts = partsOf(lastDropped) + listOfNotNull(events.takeIf { it > 0 }?.let { "same event $it cards" })
+        val lateParts = partsOf(late)
+        FeedDiagnostics.dedupes = "duplicates removed (last ranking): " + (if (parts.isEmpty()) "none" else parts.joinToString(", ")) +
+            (if (lateParts.isEmpty()) "" else "; after pictures arrived: " + lateParts.joinToString(", "))
     }
 
     /** Settings › About › Copy feed diagnostics: how much of the feed is generic, exploring, related. */
@@ -1029,6 +1073,9 @@ class FeedRepository private constructor(private val context: Context) {
 
         /** At most this many story keys remembered per kind as shown this session. */
         private const val SHOWN_MAX = 3_000
+
+        /** Pictures that arrive together are checked for repeats once, this long after the last ([dropLateRepeats]). */
+        private const val LATE_DEDUPE_MS = 1_500L
 
         /** The diagnostics' generic share counts the first this many cards. */
         private const val GENERIC_WINDOW = 20

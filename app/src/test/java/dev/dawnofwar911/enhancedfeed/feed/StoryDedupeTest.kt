@@ -167,4 +167,47 @@ class StoryDedupeTest {
         val feedKeys = out.cards.filter { !it.topStories }.flatMap { c -> c.items.flatMap { StoryDedupe.keys(it) } }.toSet()
         assertTrue(top.items.none { i -> StoryDedupe.keys(i).any { it in feedKeys } })
     }
+    /**
+     * One outlet's story under two headlines: its own feed gives the page's `<title>` and a subtitle,
+     * Google News the og:title, and Google's copy learns its URL and picture only from the lookup.
+     * From a phone report (2 Jan 2027): two Android Police cards, same picture, "5 unconventional
+     * Android keyboards worth trying" / "I got tired of QWERTY, so I tried these 5 weird Android
+     * keyboards", diagnostics "duplicates removed: same article link 1".
+     */
+    @Test
+    fun theSamePictureFromOneOutletIsOneStory() {
+        val hour = 60 * 60_000L
+        val t = 1_800_000_000_000L
+        val pic = "https://static0.anpoimages.com/wordpress/wp-content/uploads/wm/2025/10/qwerty-mini-keyboard-text.JPG"
+        fun story(id: String, title: String, publisher: String, image: String?, at: Long = t, summary: String? = null, google: Boolean = false) =
+            item(id, title, if (google) "https://news.google.com/rss/articles/CBMi$id" else "https://$id.example.com/a", publisher, google)
+                .copy(imageUrl = if (google) null else image, publishedAt = at, summary = summary)
+        data class Row(val name: String, val first: FeedItem, val second: FeedItem, val looked: String?, val kept: List<String>, val summary: String? = null)
+        val rss = story("rss", "5 unconventional Android keyboards worth trying", "Android Police", pic, summary = "Typing, but make it weird")
+        val gn = story("gn", "I got tired of QWERTY, so I tried these 5 weird Android keyboards - Android Police", "Android Police", null, google = true)
+        val rows = listOf(
+            // The real case: the og:image the lookup found carries a size query.
+            Row("feed copy first", rss, gn, "$pic?w=1600&h=900&fit=crop", listOf("rss"), "Typing, but make it weird"),
+            // Google's copy ranked first stays where it is and takes the subtitle.
+            Row("Google copy first", gn, rss, pic, listOf("gn"), "Typing, but make it weird"),
+            Row("WordPress size suffix", rss, gn, pic.replace(".JPG", "-1600x900.JPG"), listOf("rss"), "Typing, but make it weird"),
+            Row("picture not looked up yet", rss, gn, null, listOf("rss", "gn")),
+            Row("another outlet's story with the same picture", rss,
+                story("other", "Keyboard apps we liked this year", "Other Outlet", pic), null, listOf("rss", "other")),
+            Row("the outlet reuses the picture two days later", rss,
+                story("later", "The best Android keyboards for one-handed typing", "Android Police", pic, at = t + 48 * hour), null, listOf("rss", "later")),
+            Row("a logo picture", story("logo1", "Phone prices rise again this spring", "Android Police", "https://a.example.com/site-logo.png"),
+                story("logo2", "Tablet sales fall for a third quarter", "Android Police", "https://a.example.com/site-logo.png"), null, listOf("logo1", "logo2")),
+        )
+        for (r in rows) {
+            val out = StoryDedupe.dedupe(listOf(FeedCluster(r.first), FeedCluster(r.second)), 3, picture = { it.imageUrl ?: r.looked.takeIf { _ -> it.fromGoogleNews } })
+            assertEquals(r.name, r.kept, out.cards.map { it.id })
+            assertEquals(r.name, if (r.kept.size == 1) 1 else null, out.dropped[StoryDedupe.Reason.SAME_PICTURE])
+            r.summary?.let { assertEquals(r.name, it, out.cards.single().lead.summary) }
+        }
+        // A picture three different headlines of one outlet share is a placeholder, whatever its name.
+        val same = "https://a.example.com/uploads/header.jpg"
+        val three = (1..3).map { story("h$it", listOf("Phone prices rise again this spring", "Tablet sales fall for a third quarter", "Watch makers cut prices before the summer")[it - 1], "Android Police", same) }
+        assertEquals(3, StoryDedupe.dedupe(three.map { FeedCluster(it) }, 3).cards.size)
+    }
 }

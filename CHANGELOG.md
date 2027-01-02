@@ -8,6 +8,15 @@ every build in between is on the rolling `feed-nightly` pre-release.
 On the rolling `feed-nightly` pre-release only; not in a stable release yet.
 
 ### Fixed
+- **The same story no longer shows as two cards under two headlines.** An outlet's own feed and
+  Google News can give one article different headlines (Android Police's "5 unconventional Android
+  keyboards worth trying" came back from Google as "I got tired of QWERTY, so I tried these 5 weird
+  Android keyboards"), and the Google copy's link is only known once its picture has been looked up,
+  after the feed is built. Now a story with the same picture from the same outlet, published within
+  a few hours, counts as one, and the feed checks again as pictures arrive, so a repeat goes even
+  while you look. The card that stays keeps its place and takes the subtitle if it had none. Logos
+  and placeholder pictures never count, and different outlets' stories are never merged this way.
+  Copy feed diagnostics counts "same picture, same outlet" and repeats removed after pictures arrived.
 - **Sport topics really give general news now.** Following Football, Premier League or Sport left
   other clubs' stories in, because the app never got to learn which names are clubs when the feed
   only refreshes in the background. It now knows the clubs of the main English, Scottish and

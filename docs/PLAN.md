@@ -368,6 +368,25 @@ parts were replaced:
   `LOOKUP_VERSION` 2 re-asks older answers, people and teams aside); diagnostics show clubs built in
   vs looked up. Tested in `SportTeamsTest` and `FollowKindsTest` (recorded answers for Gaming, Space,
   Football, Technology, Jaguar).
+- [x] **One story, two headlines: same outlet, same picture** (January 2027, `fix/dedupe-same-picture`;
+  phone report: two Android Police cards, same picture, "5 unconventional Android keyboards worth
+  trying" with its subtitle and "I got tired of QWERTY, so I tried these 5 weird Android keyboards";
+  diagnostics "duplicates removed: same article link 1"). Root cause: the publisher's RSS `<title>`
+  and the page's og:title (which Google News shows) differ, so no headline rule matched; the Google
+  copy's publisher URL (`FeedImages.knownArticle`) is only learned by its picture lookup, which runs
+  after ranking as the card nears the screen, and the view lock never re-ranks, so the article-link
+  rule couldn't see it either. Fix: `StoryDedupe` gains `Reason.SAME_PICTURE`: outlet (`outletKey`:
+  publisher name reduced, else the article's host) plus `pictureKey` (host without www, lower-case
+  path without query or WordPress `-WxH` suffix) within `PICTURE_WINDOW_MS` (6 h); a picture three
+  or more different headlines of one outlet share, or whose file name says logo / placeholder /
+  default, never counts. The picture comes from `FeedImages.knownPicture` (feed picture, else the
+  lookup's). `FeedRepository.dropLateRepeats` runs `dedupe` again on the cards showing 1.5 s after
+  `FeedImages.arrivals` bumps, dropping a repeat in place like a hidden card (held order mapped
+  through `Result.byInput`). The copy that stays keeps its place and takes a dropped repeat's
+  subtitle or picture when it has none (same article, same picture or same outlet's headline only).
+  Strong headline similarity within one outlet was not added: an outlet's series share most words,
+  and this case shares only three. Diagnostics: "same picture, same outlet N" and "after pictures
+  arrived: ...". Tested in `StoryDedupeTest.theSamePictureFromOneOutletIsOneStory` (table, this case).
 - [x] **Design language** (January 2027): the shared
   [DESIGN.md](https://github.com/dawnofwar911/origami-core/blob/main/DESIGN.md) in origami-core is
   the rulebook for all UI (pointer in docs/DESIGN.md; read it before any UI work). Drift fixed where
