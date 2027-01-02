@@ -14,7 +14,6 @@
     <string name="feed_top_stories_options">Plus d’options pour À la une</string>
     <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
     <string name="settings_top_stories_card_auto">Automatique</string>
-    <string name="settings_top_stories_card_auto_description">Complète tant que le fil apprend à vous connaître, puis plus courte et plus bas, et gardée compacte quand il sait ce que vous lisez</string>
     <string name="settings_top_stories_card_on">Toujours afficher</string>
     <string name="settings_top_stories_card_off">Désactivée</string>
     <string name="settings_top_stories_card_auto_showing">Automatique · %1$d titres</string>

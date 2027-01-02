@@ -14,7 +14,6 @@
     <string name="feed_top_stories_options">Mais opções para principais notícias</string>
     <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
     <string name="settings_top_stories_card_auto">Automático</string>
-    <string name="settings_top_stories_card_auto_description">Completo enquanto o feed te conhece, depois menor e mais abaixo, e mantido compacto quando ele já sabe o que você lê</string>
     <string name="settings_top_stories_card_on">Sempre mostrar</string>
     <string name="settings_top_stories_card_off">Desativado</string>
     <string name="settings_top_stories_card_auto_showing">Automático · %1$d manchetes</string>

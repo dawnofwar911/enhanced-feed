@@ -14,7 +14,6 @@
     <string name="feed_top_stories_options">Weitere Optionen für Top-Meldungen</string>
     <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
     <string name="settings_top_stories_card_auto">Automatisch</string>
-    <string name="settings_top_stories_card_auto_description">Voll, solange der Feed dich kennenlernt, dann kürzer und weiter unten, und als kompakte Karte behalten, sobald er weiß, was du liest</string>
     <string name="settings_top_stories_card_on">Immer zeigen</string>
     <string name="settings_top_stories_card_off">Aus</string>
     <string name="settings_top_stories_card_auto_showing">Automatisch · %1$d Schlagzeilen</string>
