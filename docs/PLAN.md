@@ -253,7 +253,7 @@ parts were replaced:
   `LearningMaturity` (strong long-term interests + days of history, 0–1; mature at 0.7) scales the
   generic share: the Top stories card has a choice (`top_stories_card_choice`: automatic / always /
   off; on becomes automatic, off stays off) and on automatic goes from 5 headlines at position 2
-  to 3 at position 6 and hides once mature (`TopStories.cardPlan`); top stories in the feed that
+  to 3 at position 6 (it hid once mature until the next change; `TopStories.cardPlan`); top stories in the feed that
   match nothing you read are multiplied by 1 → 0.3 (`TopStories.genericWeight`). Exploring moves
   from fixed every-8th slots to `Exploration.slots` (average gap 5 cold → 6.5 mature, varied,
   never adjacent), two in three **adjacent** (a name linked to a strong interest in `RelatedGraph`,
@@ -265,6 +265,19 @@ parts were replaced:
   you read about X"; diagnostics show maturity, generic share, exploring counts and searches run.
   Tested in `LearningMaturityTest`, `RelatedTopicsTest`, `FeedRankerMaturityTest`,
   `ExplorationAndWhyTest`, `TopStoriesTest`.
+- [x] **Top stories kept, no duplicates, a feed that doesn't move** (January 2027, after user
+  feedback): Automatic never hides the Top stories card (compact 3 at position 6 once mature, no
+  migration needed); with Top stories in your feed, at least one top story in every 10 cards,
+  never two in a row while another fits (`TopStories.FEED_EVERY`, `FeedRanker.arrange`); one card
+  per event across feed, exploring, related and the card (sibling folding from every pool, card
+  headlines one per event and never an event with your own story), `StoryDedupe` by article link,
+  Google News article id, headline and near-identical headline, candidates after your sources,
+  the card last with a spare; stories shown in the card never come back as feed cards in a session
+  (and the reverse). `FeedViewLock`: repeated opens idempotent, one background refresh per view,
+  overlapping triggers merged, new rankings held behind the New stories pill, the next view built
+  out of sight after 10 minutes closed. Diagnostics: duplicates by reason; open calls / refreshes
+  coalesced, rebuilds deferred. Tested in `StoryDedupeTest`, `TopStoriesTest`, `FeedViewLockTest`,
+  `FeedRankerMaturityTest`.
   Next (review order): learned freshness per topic, publisher page / Favourites, "Tell your feed",
   Full coverage, reader mode with word count, background top-up.
 

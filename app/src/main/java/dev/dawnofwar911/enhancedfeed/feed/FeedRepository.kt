@@ -29,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -106,6 +107,80 @@ class FeedRepository private constructor(private val context: Context) {
     /** The order on screen when the hold began, hidden cards included (so Undo brings one back). */
     private var heldOrder: List<FeedCluster>? = null
 
+    /**
+     * Once the feed is on screen its cards never change under you ([FeedViewLock]): repeated open
+     * calls, one background refresh per view, new rankings held behind the "New stories" pill.
+     */
+    val viewLock = FeedViewLock()
+
+    private var newViewJob: Job? = null
+
+    /**
+     * Stories shown in the Top stories card, and as feed cards, in this session ([StoryDedupe.keys]),
+     * so a story never moves from one to the other; forgotten with a new view after a long time away.
+     */
+    private val shownInCard = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+    private val shownInFeed = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+
+    /** The feed showed (the panel opened, the app resumed). Calling it again while shown changes nothing. */
+    fun feedShown() {
+        newViewJob?.cancel()
+        newViewJob = null
+        if (!viewLock.shown(SystemClock.elapsedRealtime())) return
+        FeedDiagnostics.viewLock = viewLock.diagnostics()
+    }
+
+    /**
+     * The feed closed ([panelClosed]), or went out of sight with the panel still open (false: the
+     * launcher stopped, a story tab). After [FeedViewMemory.KEEP_MS] out of sight the next view is built (what you
+     * saw goes below the new stories, held-back stories come in), so it is ready when the feed opens.
+     */
+    fun feedHidden(panelClosed: Boolean = true) {
+        viewLock.hidden(SystemClock.elapsedRealtime())
+        FeedDiagnostics.viewLock = viewLock.diagnostics()
+        newViewJob?.cancel()
+        newViewJob = scope.launch {
+            delay(FeedViewMemory.KEEP_MS + 1_000L)
+            val now = SystemClock.elapsedRealtime()
+            // Left open underneath (a story tab, the launcher stopped): you come back to the same list.
+            if (!panelClosed) viewLock.awayLong(now) else if (viewLock.newViewDue(now)) prepareNewView()
+        }
+    }
+
+    /** Records what was on screen for a second ([FeedLearning.shown]): Top stories card or feed card. */
+    fun noteShown(clusters: List<FeedCluster>) {
+        for (c in clusters) {
+            val into = if (c.topStories) shownInCard else shownInFeed
+            c.items.forEach { item -> into += StoryDedupe.keys(item, FeedImages::knownArticle) }
+        }
+        trim(shownInCard)
+        trim(shownInFeed)
+    }
+
+    private fun trim(set: MutableSet<String>) {
+        synchronized(set) {
+            val over = set.size - SHOWN_MAX
+            if (over > 0) set.iterator().let { repeat(over) { _ -> it.next(); it.remove() } }
+        }
+    }
+
+    /** The next view, built out of sight: seen stories go below the new ones; held-back stories come in. */
+    private suspend fun prepareNewView() {
+        viewLock.startNewView()
+        seenAtView = store.seen.value
+        FeedLearning.impressions.newView()
+        shownInCard.clear()
+        shownInFeed.clear()
+        val items = raw
+        if (items.isEmpty()) {
+            applyPending()
+            return
+        }
+        val ranked = withContext(Dispatchers.Default) { rerank(items) }
+        if (!viewLock.onScreen) _state.value = publish(ranked, force = true)
+        FeedDiagnostics.viewLock = viewLock.diagnostics()
+    }
+
     /** When a story was last opened from the feed ([SystemClock.elapsedRealtime]), or 0. */
     @Volatile private var storyOpenedAt = 0L
 
@@ -139,7 +214,9 @@ class FeedRepository private constructor(private val context: Context) {
     ): State {
         val ranked = result.items
         val current = base.items
-        if (force || current.isEmpty() || !isHeld()) {
+        // While the feed is on screen (and for a while after it closes) the list never changes under you.
+        val locked = viewLock.locked && current.isNotEmpty()
+        if (force || current.isEmpty() || (!isHeld() && !locked)) {
             pending = null
             pendingNew = emptySet()
             heldOrder = null
@@ -148,6 +225,12 @@ class FeedRepository private constructor(private val context: Context) {
         pending = result
         if (newIds.isNotEmpty()) pendingNew = pendingNew + newIds
         val order = heldOrder ?: current.also { heldOrder = it }
+        if (locked) {
+            // Nothing on screen moves: only hidden or switched-off cards go; new stories wait behind the pill.
+            val held = viewLock.hold(order, ranked, pendingNew, ::visible)
+            FeedDiagnostics.viewLock = viewLock.diagnostics()
+            return base.copy(items = held.items, newStories = held.newStories)
+        }
         val kept = order.filter { visible(it) }
         // Only stories new to the feed count (a re-rank of the same stories reshuffles which cards
         // make the ranker's cut, and those are not new); re-checked on every publish, so a new story
@@ -182,6 +265,8 @@ class FeedRepository private constructor(private val context: Context) {
     fun onReachedTop() {
         val s = _state.value
         if (!s.newStories) return
+        // While the view is locked the pill stays until you tap it.
+        if (viewLock.locked) return
         val next = pending
         if (next == null) {
             _state.value = s.copy(newStories = false)
@@ -236,6 +321,8 @@ class FeedRepository private constructor(private val context: Context) {
     /** Whether a card already on screen may stay: not hidden, its source on, its outlet not muted. */
     private fun visible(cluster: FeedCluster): Boolean {
         val lead = cluster.lead
+        // The Top stories card turned off (its menu, or Top stories off) goes at once, locked view or not.
+        if (cluster.topStories && (!store.topStories.value || store.topStoriesCard.value == TopStories.CardChoice.OFF)) return false
         if (lead.id in store.hidden.value) return false
         if (MuteWords.mutes(muteMatcher(), lead.title, lead.summary)) return false
         val follows = matchFollows()
@@ -285,8 +372,15 @@ class FeedRepository private constructor(private val context: Context) {
      * what you have seen since, at the top. Replaces any held-back ranking.
      */
     fun startNewView() {
+        // Usually built already, out of sight, after the feed closed (feedHidden): nothing to do.
+        if (!viewLock.locked) return
+        // Not built yet (the wait after closing didn't run): build it now, but a ranking that lands
+        // once the feed shows is held back rather than swapped in under you (FeedViewLock).
+        viewLock.startNewView()
         seenAtView = store.seen.value
         FeedLearning.impressions.newView()
+        shownInCard.clear()
+        shownInFeed.clear()
         val items = raw
         if (items.isEmpty()) {
             applyPending()
@@ -294,7 +388,7 @@ class FeedRepository private constructor(private val context: Context) {
         }
         scope.launch {
             val ranked = withContext(Dispatchers.Default) { rerank(items) }
-            _state.value = publish(ranked, force = true)
+            _state.value = publish(ranked, force = !viewLock.onScreen)
         }
     }
 
@@ -425,9 +519,9 @@ class FeedRepository private constructor(private val context: Context) {
         val shown = items.filter {
             (it.sourceId in enabled || (top && TopStories.isPool(it.sourceId)) || it.sourceId in hunts) && !MuteWords.mutes(muted, it.title, it.summary)
         }
-        // Generic news gives way as the feed learns you (LearningMaturity): the Top stories card on
-        // automatic shrinks, moves down and hides; top stories in the feed that match nothing you
-        // read count for less; exploring spreads out a little.
+        // Generic news gives way as the feed learns you (LearningMaturity), but never goes: the Top
+        // stories card on automatic shrinks and moves down (and stays); top stories in the feed that
+        // match nothing you read count for less, yet keep one card in ten; exploring spreads out a little.
         val maturity = store.maturity(now)
         val choice = store.topStoriesCard.value
         val plan = TopStories.cardPlan(choice, maturity.progress)
@@ -443,6 +537,8 @@ class FeedRepository private constructor(private val context: Context) {
             cardHeadlines = plan.headlines,
             cardPosition = plan.position,
             genericWeight = genericWeight,
+            // A story you saw as a feed card this session never moves into the Top stories card.
+            cardAvoid = cardAvoid(),
         )
         // Settings › Your feed › Match reports: a card of only match reports of teams you don't follow goes (MatchReports).
         val follows = matchFollows()
@@ -454,13 +550,31 @@ class FeedRepository private constructor(private val context: Context) {
             FeedDiagnostics.matchReportsHidden = -2
             FeedDiagnostics.matchReportCardsHidden = -2
         }
-        // One story shows once: a repeat (same publisher article, or same headline) on a later card goes (StoryDedupe).
-        val ranked = StoryDedupe.cards(filtered, TopStories.CARD_MIN, FeedImages::knownArticle)
+        // One story shows once: a repeat (same publisher article, Google News story, same or near-identical
+        // headline) on a later card goes, and a story seen in the Top stories card never comes back as a feed card (StoryDedupe).
+        val deduped = StoryDedupe.dedupe(filtered, TopStories.CARD_MIN, FeedImages::knownArticle, shownInCard = synchronized(shownInCard) { HashSet(shownInCard) })
+        val ranked = deduped.cards
+        noteDedupes(deduped.dropped)
         FeedImages.noteShown(ranked.filter { !it.topStories }.map { it.lead }, borrowed)
         // The Top stories card isn't a story you've seen or not: it keeps its place among the new cards.
         val card = ranked.firstOrNull { it.topStories }
         noteMix(ranked, maturity, choice, plan, genericWeight)
         return TopStories.place(FeedFreshness.order(if (card == null) ranked else ranked - card, seenAtView), card, plan.position)
+    }
+
+    /** Stories the Top stories card must not take: those shown as feed cards this session. */
+    private fun cardAvoid(): (FeedItem) -> Boolean {
+        val feed = synchronized(shownInFeed) { HashSet(shownInFeed) }
+        if (feed.isEmpty()) return { false }
+        return { item -> StoryDedupe.keys(item, FeedImages::knownArticle).any { it in feed } }
+    }
+
+    /** Settings › About › Copy feed diagnostics: repeats removed by the last ranking, by reason. */
+    private fun noteDedupes(dropped: Map<StoryDedupe.Reason, Int>) {
+        val events = FeedRanker.lastEventDedupes
+        val parts = StoryDedupe.Reason.entries.mapNotNull { r -> dropped[r]?.takeIf { it > 0 }?.let { "${r.label} $it" } } +
+            listOfNotNull(events.takeIf { it > 0 }?.let { "same event $it cards" })
+        FeedDiagnostics.dedupes = "duplicates removed (last ranking): " + if (parts.isEmpty()) "none" else parts.joinToString(", ")
     }
 
     /** Settings › About › Copy feed diagnostics: how much of the feed is generic, exploring, related. */
@@ -476,8 +590,9 @@ class FeedRepository private constructor(private val context: Context) {
         FeedDiagnostics.maturity = "learning maturity: ${"%.2f".format(java.util.Locale.US, maturity.score)} " +
             "(${maturity.stage.name.lowercase()}; ${maturity.strongInterests} strong interests, ${maturity.historyDays} days of history)"
         FeedDiagnostics.genericShare = "generic share: ${if (first.isEmpty()) 0 else generic * 100 / first.size}% of the first ${first.size} cards " +
-            "(Top stories card: ${choice.key}, ${if (ranked.any { it.topStories }) "shown, ${plan.headlines} headlines at ${plan.position}" else "hidden"}; " +
-            "generic weight ×${"%.2f".format(java.util.Locale.US, genericWeight)})"
+            "(Top stories card: ${choice.key}, ${ranked.firstOrNull { it.topStories }?.let { "shown, ${it.items.size} headlines at ${plan.position}" } ?: "not shown"}; " +
+            "generic weight ×${"%.2f".format(java.util.Locale.US, genericWeight)}; " +
+            "top stories as feed cards: ${first.count { c -> !c.topStories && c.items.all { TopStories.isPool(it.sourceId) } }})"
         val explored = ranked.filter { it.exploring != null }
         FeedDiagnostics.exploration = "exploring: ${explored.size} cards (${explored.count { it.related != null }} adjacent, " +
             "${explored.count { it.related == null }} new for you)"
@@ -489,13 +604,36 @@ class FeedRepository private constructor(private val context: Context) {
      */
     fun refreshIfStale(maxAgeMs: Long = STALE_MS) {
         val s = _state.value
-        if (s.refreshing) return
-        if (sourcesChanged || System.currentTimeMillis() - s.updatedAt > maxAgeMs) refresh(userInitiated = false)
+        val inFlight = s.refreshing || refreshJob?.isActive == true
+        // Topics or publications changed (settings, or added from your reading): fetched whatever the
+        // one-refresh-per-view limit; on screen, what it brings waits behind the "New stories" pill.
+        if (sourcesChanged && !inFlight) {
+            startRefresh(userInitiated = false, showNow = !viewLock.locked)
+            return
+        }
+        val stale = System.currentTimeMillis() - s.updatedAt > maxAgeMs
+        // The open, the background timer and a resume often ask at once: one refresh per view (FeedViewLock).
+        val decision = viewLock.refresh(user = false, inFlight = inFlight, stale = stale && s.items.isNotEmpty())
+        FeedDiagnostics.viewLock = viewLock.diagnostics()
+        if (decision == FeedViewLock.Refresh.START || (stale && s.items.isEmpty() && !inFlight)) {
+            startRefresh(userInitiated = false)
+        }
     }
 
-    /** [userInitiated]: pull to refresh or the Refresh menu item, which always shows the result. */
+    /**
+     * [userInitiated]: pull to refresh or the Refresh menu item, which always shows the result (one
+     * already running is joined, and shows its result when it lands).
+     */
     fun refresh(userInitiated: Boolean = true) {
+        val decision = viewLock.refresh(user = userInitiated, inFlight = refreshJob?.isActive == true, stale = !userInitiated)
+        FeedDiagnostics.viewLock = viewLock.diagnostics()
+        if (decision != FeedViewLock.Refresh.START) return
+        startRefresh(userInitiated)
+    }
+
+    private fun startRefresh(userInitiated: Boolean, showNow: Boolean = false) {
         if (refreshJob?.isActive == true) return
+        viewLock.userWaiting = false
         sourcesChanged = false
         // Pulled to refresh: cards laid out as text whose pictures have since arrived take them now.
         if (userInitiated) FeedImages.reapplyPictures()
@@ -531,7 +669,10 @@ class FeedRepository private constructor(private val context: Context) {
             val ranked = withContext(Dispatchers.Default) { rerank(raw) }
             FeedDiagnostics.cardsCount = ranked.items.size
             Log.i(FEED_TAG, "refresh: ${newIds.size} stories new to the feed, ${ranked.freshCount} cards not seen yet, ${ranked.seenIds.size} seen")
-            _state.value = publish(ranked, force = userInitiated, newIds = newIds).copy(
+            // A pull made while this refresh ran joined it: it shows the result like its own.
+            val shownNow = userInitiated || showNow || viewLock.userWaiting
+            viewLock.userWaiting = false
+            _state.value = publish(ranked, force = shownNow, newIds = newIds).copy(
                 strip = strip ?: _state.value.strip,
                 refreshing = false,
                 error = fetched.isEmpty() && (store.sources.value.any { it.enabled } || store.topStories.value),
@@ -755,6 +896,9 @@ class FeedRepository private constructor(private val context: Context) {
         /** A cached strip older than this isn't shown at all (scores and weather would mislead). */
         const val STRIP_CACHE_MAX_MS = 12 * 60 * 60_000L
         const val STALE_MS = 60 * 60_000L
+
+        /** At most this many story keys remembered per kind as shown this session. */
+        private const val SHOWN_MAX = 3_000
 
         /** The diagnostics' generic share counts the first this many cards. */
         private const val GENERIC_WINDOW = 20

@@ -44,9 +44,14 @@ all three in a personal feed.
    explores: two in three something **related** to what you read ("Because you read about X"),
    one in three something **new for you**. The ranker's diversity rules (one card per event, an
    entity on at most two of the first 15 cards, no three in a row of one topic) stay.
-6. **Generic news gives way.** The region's top stories carry a new feed; as the feed learns you
-   ([Maturity](#maturity)) the Top stories card shrinks, moves down and hides by itself, and top
-   stories in the feed count for less unless they match what you read.
+6. **Generic news gives way, but never goes.** The region's top stories carry a new feed; as the
+   feed learns you ([Maturity](#maturity)) the Top stories card shrinks and moves down (and stays, a
+   compact 3 headlines), and top stories in the feed count for less unless they match what you read,
+   yet keep at least one card in ten, so the feed is never purely personal.
+7. **One story shows once.** Never the same story twice: not in the Top stories card and the feed,
+   not from two outlets, not from a related search and your own source ([No duplicates](#no-duplicates)).
+8. **The feed never moves under you.** Once it is on screen the cards you can see keep their order;
+   a refresh that lands offers "New stories" instead ([The feed view](#the-feed-view)).
 
 ## 3. The model
 
@@ -205,17 +210,72 @@ Cold below 0.3, growing below 0.7, **mature** from 0.7. *Progress* (score ÷ 0.7
 
 | | Cold (0) | Growing | Mature (1) |
 | --- | --- | --- | --- |
-| Top stories card on automatic (`TopStories.cardPlan`) | 5 headlines, after the 2nd card | 5 → 3 headlines, moving down to after the 6th | hidden |
+| Top stories card on automatic (`TopStories.cardPlan`) | 5 headlines, after the 2nd card | 5 → 3 headlines, moving down to after the 6th | 3 headlines after the 6th (kept) |
 | Top story in the feed that matches nothing you read (`TopStories.genericWeight`) | ×1 | ×1 → ×0.3 | ×0.3 |
+| Top stories in the feed, at least (`TopStories.FEED_EVERY`, with Top stories in your feed on) | one card in 10 | one card in 10 | one card in 10 |
 | Exploring: one card in (`Exploration.meanGap`) | 5 | 5 → 6.5 | 6.5 |
 
 A top story *matches* when Why this story would give it a learned reason (its log score ≥ 0.12, or
 its topic or a name followed); it then ranks like any of your own stories. The card's choice
 (`top_stories_card_choice`, Settings › Your feed › Topics › Top stories card): **Automatic** (the
 default) as above; **Always show** (5 headlines after the 2nd card) and **Off** are your own choice
-and always win. Turning the card off from its menu is Off, with Undo back to what it was. An install
-from before this: the old switch on (the default for new installs) becomes Automatic, so a feed
-that already knows you hides the card straight away; off stays Off.
+and always win. Turning the card off from its menu is Off, with Undo back to what it was (and it goes
+from the feed on screen at once). An install from before the choice: the old switch on becomes
+Automatic, off stays Off. Since January 2027 Automatic never hides the card (it briefly did: a feed
+that knew you lost it); an install whose choice is Automatic sees it again with no migration, since
+the stored "auto" is kept and only its meaning changed.
+
+**Top stories in the feed (January 2027).** With Top stories in your feed on (`top_stories_feed`),
+top stories rank like your own (weighted by what you read, ×0.3 when they match nothing once
+mature) and are spread: never two in a row while another card fits, and when the last 10 cards
+had none, the best top story that fits goes next (`FeedRanker.arrange`, `TopStories.FEED_EVERY`).
+Off, they only explore and fill the card, as before.
+
+### No duplicates
+
+Discover shows a story once; so does Enhanced Feed (January 2027):
+
+- **One card per event, everywhere.** The clusterer groups stories about one event; a cluster kept
+  apart only by its size cap is folded into the first card of that event, now from the Top stories
+  and related-search pools too, so an exploring or related card never repeats an event already on a
+  feed card. The Top stories card takes one headline per event; a headline whose event has one of
+  your own stories goes to the feed (your card) instead, and the rest of a card headline's event
+  stays out of the feed (`FeedRanker`).
+- **The same story from two feeds** (`StoryDedupe`, after ranking): the same article link (Google
+  News links resolved to the publisher's when known), the same Google News story (its article id,
+  shared by the headlines and a section feed), the same headline (the outlet suffix removed), or a
+  near-identical headline (80% of the significant words shared, at least 4 each; numbers count, so
+  "day 2" and "day 3" stay apart). Your own sources' cards are checked first, then cards made only of
+  Top stories or related and interest searches, then the Top stories card, which never takes a story
+  from a feed card: it swaps in its spare headline (`FeedCluster.spares`) and goes below 3.
+- **Across refreshes in a session.** A story shown in the Top stories card never comes back as a
+  feed card, and a story seen as a feed card never moves into the card, until the next view after a
+  long time away (in memory only). A feed card about that event keeps what joined it since. Seen
+  cards otherwise follow Seen earlier ([FeedFreshness]).
+- **Diagnostics**: "duplicates removed (last ranking)", by reason (same article link, same Google
+  News story, same headline, near-identical headline, card headline already a feed card, shown in
+  the card earlier, same event). Counts only.
+
+### The feed view
+
+What happened before (January 2027): the feed opened on one set of cards, a rebuild swapped in another,
+and a background refresh a few seconds later swapped in a third. Now (`FeedViewLock`, tested in
+`FeedViewLockTest`):
+
+- **A view** starts when the feed shows and lasts while it shows and for 10 minutes after it closes
+  (`FeedViewMemory.KEEP_MS`). Repeated "opened" calls (the launcher can report two) change nothing.
+- **Nothing on screen moves.** A new ranking (a refresh, the learning, what you've seen, a hidden
+  story) keeps the cards in their order; only hidden, muted or switched-off cards go (Undo brings one
+  back). Stories new to the feed wait behind the **New stories** pill at the top, which loads them on
+  a tap (it no longer drops them in by itself at the top). A pull to refresh is yours and shows at once.
+- **One refresh per view**: the open, the background timer, a resume and a pull that overlap are
+  merged (a pull joining a running refresh shows its result). Topics or publications changing still
+  fetch, and their stories wait behind the pill.
+- **The next view is built out of sight**: 10 minutes after the feed closes, what you saw goes below
+  Seen earlier and held-back stories come in, so opening it later shows the new view at once, not a
+  swap a second later. Left open underneath (a story tab, the launcher stopped), you come back to
+  the same list, and one more refresh may run.
+- **Diagnostics**: "feed view: … open calls coalesced, refreshes coalesced, rebuilds deferred".
 
 ### Related topics
 
@@ -255,7 +315,8 @@ with stories.
 
 **Diagnostics** (Settings › About › Copy feed diagnostics): the maturity score and stage with its
 strong interests and days, the generic share of the first 20 cards (and the card's choice and
-plan), exploring cards by kind, and the related and interest searches the last refresh ran (how
+plan, and how many top stories are feed cards), exploring cards by kind, duplicates removed by reason,
+the feed view counts, and the related and interest searches the last refresh ran (how
 many went to the network) with the graph's size. Counts only, never the topics.
 
 ### Storage and migration

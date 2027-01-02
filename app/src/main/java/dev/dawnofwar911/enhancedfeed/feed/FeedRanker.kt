@@ -49,8 +49,14 @@ import kotlin.math.ln
  *   a new install's first feed is the edition's headlines and sections; their score is multiplied
  *   by [genericWeight] unless they match what you read), and cards made only of hunted stories
  *   only ever explore,
- * - with [topStoriesCard], the biggest headlines left over ([cardHeadlines] of them) are grouped
- *   into one Top stories card at [cardPosition] ([TopStories.cardPlan]).
+ * - with [topStoriesInFeed], top stories are spread through the feed (never two in a row while
+ *   another card fits) and at least one card in [TopStories.FEED_EVERY] is one, however well the
+ *   feed knows you (the best of them by the learning, so the most relevant first),
+ * - with [topStoriesCard], the biggest headlines left over ([cardHeadlines] of them, plus
+ *   [TopStories.CARD_SPARE] spares that [StoryDedupe] trims) are grouped into one Top stories card
+ *   at [cardPosition] ([TopStories.cardPlan]). One card per event everywhere: a story in the card
+ *   never shows as a feed, exploring or related card too (its event's other parts stay out of the
+ *   feed, and a headline whose event has one of your own stories goes to the feed instead).
  */
 object FeedRanker {
     const val HALF_LIFE_HOURS = 14.0
@@ -68,6 +74,14 @@ object FeedRanker {
     )
 
     @Volatile private var memo: Memo? = null
+
+    /**
+     * Cards the last ranking kept out because their event was already placed (a Top stories,
+     * exploring or related part of an event on a feed card, or a part of a Top stories card's
+     * event), for the diagnostics.
+     */
+    @Volatile var lastEventDedupes = 0
+        private set
 
     private class Card(
         val members: MutableList<Pair<FeedItem, Double>>,
@@ -112,6 +126,8 @@ object FeedRanker {
      * [cardHeadlines], [cardPosition]: the Top stories card's size and place ([TopStories.cardPlan]).
      * [genericWeight]: what a card made only of top stories is multiplied by in the feed when it
      * matches nothing you read ([TopStories.genericWeight]; 1 = ranks like any card).
+     * [cardAvoid]: stories the Top stories card must not take (shown as feed cards earlier this
+     * session), so a story never moves from the feed into the card.
      */
     fun rank(
         items: List<FeedItem>,
@@ -123,7 +139,9 @@ object FeedRanker {
         cardHeadlines: Int = TopStories.CARD_MAX,
         cardPosition: Int = TopStories.CARD_POSITION,
         genericWeight: Double = 1.0,
+        cardAvoid: (FeedItem) -> Boolean = { false },
     ): List<FeedCluster> {
+        var eventDedupes = 0
         fun w(key: String) = scorer.keyMultiplier(key)
 
         val fresh = items.asSequence()
@@ -216,18 +234,29 @@ object FeedRanker {
         // With the Top stories card on, its headlines (Google's order) are kept for it.
         var reserved: List<Card> = emptyList()
         val headlines = cardHeadlines.coerceIn(TopStories.CARD_MIN, TopStories.CARD_MAX)
+        val cardTake = headlines + TopStories.CARD_SPARE
         // Stories the related-topic hunt fetched only ever explore (adjacent slots).
         val adjPool = all.filter { it.huntOnly && !it.poolOnly }.sortedByDescending { it.quality }.toMutableList()
         val ordinary = all.filter { !(it.huntOnly && !it.poolOnly) }
+        fun sibs(c: Card): List<Card> = siblings[c.index].orEmpty().mapNotNull { cards.getOrNull(it) }
+        // A headline may go in the card when its whole event is top stories (else the event's card is
+        // in the feed) and none of it was shown as a feed card earlier this session.
+        fun cardable(c: Card): Boolean = c.headline &&
+            sibs(c).all { it.poolOnly } &&
+            (c.members + sibs(c).flatMap { it.members }).none { cardAvoid(it.first) }
         if (topStoriesInFeed) {
             // Top stories in your feed: every top story ranks like one of your own, except the
-            // biggest headlines, which are kept for the Top stories card.
+            // biggest headlines, which are kept for the Top stories card (one per event).
             if (topStoriesCard) {
-                reserved = ordinary.filter { it.poolOnly && it.headline }.sortedBy { it.firstIndex }
-                    .take(headlines).takeIf { it.size >= TopStories.CARD_MIN }.orEmpty()
+                val taken = HashSet<Int>()
+                reserved = ordinary.filter { it.poolOnly && cardable(it) }.sortedBy { it.firstIndex }
+                    .filter { c -> c.index !in taken && taken.addAll(listOf(c.index) + siblings[c.index].orEmpty()) }
+                    .take(cardTake).takeIf { it.size >= TopStories.CARD_MIN }.orEmpty()
             }
-            val kept = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Card, Boolean>()).apply { addAll(reserved) }
-            pool = ordinary.filter { it !in kept }.sortedByDescending { it.score }.toMutableList()
+            // The card's events stay out of the feed: the reserved cards and the rest of their events.
+            val out = reserved.flatMapTo(HashSet()) { listOf(it.index) + siblings[it.index].orEmpty() }
+            eventDedupes += ordinary.count { it.index in out } - reserved.size
+            pool = ordinary.filter { it.index !in out }.sortedByDescending { it.score }.toMutableList()
             topPool = ArrayList()
         } else {
             pool = ordinary.filter { !it.poolOnly }.sortedByDescending { it.score }.toMutableList()
@@ -236,15 +265,21 @@ object FeedRanker {
         }
         val explore = scorer.explores && pool.size >= Exploration.MIN_CARDS
         val slots = if (explore) Exploration.slots(scorer.exploreProgress, scorer.rotation).toHashSet() else emptySet()
-        val ranked = arrange(pool, siblings, cards, slots, scorer.rotation, topPool, adjPool).take(MAX_ITEMS).map { card ->
+        val feedEvery = if (topStoriesInFeed) TopStories.FEED_EVERY else 0
+        val folds = IntArray(1)
+        val arranged = arrange(pool, siblings, cards, slots, scorer.rotation, topPool, adjPool, feedEvery, folds)
+        eventDedupes += folds[0]
+        val ranked = arranged.take(MAX_ITEMS).map { card ->
             val lead = card.members.first().first
             val seen = HashSet<String>()
             seen += dupKey(lead)
             val others = card.members.drop(1).map { it.first }.filter { seen.add(dupKey(it)) }
             FeedCluster(lead, others, exploring = card.exploring?.let { lead.topic.trim() }, related = card.relatedTo)
         }
+        lastEventDedupes = eventDedupes
         if (!topStoriesCard || ranked.isEmpty()) return ranked
-        val card = topStoriesCard(if (topStoriesInFeed) reserved else topPool, headlines) ?: return ranked
+        val left = if (topStoriesInFeed) reserved else topPool.filter { cardable(it) }
+        val card = topStoriesCard(left, headlines, siblings) ?: return ranked
         return ranked.toMutableList().apply { add(cardPosition.coerceAtLeast(0).coerceAtMost(size), card) }
     }
 
@@ -253,13 +288,17 @@ object FeedRanker {
      * Google's order, one per event, [TopStories.CARD_MIN] to [max] of them; null
      * when there are too few.
      */
-    private fun topStoriesCard(left: List<Card>, max: Int): FeedCluster? {
+    private fun topStoriesCard(left: List<Card>, max: Int, siblings: Map<Int, Set<Int>>): FeedCluster? {
+        val taken = HashSet<Int>()
         val heads = left.filter { it.headline }
             .sortedBy { it.firstIndex }
-            .take(max)
+            // One headline per event: a cluster kept apart from another only by the size cap counts once.
+            .filter { c -> c.index !in taken && taken.addAll(listOf(c.index) + siblings[c.index].orEmpty()) }
+            .take(max + TopStories.CARD_SPARE)
             .map { c -> c.members.map { it.first }.firstOrNull { it.sourceId == TopStories.HEADLINES_ID } ?: c.members.first().first }
-        if (heads.size < TopStories.CARD_MIN) return null
-        return FeedCluster(heads.first(), heads.drop(1), topStories = true)
+        val shown = heads.take(max)
+        if (shown.size < TopStories.CARD_MIN) return null
+        return FeedCluster(shown.first(), shown.drop(1), topStories = true, spares = heads.drop(max))
     }
 
     /** The topic most of a card's stories came from (ties: the one with the best-scoring story). */
@@ -381,6 +420,8 @@ object FeedRanker {
         rotation: Int = 0,
         topPool: MutableList<Card> = ArrayList(),
         adjPool: MutableList<Card> = ArrayList(),
+        feedEvery: Int = 0,
+        folds: IntArray = IntArray(1),
     ): List<Card> {
         val out = ArrayList<Card>(pool.size)
         val entityCount = HashMap<String, Int>()
@@ -388,6 +429,8 @@ object FeedRanker {
         val explored = HashSet<String>()
         val exploredAnchors = HashSet<String>()
         var ordinal = 0
+        // Where the last top story went (Top stories in your feed: at least one in [feedEvery]).
+        var lastTop = -1
         while (pool.isNotEmpty()) {
             val lastTwo = out.takeLast(2).map { it.members.first().first.topic.lowercase() }
             val blockedTopic = if (lastTwo.size == 2 && lastTwo[0] == lastTwo[1]) lastTwo[0] else null
@@ -418,21 +461,36 @@ object FeedRanker {
                     picked = pick
                 }
             }
+            // Top stories in your feed keep a small presence however well the feed knows you: when the
+            // last [feedEvery] cards had none, the best one that fits goes here.
+            if (picked == null && feedEvery > 0 && out.size - lastTop >= feedEvery) {
+                val i = pool.indexOfFirst { it.poolOnly && topicOk(it) && entityOk(it) }
+                    .takeIf { it >= 0 } ?: pool.indexOfFirst { it.poolOnly }
+                if (i >= 0) picked = pool.removeAt(i)
+            }
+            // Spread, not clumped: no two top stories in a row while another card fits.
+            val afterTop = feedEvery > 0 && out.lastOrNull()?.poolOnly == true
+            fun spreadOk(c: Card) = !afterTop || !c.poolOnly
             val card = picked ?: run {
-                var index = pool.indexOfFirst { topicOk(it) && entityOk(it) }
+                var index = pool.indexOfFirst { topicOk(it) && entityOk(it) && spreadOk(it) }
+                if (index < 0) index = pool.indexOfFirst { topicOk(it) && entityOk(it) }
                 if (index < 0) index = pool.indexOfFirst { entityOk(it) }
                 if (index < 0) index = pool.indexOfFirst { topicOk(it) }
                 if (index < 0) index = 0
                 pool.removeAt(index)
             }
             out += card
+            if (card.poolOnly) lastTop = out.size - 1
             if (saturating) card.entities.forEach { entityCount[it] = (entityCount[it] ?: 0) + 1 }
             // One card per event.
             siblings[card.index]?.forEach { s ->
                 if (s in folded) return@forEach
                 val sibling = byIndex.getOrNull(s) ?: return@forEach
-                if (pool.remove(sibling)) {
+                // Its Top stories and related-search parts too, so no event shows twice.
+                val fromCandidates = !pool.contains(sibling) && (topPool.contains(sibling) || adjPool.contains(sibling))
+                if (pool.remove(sibling) || topPool.remove(sibling) || adjPool.remove(sibling)) {
                     folded += s
+                    if (fromCandidates) folds[0]++
                     card.members += sibling.members.sortedByDescending { it.second }
                 }
             }

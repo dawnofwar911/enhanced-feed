@@ -4,7 +4,7 @@
     <string name="settings_top_stories">À la une</string>
     <string name="settings_top_stories_description">Les titres de Google Actualités de votre édition, pour explorer au-delà de vos sources (environ une carte sur cinq à sept, signalée)</string>
     <string name="settings_top_stories_card">Carte À la une</string>
-    <string name="settings_top_stories_card_description">Les plus grands titres du moment dans une carte. En automatique, elle raccourcit, descend et disparaît à mesure que le fil apprend ce que vous lisez</string>
+    <string name="settings_top_stories_card_description">Les plus grands titres du moment dans une carte. En automatique, elle raccourcit et descend à mesure que le fil apprend ce que vous lisez, mais reste. Ses articles ne se répètent jamais dans le fil</string>
     <string name="feed_top_stories_title">À la une</string>
     <string name="feed_top_stories_exploring">À la une · %1$s</string>
     <string name="feed_top_stories_hide">Masquer ces titres</string>
@@ -12,13 +12,12 @@
     <string name="feed_top_stories_hidden">Titres masqués</string>
     <string name="feed_top_stories_off">Carte À la une désactivée</string>
     <string name="feed_top_stories_options">Plus d’options pour À la une</string>
-    <!-- Generic news gives way as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
+    <!-- Generic news gives way (but stays) as the feed learns you (docs/LEARNING.md): the card's choice, adjacent exploring. -->
     <string name="settings_top_stories_card_auto">Automatique</string>
-    <string name="settings_top_stories_card_auto_description">Complète tant que le fil apprend à vous connaître, puis plus courte et plus bas, masquée quand il sait ce que vous lisez</string>
+    <string name="settings_top_stories_card_auto_description">Complète tant que le fil apprend à vous connaître, puis plus courte et plus bas, et gardée compacte quand il sait ce que vous lisez</string>
     <string name="settings_top_stories_card_on">Toujours afficher</string>
     <string name="settings_top_stories_card_off">Désactivée</string>
-    <string name="settings_top_stories_card_auto_showing">Automatique · %1$d titres pour l\'instant</string>
-    <string name="settings_top_stories_card_auto_hidden">Automatique · masquée : le fil sait ce que vous lisez</string>
+    <string name="settings_top_stories_card_auto_showing">Automatique · %1$d titres</string>
     <string name="feed_related_because">Parce que vous lisez sur %1$s</string>
     <string name="why_related">Exploration : lié à %1$s</string>
     <string name="why_new_for_you">Nouveau pour vous</string>

@@ -601,10 +601,17 @@ private fun FeedContent(host: FeedHost, look: FeedLook) {
                 }
                 // Discover-style refreshes: a card on screen for a second counts as seen
                 // (FeedFreshness), checked again once the screen has sat still that long.
-                FeedLearning.shown(store, FeedLearning.impressions.takeShown(SystemClock.elapsedRealtime()).mapNotNull { byId[it] })
+                // What was on screen also keeps a story from moving between the Top stories card and the feed (StoryDedupe).
+                FeedLearning.impressions.takeShown(SystemClock.elapsedRealtime()).mapNotNull { byId[it] }.let {
+                    FeedLearning.shown(store, it)
+                    repo.noteShown(it)
+                }
                 delay(ImpressionTracker.MIN_VISIBLE_MS + 50L)
                 val current = repo.state.value.items.associateBy { it.id }
-                FeedLearning.shown(store, FeedLearning.impressions.takeShown(SystemClock.elapsedRealtime()).mapNotNull { current[it] })
+                FeedLearning.impressions.takeShown(SystemClock.elapsedRealtime()).mapNotNull { current[it] }.let {
+                    FeedLearning.shown(store, it)
+                    repo.noteShown(it)
+                }
             }
         }
 

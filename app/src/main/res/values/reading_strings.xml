@@ -2,7 +2,7 @@
 <!-- From your reading and Top stories in your feed (docs/LEARNING.md): Settings › Your feed › Topics and the feed. -->
 <resources>
     <string name="settings_top_stories_feed">Top stories in your feed</string>
-    <string name="settings_top_stories_feed_description">Headlines and sections from Google News mix in with your topics as ordinary stories, ranked by what you read. Off: they only explore and fill the Top stories card</string>
+    <string name="settings_top_stories_feed_description">Headlines and sections from Google News mix in with your topics as ordinary stories, ranked by what you read, at least one card in about ten, never a repeat of the Top stories card. Off: they only explore and fill the Top stories card</string>
     <string name="reading_auto_add">Add from your reading</string>
     <string name="reading_auto_add_description">Topics and publications you keep reading are added for you, at most one of each a day, marked “Added from your reading”. After 10, or with this off, they are suggested instead</string>
     <string name="reading_added_topic">Added %1$s to your topics</string>

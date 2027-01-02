@@ -203,6 +203,11 @@ data class FeedCluster(
      * ("Because you read about X"; docs/LEARNING.md, "Exploration").
      */
     val related: String? = null,
+    /**
+     * The Top stories card only: the next headlines after its own, which [StoryDedupe] uses to keep
+     * the card full when one of its headlines is already a feed card. Never shown as they are.
+     */
+    val spares: List<FeedItem> = emptyList(),
 ) {
     val id: String get() = lead.id
     val items: List<FeedItem> get() = listOf(lead) + others

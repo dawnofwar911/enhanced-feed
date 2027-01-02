@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories_feed">Principais notícias no seu feed</string>
-    <string name="settings_top_stories_feed_description">Manchetes e seções do Google Notícias se misturam aos seus tópicos como notícias comuns, ordenadas pelo que você lê. Desativado: servem só para explorar e para o cartão de principais notícias</string>
+    <string name="settings_top_stories_feed_description">Manchetes e seções do Google Notícias se misturam aos seus tópicos como notícias comuns, ordenadas pelo que você lê, pelo menos um a cada dez cartões, sem repetir o cartão de principais notícias. Desativado: servem só para explorar e para o cartão de principais notícias</string>
     <string name="reading_auto_add">Adicionar pelo que você lê</string>
     <string name="reading_auto_add_description">Tópicos e publicações que você lê com frequência são adicionados para você, no máximo um de cada por dia, marcados como “Adicionado pelo que você lê”. Depois de 10, ou com isto desativado, eles são sugeridos</string>
     <string name="reading_added_topic">%1$s adicionado aos seus tópicos</string>

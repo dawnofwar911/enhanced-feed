@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories_feed">Top-Meldungen in deinem Feed</string>
-    <string name="settings_top_stories_feed_description">Schlagzeilen und Rubriken von Google News erscheinen zwischen deinen Themen als normale Artikel, sortiert nach dem, was du liest. Aus: Sie dienen nur zum Entdecken und für die Top-Meldungen-Karte</string>
+    <string name="settings_top_stories_feed_description">Schlagzeilen und Rubriken von Google News erscheinen zwischen deinen Themen als normale Artikel, sortiert nach dem, was du liest, mindestens etwa jede zehnte Karte, nie doppelt zur Top-Meldungen-Karte. Aus: Sie dienen nur zum Entdecken und für die Top-Meldungen-Karte</string>
     <string name="reading_auto_add">Aus deinem Lesen hinzufügen</string>
     <string name="reading_auto_add_description">Themen und Publikationen, die du immer wieder liest, werden für dich hinzugefügt, höchstens je eines pro Tag, markiert mit „Aus deinem Lesen hinzugefügt“. Nach 10 oder wenn dies aus ist, werden sie stattdessen vorgeschlagen</string>
     <string name="reading_added_topic">%1$s zu deinen Themen hinzugefügt</string>

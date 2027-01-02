@@ -73,6 +73,12 @@ object FeedDiagnostics {
     @Volatile var exploration = "exploring: not ranked yet"
     @Volatile var related = "related searches: not run yet"
 
+    /** Repeats the last ranking removed, by reason ([StoryDedupe], [FeedRanker.lastEventDedupes]). Counts only. */
+    @Volatile var dedupes = "duplicates removed: not ranked yet"
+
+    /** The feed view lock ([FeedViewLock]): repeated opens, merged refreshes, rankings held back. Counts only. */
+    @Volatile var viewLock = "feed view: not shown yet"
+
     /** What the last weather load did (FeedStrip), never the place. */
     @Volatile var weather = "weather: not loaded yet"
     @Volatile var recoveries = 0
@@ -167,6 +173,8 @@ object FeedDiagnostics {
             appendLine(genericShare)
             appendLine(exploration)
             appendLine(related)
+            appendLine(dedupes)
+            appendLine(viewLock)
             appendLine(
                 when {
                     matchReportsHidden == -2 -> "match reports hidden: setting off (showing all)"

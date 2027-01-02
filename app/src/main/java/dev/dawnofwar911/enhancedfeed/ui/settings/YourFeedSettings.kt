@@ -184,7 +184,7 @@ fun TopicsSettings(navigator: SettingsNavigator) {
                 icon = Icons.Rounded.Newspaper,
                 modifier = Modifier.searchTarget(SettingsOption.TOP_STORIES),
             )
-            // Automatic (the default) follows the learning; Always show and Off are your own choice.
+            // Automatic (the default) follows the learning, never hiding the card; Always show and Off are your own choice.
             val plan = remember(topStoriesCard) {
                 TopStories.cardPlan(TopStories.CardChoice.AUTO, store.maturity().progress)
             }
@@ -202,12 +202,8 @@ fun TopicsSettings(navigator: SettingsNavigator) {
                 onValueChange = { store.setTopStoriesCardChoice(it) },
                 label = stringResource(R.string.settings_top_stories_card),
                 description = when (topStoriesCard) {
-                    TopStories.CardChoice.AUTO ->
-                        if (plan.show) {
-                            stringResource(R.string.settings_top_stories_card_auto_showing, plan.headlines)
-                        } else {
-                            stringResource(R.string.settings_top_stories_card_auto_hidden)
-                        }
+                    // Automatic never hides the card: full while the feed is new, compact once it knows you.
+                    TopStories.CardChoice.AUTO -> stringResource(R.string.settings_top_stories_card_auto_showing, plan.headlines)
                     TopStories.CardChoice.ON -> stringResource(R.string.settings_top_stories_card_on)
                     TopStories.CardChoice.OFF -> stringResource(R.string.settings_top_stories_card_off)
                 },

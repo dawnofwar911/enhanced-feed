@@ -360,7 +360,10 @@ internal class FeedOverlayWindow(
         endPanelDrag()
         launcherDrag = false
         timerJob?.cancel()
-        if (progress > 0f) FeedViewMemory.noteClosed()
+        if (progress > 0f) {
+            FeedViewMemory.noteClosed()
+            repository.feedHidden()
+        }
         progress = 0f
         holdStoryTabs(false)
         if (StoryTabs.onClosed === storyTabClosed) StoryTabs.onClosed = null
@@ -750,6 +753,8 @@ internal class FeedOverlayWindow(
         logPanelState("opened")
         FeedViewMemory.closedAt = 0L
         Log.i(FEED_TAG, "overlay: opened (${root?.width}x${root?.height})")
+        // Idempotent: a second "opened" in the same view keeps the same build and order (FeedViewLock).
+        repository.feedShown()
         repository.refreshIfStale()
         repository.refreshStripIfStale()
         startTimer()
@@ -759,6 +764,7 @@ internal class FeedOverlayWindow(
     private fun onClosed() {
         timerJob?.cancel()
         FeedViewMemory.noteClosed()
+        repository.feedHidden()
     }
 
     // ---- Window state ----
@@ -1031,6 +1037,7 @@ internal class FeedOverlayWindow(
                 if (progress > 0f) applyGlassLive("back from settings")
             }
             if (progress >= 1f) {
+                repository.feedShown()
                 repository.refreshIfStale()
                 repository.refreshStripIfStale()
                 startTimer()
@@ -1038,7 +1045,11 @@ internal class FeedOverlayWindow(
             }
         }
         if (!resumed && wasResumed) timerJob?.cancel()
-        if (!this.started && wasStarted) runCatching { FeedImages.persist(service) }
+        if (!this.started && wasStarted) {
+            runCatching { FeedImages.persist(service) }
+            // Out of sight with the panel still open: the same list when you come back (FeedViewLock).
+            if (progress > 0f) repository.feedHidden(panelClosed = false)
+        }
     }
 
     /** The open story's dwell time, once: the first of the launcher's resume and the tab closing. */

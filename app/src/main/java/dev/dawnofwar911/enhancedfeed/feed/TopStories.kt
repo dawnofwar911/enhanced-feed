@@ -29,12 +29,14 @@ import kotlin.math.roundToInt
  * learning v2: about one card in five to seven, labelled, [dev.dawnofwar911.enhancedfeed.learning.Exploration])
  * and, when "Top stories card" is on, the headlines of the [CARD_MIN]–[CARD_MAX] biggest stories
  * grouped into one card near the top ([CARD_POSITION]). Generic news gives way as the feed learns
- * you ([LearningMaturity]): left on automatic ([CardChoice.AUTO]), the card is full while the feed
- * is cold, then shorter and lower, and hidden once it is mature ([cardPlan]); top stories in the
- * feed count for less ([genericWeight]) unless they match what you read. A top story about the same event as one of
- * your own stories joins that card as more coverage. The sources are built from the edition on
- * every refresh, never stored, so they never show in the Topics or Publications lists. Pure
- * Kotlin, unit tested (TopStoriesTest).
+ * you ([LearningMaturity]) but never goes: left on automatic ([CardChoice.AUTO]), the card is full
+ * while the feed is cold, then shorter and lower, and stays as a compact [CARD_MIN]-headline card at
+ * [AUTO_LAST_POSITION] once it is mature ([cardPlan]); top stories in the feed count for less
+ * ([genericWeight]) unless they match what you read, but keep at least one card in [FEED_EVERY]
+ * ([FeedRanker]). A story in the card never also shows as a feed card ([StoryDedupe]). A top story
+ * about the same event as one of your own stories joins that card as more coverage. The sources are
+ * built from the edition on every refresh, never stored, so they never show in the Topics or
+ * Publications lists. Pure Kotlin, unit tested (TopStoriesTest).
  */
 object TopStories {
     /** Every Top stories source id starts with this. */
@@ -49,11 +51,20 @@ object TopStories {
     const val CARD_MIN = 3
     const val CARD_MAX = 5
 
+    /** Headlines the card keeps in reserve ([FeedCluster.spares]) in case one is already a feed card. */
+    const val CARD_SPARE = 1
+
     /** Where the Top stories card goes: after the first two cards. */
     const val CARD_POSITION = 2
 
-    /** On automatic, the card moves down to here as the feed learns you, before it hides. */
+    /** On automatic, the card moves down to here as the feed learns you, and stays there. */
     const val AUTO_LAST_POSITION = 6
+
+    /**
+     * With Top stories in your feed on, at least one card in this many is a top story, however
+     * well the feed knows you, so the feed is never purely personal ([FeedRanker]).
+     */
+    const val FEED_EVERY = 10
 
     /** On automatic, top stories in the feed that match nothing you read count this much once the feed is mature. */
     const val GENERIC_FLOOR = 0.3
@@ -73,8 +84,8 @@ object TopStories {
 
             /**
              * The choice for an install from before it existed, from the old on/off switch: on was
-             * mostly the default for new installs, so it becomes [AUTO] (and a mature feed hides the
-             * card); off (the default for older installs, or switched off) stays [OFF]; none: [AUTO].
+             * mostly the default for new installs, so it becomes [AUTO]; off (the default for older
+             * installs, or switched off) stays [OFF]; none: [AUTO].
              */
             fun migrate(oldSwitch: Boolean?): CardChoice = if (oldSwitch == false) OFF else AUTO
         }
@@ -86,23 +97,19 @@ object TopStories {
     /**
      * The card for [choice] at [maturityProgress] (0 cold … 1 mature, [LearningMaturity.Reading.progress]).
      * [CardChoice.ON]: full, at [CARD_POSITION]. [CardChoice.AUTO]: [CARD_MAX] headlines at
-     * [CARD_POSITION] when cold, down to [CARD_MIN] at [AUTO_LAST_POSITION] as it grows, hidden
-     * once mature.
+     * [CARD_POSITION] when cold, down to [CARD_MIN] at [AUTO_LAST_POSITION] as it grows, and kept
+     * there once mature (since January 2027 automatic never hides the card; only [CardChoice.OFF] does).
      */
     fun cardPlan(choice: CardChoice, maturityProgress: Double): CardPlan = when (choice) {
         CardChoice.ON -> CardPlan(true, CARD_MAX, CARD_POSITION)
         CardChoice.OFF -> CardPlan(false, 0, CARD_POSITION)
         CardChoice.AUTO -> {
             val t = maturityProgress.coerceIn(0.0, 1.0)
-            if (t >= 1.0) {
-                CardPlan(false, 0, AUTO_LAST_POSITION)
-            } else {
-                CardPlan(
-                    show = true,
-                    headlines = (CARD_MAX - t * (CARD_MAX - CARD_MIN)).roundToInt().coerceIn(CARD_MIN, CARD_MAX),
-                    position = (CARD_POSITION + t * (AUTO_LAST_POSITION - CARD_POSITION)).roundToInt(),
-                )
-            }
+            CardPlan(
+                show = true,
+                headlines = (CARD_MAX - t * (CARD_MAX - CARD_MIN)).roundToInt().coerceIn(CARD_MIN, CARD_MAX),
+                position = (CARD_POSITION + t * (AUTO_LAST_POSITION - CARD_POSITION)).roundToInt(),
+            )
         }
     }
 

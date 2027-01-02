@@ -107,8 +107,8 @@ class FeedStore private constructor(private val context: Context) {
     /**
      * Settings › Your feed › Topics › Top stories card: the biggest headlines in one card near the
      * top. [TopStories.CardChoice.AUTO] (the default) follows the learning: full while the feed is
-     * cold, shorter and lower as it learns, hidden once it knows you ([TopStories.cardPlan]); On and
-     * Off are your own choice, which always wins.
+     * cold, shorter and lower as it learns, kept as a compact card once it knows you (never hidden,
+     * since January 2027; [TopStories.cardPlan]); On and Off are your own choice, which always wins.
      */
     val topStoriesCard: StateFlow<TopStories.CardChoice> = _topStoriesCard.asStateFlow()
 

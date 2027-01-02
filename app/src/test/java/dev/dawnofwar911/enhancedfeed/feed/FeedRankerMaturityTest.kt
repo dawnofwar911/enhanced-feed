@@ -71,7 +71,7 @@ class FeedRankerMaturityTest {
 
     // ---- The Top stories card ----
 
-    @Test fun theAutomaticCardShrinksMovesDownAndHides() {
+    @Test fun theAutomaticCardShrinksMovesDownAndStays() {
         val cold = TopStories.cardPlan(TopStories.CardChoice.AUTO, 0.0)
         assertEquals(TopStories.CardPlan(true, TopStories.CARD_MAX, TopStories.CARD_POSITION), cold)
         val growing = TopStories.cardPlan(TopStories.CardChoice.AUTO, 0.5)
@@ -82,7 +82,10 @@ class FeedRankerMaturityTest {
             assertTrue(plan.headlines <= last.headlines && plan.position >= last.position)
             last = plan
         }
-        assertFalse(TopStories.cardPlan(TopStories.CardChoice.AUTO, 1.0).show)
+        // Once the feed knows you the card stays, compact and lower; only Off hides it.
+        assertEquals(TopStories.CardPlan(true, TopStories.CARD_MIN, TopStories.AUTO_LAST_POSITION), TopStories.cardPlan(TopStories.CardChoice.AUTO, 1.0))
+        // A stored "auto" (what installs whose setting is Automatic have) keeps seeing the card.
+        assertTrue(TopStories.cardPlan(TopStories.CardChoice.fromKey("auto")!!, 1.0).show)
         // Your own choice wins over the learning.
         assertEquals(TopStories.CardPlan(true, TopStories.CARD_MAX, TopStories.CARD_POSITION), TopStories.cardPlan(TopStories.CardChoice.ON, 1.0))
         assertFalse(TopStories.cardPlan(TopStories.CardChoice.OFF, 0.0).show)

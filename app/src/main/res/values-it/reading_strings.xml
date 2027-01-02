@@ -2,7 +2,7 @@
 <!-- AI-written translation of values/reading_strings.xml; corrections welcome -->
 <resources>
     <string name="settings_top_stories_feed">Notizie principali nel tuo feed</string>
-    <string name="settings_top_stories_feed_description">Titoli e sezioni di Google News si mescolano ai tuoi argomenti come notizie normali, ordinate in base a ciò che leggi. Disattivato: servono solo a esplorare e per la scheda Notizie principali</string>
+    <string name="settings_top_stories_feed_description">Titoli e sezioni di Google News si mescolano ai tuoi argomenti come notizie normali, ordinate in base a ciò che leggi, almeno una scheda su dieci circa, mai doppie rispetto alla scheda Notizie principali. Disattivato: servono solo a esplorare e per la scheda Notizie principali</string>
     <string name="reading_auto_add">Aggiungi da ciò che leggi</string>
     <string name="reading_auto_add_description">Argomenti e pubblicazioni che leggi spesso vengono aggiunti per te, al massimo uno per tipo al giorno, contrassegnati con «Aggiunto da ciò che leggi». Dopo 10, o con questa opzione disattivata, vengono suggeriti</string>
     <string name="reading_added_topic">%1$s aggiunto ai tuoi argomenti</string>
